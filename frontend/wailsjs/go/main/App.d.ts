@@ -3,4 +3,6 @@
 
 export function ChangeDataDir():Promise<boolean>;
 
+export function AuthorizeDropbox(arg1:string,arg2:string):Promise<{[key:string]:any}>;
+
 export function GetDataDir():Promise<string>;

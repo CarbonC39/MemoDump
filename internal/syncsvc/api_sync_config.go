@@ -2,18 +2,72 @@ package syncsvc
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"memodump/internal/httpx"
-	"memodump/internal/syncprovider/s3"
 )
+
+// SaveDropboxOAuthConfig stores OAuth credentials in the private sync config
+// file and returns only the public settings-panel representation.
+func SaveDropboxOAuthConfig(appKey, rootPath, accountID, accessToken, refreshToken string) (map[string]any, error) {
+	syncOpMu.Lock()
+	defer syncOpMu.Unlock()
+	if err := checkDropboxOAuthAllowedLocked(); err != nil {
+		return nil, err
+	}
+	appKey = strings.TrimSpace(appKey)
+	accountID = strings.TrimSpace(accountID)
+	if appKey == "" || accountID == "" || accessToken == "" || refreshToken == "" {
+		return nil, errors.New("Dropbox authorization credentials are incomplete")
+	}
+	rootPath = "/" + strings.Trim(strings.TrimSpace(rootPath), "/")
+	if rootPath == "/" {
+		rootPath = ""
+	}
+	cfg := normalizeProviderFields(syncConfigJSON{
+		Provider: syncProviderDropbox, RootPath: rootPath, AccountID: accountID,
+		AppKey: appKey, AccessToken: accessToken, RefreshToken: refreshToken,
+	})
+	if _, err := newSyncStore(cfg); err != nil {
+		return nil, err
+	}
+	if err := saveSyncConfigFile(cfg); err != nil {
+		return nil, err
+	}
+	return syncConfigEditorPublic(cfg), nil
+}
+
+// CheckDropboxOAuthAllowed lets the Wails binding reject a read-only or
+// connected configuration before launching the browser. Save rechecks under
+// the same lifecycle lock after the OAuth exchange completes.
+func CheckDropboxOAuthAllowed() error {
+	syncOpMu.Lock()
+	defer syncOpMu.Unlock()
+	return checkDropboxOAuthAllowedLocked()
+}
+
+func checkDropboxOAuthAllowedLocked() error {
+	if syncConfigHasEnvOverride() {
+		return errors.New("sync configuration is read-only because environment variables override it")
+	}
+	rec, err := syncReadConnected()
+	if err != nil {
+		return err
+	}
+	if rec != nil && rec.Connected {
+		return errors.New("disable sync before changing the provider configuration")
+	}
+	return nil
+}
 
 // HandleSyncConfigGet returns the note-sync S3 configuration for the settings
 // panel. The secretKey never leaves the server; an empty secretKey on save
 // means "unchanged".
 func HandleSyncConfigGet(w http.ResponseWriter, _ *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, syncConfigEditorPublic(syncS3Config()))
+	httpx.WriteJSON(w, http.StatusOK, syncConfigEditorPublic(syncConfig()))
 }
 
 // HandleSyncConfigSave persists the note-sync S3 settings from the panel,
@@ -42,36 +96,73 @@ func HandleSyncConfigSave(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteErr(w, http.StatusBadRequest, "Request format error")
 		return
 	}
-	candidate := s3.Config{
-		Endpoint: req.Endpoint, Region: req.Region, Bucket: req.Bucket,
-		Prefix: req.Prefix, AccessKey: req.AccessKey, SecretKey: req.SecretKey,
-		ForcePathStyle: req.ForcePathStyle,
-	}
-	if candidate.Endpoint == "" || candidate.Bucket == "" || candidate.AccessKey == "" {
-		httpx.WriteErr(w, http.StatusBadRequest, "endpoint, bucket and accessKey are required")
+	provider := normalizeSyncProvider(req.Provider)
+	if provider != syncProviderS3 && provider != syncProviderWebDAV && provider != syncProviderDropbox {
+		httpx.WriteErr(w, http.StatusBadRequest, "unsupported sync provider")
 		return
 	}
-	if _, err := s3.New(candidate); err != nil {
+	stored, hasStored := loadSyncConfigFile()
+	if req.Provider == "" { // Legacy clients are S3 clients.
+		req.Provider = syncProviderS3
+	}
+	candidate := normalizeProviderFields(req)
+	identityUnchanged := hasStored && sameSyncIdentity(stored, candidate)
+	preserveSameIdentitySecret(&candidate, stored, identityUnchanged)
+	if !providerConfigConfigured(candidate) {
+		httpx.WriteErr(w, http.StatusBadRequest, "provider configuration is incomplete")
+		return
+	}
+	if _, err := newSyncStore(candidate); err != nil {
 		httpx.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-
-	stored, hasStored := loadSyncConfigFile()
-	identityUnchanged := hasStored && stored.Endpoint == req.Endpoint &&
-		stored.Bucket == req.Bucket && stored.AccessKey == req.AccessKey
-	if req.SecretKey == "" {
-		if !identityUnchanged || stored.SecretKey == "" {
-			httpx.WriteErr(w, http.StatusBadRequest,
-				"secretKey is required when creating a config or changing endpoint, bucket or accessKey")
-			return
-		}
-		req.SecretKey = stored.SecretKey
-	}
-	if err := saveSyncConfigFile(req); err != nil {
+	if err := saveSyncConfigFile(candidate); err != nil {
 		httpx.WriteErr(w, http.StatusInternalServerError, "Failed to save sync config")
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, syncConfigEditorPublic(syncS3Config()))
+	httpx.WriteJSON(w, http.StatusOK, syncConfigEditorPublic(syncConfig()))
+}
+
+func sameSyncIdentity(a, b syncConfigJSON) bool {
+	if normalizeSyncProvider(a.Provider) != normalizeSyncProvider(b.Provider) {
+		return false
+	}
+	switch normalizeSyncProvider(b.Provider) {
+	case syncProviderS3:
+		return a.Endpoint == b.Endpoint && a.Bucket == b.Bucket && a.AccessKey == b.AccessKey
+	case syncProviderWebDAV:
+		return a.Endpoint == b.Endpoint && a.Username == b.Username
+	case syncProviderDropbox:
+		return a.RootPath == b.RootPath && a.AccountID == b.AccountID
+	default:
+		return false
+	}
+}
+
+func preserveSameIdentitySecret(candidate *syncConfigJSON, stored syncConfigJSON, same bool) {
+	if !same {
+		return
+	}
+	switch normalizeSyncProvider(candidate.Provider) {
+	case syncProviderS3:
+		if candidate.SecretKey == "" {
+			candidate.SecretKey = stored.SecretKey
+		}
+	case syncProviderWebDAV:
+		if candidate.Password == "" {
+			candidate.Password = stored.Password
+		}
+	case syncProviderDropbox:
+		if candidate.AccessToken == "" {
+			candidate.AccessToken = stored.AccessToken
+		}
+		if candidate.AppKey == "" {
+			candidate.AppKey = stored.AppKey
+		}
+		if candidate.RefreshToken == "" {
+			candidate.RefreshToken = stored.RefreshToken
+		}
+	}
 }
 
 // HandleSyncConfigTest runs the server-side capability probe against the
@@ -79,7 +170,7 @@ func HandleSyncConfigSave(w http.ResponseWriter, r *http.Request) {
 // the effective one). The probe exercises conditional writes and listing; it
 // never prints credentials.
 func HandleSyncConfigTest(w http.ResponseWriter, r *http.Request) {
-	cfg := syncS3Config()
+	cfg := syncConfig()
 	original := cfg
 	var req syncConfigJSON
 	if r.ContentLength != 0 {
@@ -92,17 +183,15 @@ func HandleSyncConfigTest(w http.ResponseWriter, r *http.Request) {
 		_, forcePathStylePresent := raw["forcePathStyle"]
 		mergeSyncConfig(&cfg, req, forcePathStylePresent)
 	}
-	if req.SecretKey == "" && (cfg.Endpoint != original.Endpoint ||
-		cfg.Bucket != original.Bucket || cfg.AccessKey != original.AccessKey) {
-		httpx.WriteErr(w, http.StatusBadRequest,
-			"secretKey is required when changing endpoint, bucket or accessKey")
+	if !sameSyncIdentity(original, cfg) && !requestHasProviderSecret(req, cfg.Provider) {
+		httpx.WriteErr(w, http.StatusBadRequest, "provider secret is required when changing the provider identity")
 		return
 	}
-	if !syncConfigConfigured(cfg) {
-		httpx.WriteErr(w, http.StatusBadRequest, "S3 is not configured")
+	if !providerConfigConfigured(cfg) {
+		httpx.WriteErr(w, http.StatusBadRequest, "provider configuration is incomplete")
 		return
 	}
-	client, err := s3.New(cfg)
+	client, err := newSyncStore(cfg)
 	if err != nil {
 		httpx.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -115,4 +204,17 @@ func HandleSyncConfigTest(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "conditionalWrites": caps.ConditionalWrites, "pagedListing": caps.PagedListing,
 	})
+}
+
+func requestHasProviderSecret(req syncConfigJSON, provider string) bool {
+	switch normalizeSyncProvider(provider) {
+	case syncProviderS3:
+		return req.SecretKey != ""
+	case syncProviderWebDAV:
+		return req.Username == "" || req.Password != ""
+	case syncProviderDropbox:
+		return req.AccessToken != "" || (req.AppKey != "" && req.RefreshToken != "")
+	default:
+		return false
+	}
 }

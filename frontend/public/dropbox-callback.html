@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Dropbox · MemoDump</title>
+<p id="status">Returning to MemoDump…</p>
+<script>
+  const params = new URLSearchParams(location.search)
+  history.replaceState(null, '', location.pathname)
+  if (window.opener) {
+    window.opener.postMessage({
+      type: 'dropbox-oauth', state: params.get('state'),
+      code: params.get('code'), error: params.get('error'),
+    }, location.origin)
+  } else {
+    document.getElementById('status').textContent = 'Open Dropbox authorization from MemoDump again.'
+  }
+</script>
+</html>

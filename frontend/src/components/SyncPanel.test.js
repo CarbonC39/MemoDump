@@ -102,6 +102,35 @@ describe('SyncPanel runtime visibility (R6.0)', () => {
     wrapper.unmount()
   })
 
+  it('authorizes Dropbox through the desktop bridge and receives only public configuration', async () => {
+    setCloudSyncAvailable(true)
+    const authorize = vi.fn().mockResolvedValue({
+      provider: 'dropbox', appKey: 'public-key', rootPath: '/MemoDump',
+      accountId: 'dbid:authorized', configured: true, editable: true,
+    })
+    const previousGo = window.go
+    window.go = { main: { App: { AuthorizeDropbox: authorize } } }
+    const wrapper = mount(SyncPanel)
+    try {
+      await flushPromises()
+      await wrapper.find('[data-testid="sync-provider"]').setValue('dropbox')
+      expect(wrapper.find('[data-testid="dropbox-authorize"]').attributes('disabled')).toBeDefined()
+      const inputs = wrapper.findAll('.sync-field input')
+      expect(inputs).toHaveLength(2)
+      await inputs[0].setValue('/MemoDump')
+      await inputs[1].setValue('public-key')
+      await wrapper.find('[data-testid="dropbox-authorize"]').trigger('click')
+      await flushPromises()
+      expect(authorize).toHaveBeenCalledWith('public-key', '/MemoDump')
+      expect(wrapper.text()).toContain('dbid:authorized')
+      expect(getSyncConfigState().refreshToken).toBe('')
+      expect(apiClient.syncEnable).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+      window.go = previousGo
+    }
+  })
+
   it('saves editable storage configuration and connects with one action', async () => {
     setCloudSyncAvailable(true)
     const wrapper = mount(SyncPanel)

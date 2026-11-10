@@ -176,7 +176,21 @@
     "syncDisconnect": "Disconnect",
     "syncDisconnected": "Sync is off on this device. Your notes and connection details are kept.",
     "syncDisconnectedOk": "Cloud sync disconnected.",
-    "syncForget": "Connect different storage…"
+    "syncForget": "Connect different storage…",
+    "syncProvider": "Storage",
+    "syncProviderS3": "S3-compatible",
+    "syncProviderWebDAV": "WebDAV",
+    "syncProviderDropbox": "Dropbox",
+    "syncUsername": "Username",
+    "syncPassword": "App password",
+    "syncRootPath": "Folder",
+    "syncAccountId": "Account ID",
+    "syncAccessToken": "Access token",
+    "syncDropboxRedirect": "OAuth redirect URI",
+    "syncDropboxAuthorize": "Authorize Dropbox",
+    "syncDropboxAuthorized": "Dropbox authorized. Connect to start syncing.",
+    "syncAppKey": "App key",
+    "syncRefreshToken": "Refresh token"
   },
   "media": {
     "imageOff": "Image upload is not configured — set it up in Settings first.",

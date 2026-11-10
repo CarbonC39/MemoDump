@@ -6,6 +6,10 @@ export function ChangeDataDir() {
   return window['go']['main']['App']['ChangeDataDir']();
 }
 
+export function AuthorizeDropbox(arg1, arg2) {
+  return window['go']['main']['App']['AuthorizeDropbox'](arg1, arg2);
+}
+
 export function GetDataDir() {
   return window['go']['main']['App']['GetDataDir']();
 }

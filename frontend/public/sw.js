@@ -1,5 +1,5 @@
 // MemoDump Service Worker — minimal offline shell caching
-const CACHE_NAME = 'memodump-v1'
+const CACHE_NAME = 'memodump-v2'
 
 self.addEventListener('install', (event) => {
     self.skipWaiting()
@@ -17,10 +17,14 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('fetch', (event) => {
-    // Only cache GET requests for app shell assets (not API calls)
+    // Only cache same-origin, public app shell requests.
     if (event.request.method !== 'GET') return
     const url = new URL(event.request.url)
+    if (url.origin !== self.location.origin) return
     if (url.pathname.startsWith('/api')) return
+    if (url.pathname === '/dropbox-callback.html') return
+    if (event.request.cache === 'no-store') return
+    if (event.request.headers.has('Authorization')) return
 
     event.respondWith(
         fetch(event.request)

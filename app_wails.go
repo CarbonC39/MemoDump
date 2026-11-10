@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"memodump/internal/appstate"
+	"memodump/internal/dropboxauth"
 	"memodump/internal/httpx"
 	"memodump/internal/imagesvc"
 	"memodump/internal/syncsvc"
@@ -115,4 +116,19 @@ func (a *App) ChangeDataDir() bool {
 		Message: "Data folder updated. Please restart the app to apply the change.",
 	})
 	return true
+}
+
+// AuthorizeDropbox runs the desktop PKCE flow in the system browser. Tokens
+// are saved by syncsvc and are never returned to the frontend.
+func (a *App) AuthorizeDropbox(appKey, rootPath string) (map[string]any, error) {
+	if err := syncsvc.CheckDropboxOAuthAllowed(); err != nil {
+		return nil, err
+	}
+	credentials, err := dropboxauth.AuthorizeDropbox(a.ctx, appKey, func(authURL string) {
+		runtime.BrowserOpenURL(a.ctx, authURL)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return syncsvc.SaveDropboxOAuthConfig(appKey, rootPath, credentials.AccountID, credentials.AccessToken, credentials.RefreshToken)
 }

@@ -81,6 +81,16 @@
           </div>
 
           <label class="setting-row sync-field">
+            <span class="setting-row-label">{{ t('settings.syncProvider') }}</span>
+            <select v-model="cfg.provider" class="input input-select" :disabled="!cfg.editable || actionBusy" data-testid="sync-provider">
+              <option value="s3">{{ t('settings.syncProviderS3') }}</option>
+              <option value="webdav">{{ t('settings.syncProviderWebDAV') }}</option>
+              <option value="dropbox">{{ t('settings.syncProviderDropbox') }}</option>
+            </select>
+          </label>
+
+          <template v-if="cfg.provider === 's3'">
+          <label class="setting-row sync-field">
             <span class="setting-row-label">Endpoint</span>
             <input v-model.trim="cfg.endpoint" type="text" class="input input-select" placeholder="https://s3.example.com" :disabled="!cfg.editable" />
           </label>
@@ -163,8 +173,54 @@
               </label>
             </div>
           </details>
+          </template>
 
-          <details v-if="isLocalBuild" class="cors-template">
+          <template v-else-if="cfg.provider === 'webdav'">
+            <label class="setting-row sync-field">
+              <span class="setting-row-label">Endpoint</span>
+              <input v-model.trim="cfg.endpoint" type="text" class="input input-select" placeholder="https://dav.example.com/remote.php/dav/files/user" :disabled="!cfg.editable" />
+            </label>
+            <label class="setting-row sync-field">
+              <span class="setting-row-label">{{ t('settings.syncUsername') }}</span>
+              <input v-model.trim="cfg.username" type="text" class="input input-select" autocomplete="off" :disabled="!cfg.editable" />
+            </label>
+            <label class="setting-row sync-field">
+              <span class="setting-row-label">{{ t('settings.syncPassword') }}</span>
+              <span class="secret-input">
+                <input v-model="cfg.password" type="text" class="input input-select secret-masked" :class="{ 'secret-visible': showSecrets }" autocomplete="off" spellcheck="false" :placeholder="cfg.configured ? t('settings.syncSecretUnchanged') : ''" :disabled="!cfg.editable" />
+                <button type="button" class="secret-toggle" :disabled="!cfg.editable" :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')" @click="showSecrets = !showSecrets">
+                  <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </span>
+            </label>
+          </template>
+
+          <template v-else-if="cfg.provider === 'dropbox'">
+            <label class="setting-row sync-field">
+              <span class="setting-row-label">{{ t('settings.syncRootPath') }}</span>
+              <input v-model.trim="cfg.rootPath" type="text" class="input input-select" placeholder="/MemoDump" :disabled="!cfg.editable || actionBusy" />
+            </label>
+            <label class="setting-row sync-field">
+              <span class="setting-row-label">{{ t('settings.syncAppKey') }}</span>
+              <input v-model.trim="cfg.appKey" type="text" class="input input-select" autocomplete="off" :disabled="!cfg.editable || actionBusy" />
+            </label>
+            <div class="setting-row">
+              <span class="setting-row-label">{{ t('settings.syncDropboxRedirect') }}</span>
+              <code class="sync-field-value">{{ dropboxRedirectUri }}</code>
+            </div>
+            <div class="setting-row">
+              <span class="setting-row-label"></span>
+              <button type="button" class="btn btn-sm btn-outline" data-testid="dropbox-authorize" :disabled="!cfg.editable || !cfg.appKey || actionBusy" @click="onAuthorizeDropbox">
+                {{ t('settings.syncDropboxAuthorize') }}
+              </button>
+            </div>
+            <div v-if="cfg.accountId" class="setting-row">
+              <span class="setting-row-label">{{ t('settings.syncAccountId') }}</span>
+              <span>{{ cfg.accountId }}</span>
+            </div>
+          </template>
+
+          <details v-if="isLocalBuild && cfg.provider === 's3'" class="cors-template">
             <summary>
               <span class="material-icons-outlined cors-template-icon" aria-hidden="true">dns</span>
               <span>{{ t('settings.syncCorsTemplate') }}</span>
@@ -233,7 +289,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
 import InfoTooltip from './InfoTooltip.vue'
 import { cloudSyncAvailable, isLocalBuild } from '../composables/runtime'
-import { initSyncConfig, getSyncConfigState, saveConfig } from '../composables/useSyncConfig'
+import { initSyncConfig, getSyncConfigState, saveConfig, authorizeDropboxConfig } from '../composables/useSyncConfig'
 import {
   initSyncSettings,
   getSyncSettings,
@@ -252,6 +308,7 @@ const syncMessage = ref('')
 const syncError = ref(false)
 const showSecrets = ref(false)
 const configBusy = ref(false)
+const dropboxRedirectUri = isLocalBuild ? `${window.location.origin}/dropbox-callback.html` : 'http://localhost:53682/dropbox/callback'
 
 const syncCorsTemplate = `[
   {
@@ -266,6 +323,8 @@ const syncCorsTemplate = `[
 const actionBusy = computed(() => configBusy.value || state.busy)
 const connectReady = computed(() => {
   if (!cfg.editable) return cfg.configured
+  if (cfg.provider === 'webdav') return Boolean(cfg.endpoint && (!cfg.username || cfg.password || cfg.configured))
+  if (cfg.provider === 'dropbox') return Boolean(cfg.accountId && (cfg.accessToken || (cfg.appKey && cfg.refreshToken) || cfg.configured))
   return Boolean(cfg.endpoint && cfg.bucket && cfg.accessKey && (cfg.secretKey || cfg.configured))
 })
 const connectedTitle = computed(() => {
@@ -301,6 +360,19 @@ function setMessage(message, error = false) {
 
 function errorMessage(error, fallback) {
   return error?.response?.data?.error || fallback
+}
+
+async function onAuthorizeDropbox() {
+  setMessage('')
+  configBusy.value = true
+  try {
+    await authorizeDropboxConfig()
+    setMessage(t('settings.syncDropboxAuthorized'))
+  } catch (error) {
+    setMessage(typeof error === 'string' ? error : error.message || t('settings.syncFailed'), true)
+  } finally {
+    configBusy.value = false
+  }
 }
 
 async function onConnect() {

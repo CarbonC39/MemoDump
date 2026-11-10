@@ -8,12 +8,53 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"memodump/internal/syncprovider/dropbox"
+	"memodump/internal/syncprovider/webdav"
 )
 
 var syncEnvKeys = []string{
 	"MEMODUMP_SYNC_ENDPOINT", "MEMODUMP_SYNC_REGION", "MEMODUMP_SYNC_BUCKET",
 	"MEMODUMP_SYNC_PREFIX", "MEMODUMP_SYNC_ACCESS_KEY", "MEMODUMP_SYNC_SECRET_KEY",
 	"MEMODUMP_SYNC_FORCE_PATH_STYLE",
+	"MEMODUMP_SYNC_PROVIDER", "MEMODUMP_SYNC_USERNAME", "MEMODUMP_SYNC_PASSWORD",
+	"MEMODUMP_SYNC_ROOT_PATH", "MEMODUMP_SYNC_ACCOUNT_ID", "MEMODUMP_SYNC_ACCESS_TOKEN",
+	"MEMODUMP_SYNC_APP_KEY", "MEMODUMP_SYNC_REFRESH_TOKEN",
+}
+
+func TestSaveDropboxOAuthConfigKeepsTokensPrivateAndRefusesReadonlyOrConnected(t *testing.T) {
+	clearSyncEnv(t)
+	withSyncConfigFile(t)
+	public, err := SaveDropboxOAuthConfig("app-key", "/MemoDump/", "dbid:account", "secret-access", "secret-refresh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"accessToken", "refreshToken", "password", "secretKey"} {
+		if _, found := public[key]; found {
+			t.Fatalf("public OAuth config exposed %q", key)
+		}
+	}
+	if public["provider"] != syncProviderDropbox || public["configured"] != true || public["accountId"] != "dbid:account" {
+		t.Fatalf("public config=%#v", public)
+	}
+	stored, ok := loadSyncConfigFile()
+	if !ok || stored.AccessToken != "secret-access" || stored.RefreshToken != "secret-refresh" || stored.AppKey != "app-key" {
+		t.Fatalf("private config=%+v, loaded=%v", stored, ok)
+	}
+
+	t.Setenv("MEMODUMP_SYNC_APP_KEY", "env-app-key")
+	if _, err := SaveDropboxOAuthConfig("app-key", "", "dbid:other", "a", "r"); err == nil {
+		t.Fatal("allowed OAuth save under environment override")
+	}
+	t.Setenv("MEMODUMP_SYNC_APP_KEY", "")
+
+	setSyncEnv(t, t.TempDir(), t.TempDir(), nil)
+	if rec := doJSON(t, "POST", "/api/sync/enable", nil); rec.Code != http.StatusOK {
+		t.Fatalf("enable status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, err := SaveDropboxOAuthConfig("app-key", "", "dbid:other", "a", "r"); err == nil {
+		t.Fatal("allowed OAuth save while sync is connected")
+	}
 }
 
 // clearSyncEnv empties every MEMODUMP_SYNC_* variable so tests are deterministic.
@@ -167,6 +208,96 @@ func TestSyncConfigTestRejectsUnconfigured(t *testing.T) {
 	if _, err := os.Stat(ConfigFile); err == nil {
 		// A failed probe must not persist anything.
 		t.Fatal("probe must not write the config file")
+	}
+}
+
+func TestSyncConfigProvidersKeepSecretsPrivateAndPreserveSameIdentity(t *testing.T) {
+	clearSyncEnv(t)
+	withSyncConfigFile(t)
+
+	web := map[string]any{
+		"provider": "webdav", "endpoint": "https://dav.example.com/remote.php/dav/files/alice",
+		"username": "alice", "password": "private-password",
+	}
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", web); rec.Code != http.StatusOK {
+		t.Fatalf("WebDAV save status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var public map[string]any
+	if err := json.Unmarshal(doSyncConfig(t, "GET", "/api/sync/config", nil).Body.Bytes(), &public); err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"password", "secretKey", "accessToken"} {
+		if _, exists := public[secret]; exists {
+			t.Fatalf("GET exposed %s", secret)
+		}
+	}
+	if public["provider"] != "webdav" || public["configured"] != true {
+		t.Fatalf("WebDAV public config = %#v", public)
+	}
+	if remote, err := defaultSyncProvider(); err != nil {
+		t.Fatal(err)
+	} else if _, ok := remote.(*webdav.Client); !ok {
+		t.Fatalf("default WebDAV provider = %T", remote)
+	}
+
+	web["password"] = ""
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", web); rec.Code != http.StatusOK {
+		t.Fatalf("same-identity blank password save status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	loaded, _ := loadSyncConfigFile()
+	if loaded.Password != "private-password" {
+		t.Fatalf("same identity did not preserve password: %#v", loaded)
+	}
+	web["username"] = "bob"
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", web); rec.Code != http.StatusBadRequest {
+		t.Fatalf("changed WebDAV identity without password status=%d", rec.Code)
+	}
+
+	drop := map[string]any{
+		"provider": "dropbox", "rootPath": "/MemoDump", "accountId": "dbid:stable-account",
+		"accessToken": "private-token",
+	}
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", drop); rec.Code != http.StatusOK {
+		t.Fatalf("Dropbox save status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(doSyncConfig(t, "GET", "/api/sync/config", nil).Body.Bytes(), &public); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := public["accessToken"]; exists {
+		t.Fatal("GET exposed Dropbox accessToken")
+	}
+	if remote, err := defaultSyncProvider(); err != nil {
+		t.Fatal(err)
+	} else if _, ok := remote.(*dropbox.Client); !ok {
+		t.Fatalf("default Dropbox provider = %T", remote)
+	}
+	drop["accessToken"] = ""
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", drop); rec.Code != http.StatusOK {
+		t.Fatalf("same-identity blank token save status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	loaded, _ = loadSyncConfigFile()
+	if loaded.AccessToken != "private-token" {
+		t.Fatal("same Dropbox identity did not preserve access token")
+	}
+	drop["accountId"] = "dbid:other"
+	if rec := doSyncConfig(t, "PUT", "/api/sync/config", drop); rec.Code != http.StatusBadRequest {
+		t.Fatalf("changed Dropbox identity without token status=%d", rec.Code)
+	}
+}
+
+func TestLegacySyncConfigDefaultsToS3(t *testing.T) {
+	clearSyncEnv(t)
+	path := withSyncConfigFile(t)
+	legacy := `{"endpoint":"https://s3.example.com","bucket":"notes","accessKey":"ak","secretKey":"sk"}`
+	if err := os.WriteFile(path, []byte(legacy), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := syncConfig()
+	if cfg.Provider != syncProviderS3 {
+		t.Fatalf("legacy provider = %q", cfg.Provider)
+	}
+	if !cfg.ForcePathStyle {
+		t.Fatal("legacy config should retain path-style default")
 	}
 }
 

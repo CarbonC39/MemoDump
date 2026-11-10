@@ -19,6 +19,9 @@ import {
   listRecovery, readRecovery, restoreRecovery,
 } from '../storage/syncDb.js'
 import { S3Store, StoreError, normalizeConfig, providerProfile } from './s3store.js'
+import { createDropboxTokenSource } from './dropboxauth.js'
+import { WebDAVStore, normalizeWebDAVConfig } from './webdavstore.js'
+import { DropboxStore, normalizeDropboxConfig } from './dropboxstore.js'
 import { serializeRepositoryDescriptor, parseRepositoryDescriptor } from './repo.js'
 import { runSyncCycle, cycleUnderLock } from './coordinator.js'
 import { classifyErrorLabel } from './retry.js'
@@ -32,7 +35,7 @@ export const MINIMUM_CLIENT_VERSION = '2.0.0'
 // ---- module state ---------------------------------------------------------
 
 let config = loadConfig()
-let storeFactory = (cfg) => new S3Store(cfg)
+let storeFactory = createStore
 let locks = (typeof navigator !== 'undefined' && navigator.locks) || null
 let syncRunning = false
 let lastRun = null
@@ -77,6 +80,7 @@ function wrapError(e, status) {
 export function getSyncConfig() {
   return config
     ? {
+        provider: config.provider || 's3',
         endpoint: config.endpoint || '',
         region: config.region || 'us-east-1',
         bucket: config.bucket || '',
@@ -84,10 +88,19 @@ export function getSyncConfig() {
         accessKey: config.accessKey || '',
         secretKey: config.secretKey || '',
         forcePathStyle: config.forcePathStyle !== false,
+        username: config.username || '',
+        password: config.password || '',
+        rootPath: config.rootPath || '',
+        accountId: config.accountId || '',
+        accessToken: config.accessToken || '',
+        appKey: config.appKey || '',
+        refreshToken: config.refreshToken || '',
       }
     : {
+        provider: 's3',
         endpoint: '', region: 'us-east-1', bucket: '', prefix: '',
         accessKey: '', secretKey: '', forcePathStyle: true,
+        username: '', password: '', rootPath: '', accountId: '', accessToken: '', appKey: '', refreshToken: '',
       }
 }
 
@@ -96,7 +109,7 @@ export function getSyncConfig() {
 export async function saveSyncConfig(cfg) {
   let normalized
   try {
-    normalized = normalizeConfig(cfg) // validates; throws with a clear message
+    normalized = normalizeProviderConfig(cfg)
   } catch (e) {
     throw reject(400, e && e.message ? e.message : 'invalid sync configuration', 'invalid-config')
   }
@@ -108,6 +121,32 @@ export async function saveSyncConfig(cfg) {
     throw reject(400, 'could not persist the sync configuration', 'storage-full')
   }
   return { ok: true }
+}
+
+function normalizeProviderConfig(cfg = {}) {
+  const provider = String(cfg.provider || 's3').toLowerCase()
+  if (provider === 's3') return { ...normalizeConfig(cfg), provider }
+  if (provider === 'webdav') return { provider, ...normalizeWebDAVConfig(cfg) }
+  if (provider === 'dropbox') {
+    const { tokenSource: _source, ...fields } = normalizeDropboxConfig({ ...cfg, tokenSource: createDropboxTokenSource(cfg) })
+    if (!cfg.accessToken && !(cfg.appKey && cfg.refreshToken)) throw new Error('Dropbox authorization is required')
+    return { provider, ...fields, appKey: String(cfg.appKey || ''), refreshToken: String(cfg.refreshToken || '') }
+  }
+  throw new Error('unsupported sync provider')
+}
+
+function createStore(cfg) {
+  const provider = String(cfg?.provider || 's3').toLowerCase()
+  if (provider === 's3') return new S3Store(cfg)
+  if (provider === 'webdav') return new WebDAVStore(cfg)
+  if (provider === 'dropbox') return new DropboxStore({ ...cfg, tokenSource: createDropboxTokenSource(cfg) })
+  throw new Error('unsupported sync provider')
+}
+
+async function storeProfile(store, cfg) {
+  if (String(cfg?.provider || 's3').toLowerCase() === 's3') return providerProfile(cfg)
+  if (typeof store?.profile === 'function') return store.profile()
+  throw new Error('sync provider profile is unavailable')
 }
 
 // testSyncConfig probes a candidate configuration (the form's draft) without
@@ -616,7 +655,7 @@ export async function syncEnable() {
 
       // Establish or re-adopt repo.json, then pin the verified provider/repository.
       const repoId = await establishRepository(store, prev)
-      const profile = await providerProfile(config)
+      const profile = await storeProfile(store, config)
       await setConnection({ providerProfile: profile, repositoryId: repoId, connected: true })
 
       // A successful Enable requests one immediate run under the SAME lock,
@@ -732,7 +771,7 @@ export function _setSchedulerDeps(deps) {
 
 export function _resetService() {
   config = loadConfig()
-  storeFactory = (cfg) => new S3Store(cfg)
+  storeFactory = createStore
   locks = (typeof navigator !== 'undefined' && navigator.locks) || null
   syncRunning = false
   lastRun = null

@@ -176,7 +176,21 @@
     "syncDisconnect": "断开连接",
     "syncDisconnected": "此设备上的同步已关闭，便签和连接配置仍会保留。",
     "syncDisconnectedOk": "云同步已断开。",
-    "syncForget": "改用其他存储…"
+    "syncForget": "改用其他存储…",
+    "syncProvider": "存储服务",
+    "syncProviderS3": "S3 兼容服务",
+    "syncProviderWebDAV": "WebDAV",
+    "syncProviderDropbox": "Dropbox",
+    "syncUsername": "用户名",
+    "syncPassword": "应用密码",
+    "syncRootPath": "文件夹",
+    "syncAccountId": "账户 ID",
+    "syncAccessToken": "访问令牌",
+    "syncDropboxRedirect": "OAuth 回调地址",
+    "syncDropboxAuthorize": "授权 Dropbox",
+    "syncDropboxAuthorized": "Dropbox 已授权，点击连接开始同步。",
+    "syncAppKey": "应用密钥",
+    "syncRefreshToken": "刷新令牌"
   },
   "media": {
     "imageOff": "图片上传未配置，请先在设置中配置图床。",

@@ -15,8 +15,11 @@ import (
 
 	"memodump/internal/appstate"
 	"memodump/internal/cloudsync"
+	"memodump/internal/dropboxauth"
 	"memodump/internal/syncindex"
+	"memodump/internal/syncprovider/dropbox"
 	"memodump/internal/syncprovider/s3"
+	"memodump/internal/syncprovider/webdav"
 	"memodump/internal/syncservice"
 	"memodump/internal/syncstate"
 )
@@ -65,18 +68,42 @@ func init() {
 // provider. A partially configured S3 endpoint (one of endpoint/bucket missing)
 // is an error, never a silent fallback that loses data on restart.
 func defaultSyncProvider() (cloudsync.RemoteStore, error) {
-	cfg := syncS3Config()
-	if cfg.Endpoint == "" && cfg.Bucket == "" && cfg.Prefix == "" &&
-		cfg.Region == "" && cfg.AccessKey == "" && cfg.SecretKey == "" {
+	cfg := syncConfig()
+	if cfg.Endpoint == "" && cfg.Bucket == "" && cfg.Prefix == "" && cfg.Region == "" &&
+		cfg.AccessKey == "" && cfg.SecretKey == "" && cfg.Username == "" && cfg.Password == "" &&
+		cfg.RootPath == "" && cfg.AccountID == "" && cfg.AccessToken == "" && cfg.AppKey == "" && cfg.RefreshToken == "" {
 		if os.Getenv("MEMODUMP_SYNC_MEMORY") == "1" {
 			return syncMemoryRemote, nil
 		}
-		return nil, fmt.Errorf("no sync provider configured (set MEMODUMP_SYNC_ENDPOINT/BUCKET, or MEMODUMP_SYNC_MEMORY=1 for the in-memory dev remote)")
+		return nil, fmt.Errorf("no sync provider configured (set provider credentials, or MEMODUMP_SYNC_MEMORY=1 for the in-memory dev remote)")
 	}
-	if cfg.Endpoint == "" || cfg.Bucket == "" {
-		return nil, fmt.Errorf("incomplete S3 sync config: MEMODUMP_SYNC_ENDPOINT and MEMODUMP_SYNC_BUCKET are required")
+	return newSyncStore(cfg)
+}
+
+func newSyncStore(cfg syncConfigJSON) (cloudsync.RemoteStore, error) {
+	cfg = normalizeProviderFields(cfg)
+	switch cfg.Provider {
+	case syncProviderS3:
+		if cfg.Endpoint == "" || cfg.Bucket == "" {
+			return nil, fmt.Errorf("incomplete S3 sync config")
+		}
+		return s3.New(s3.Config{Endpoint: cfg.Endpoint, Region: cfg.Region, Bucket: cfg.Bucket,
+			Prefix: cfg.Prefix, AccessKey: cfg.AccessKey, SecretKey: cfg.SecretKey,
+			ForcePathStyle: cfg.ForcePathStyle})
+	case syncProviderWebDAV:
+		if !providerConfigConfigured(cfg) {
+			return nil, fmt.Errorf("incomplete WebDAV sync config")
+		}
+		return webdav.New(webdav.Config{Endpoint: cfg.Endpoint, Username: cfg.Username, Password: cfg.Password})
+	case syncProviderDropbox:
+		if !providerConfigConfigured(cfg) {
+			return nil, fmt.Errorf("incomplete Dropbox sync config")
+		}
+		return dropbox.New(dropbox.Config{RootPath: cfg.RootPath, AccountID: cfg.AccountID, AccessToken: cfg.AccessToken,
+			TokenSource: &dropboxauth.Source{AppKey: cfg.AppKey, RefreshToken: cfg.RefreshToken, InitialAccessToken: cfg.AccessToken}})
+	default:
+		return nil, fmt.Errorf("unsupported sync provider")
 	}
-	return s3.New(cfg)
 }
 
 // providerProfile returns the secret-free provider profile for the remote:
