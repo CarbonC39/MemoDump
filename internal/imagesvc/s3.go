@@ -44,6 +44,8 @@ type imageS3Config struct {
 	PublicBaseURL  string              `json:"publicBaseUrl,omitempty"`
 	AccessKey      string              `json:"accessKey,omitempty"`
 	SecretKey      string              `json:"secretKey,omitempty"`
+	Username       string              `json:"username,omitempty"`
+	Password       string              `json:"password,omitempty"`
 	ForcePathStyle bool                `json:"forcePathStyle"`
 	Cleanup        *imageCleanupConfig `json:"cleanup,omitempty"`
 }
@@ -207,7 +209,7 @@ func imageConfigHasHigherOverride() bool {
 }
 
 func s3Active(cfg imageS3Config) bool {
-	return cfg.Provider != "local" &&
+	return cfg.Provider != "local" && cfg.Provider != "webdav" &&
 		cfg.Endpoint != "" && cfg.Bucket != "" &&
 		cfg.AccessKey != "" && cfg.SecretKey != "" && cfg.PublicBaseURL != ""
 }
@@ -216,6 +218,9 @@ func s3Active(cfg imageS3Config) bool {
 // persisted in each browser outbox entry and checked again by the upload
 // endpoint, so a retry can never silently use a newly changed server config.
 func imageTargetID(cfg imageS3Config) string {
+	if webdavActive(cfg) {
+		return webdavImageTargetID(cfg)
+	}
 	if !s3Active(cfg) {
 		return "local"
 	}
@@ -429,6 +434,9 @@ func testImageS3Config(cfg imageS3Config) (warnings []string, err error) {
 }
 
 func ImageConfigPublic(cfg imageS3Config) map[string]any {
+	if webdavActive(cfg) {
+		return map[string]any{"provider": "webdav", "targetId": imageTargetID(cfg), "publicBaseUrl": cfg.PublicBaseURL, "prefix": cfg.Prefix, "configured": true, "editable": !imageConfigHasHigherOverride(), "cleanup": map[string]any{"enabled": cleanupEnabled(cfg)}}
+	}
 	if !s3Active(cfg) {
 		return map[string]any{
 			"provider":   "local",
@@ -455,6 +463,10 @@ func ImageConfigPublic(cfg imageS3Config) map[string]any {
 // config after a reload; secretKey remains server-only.
 func imageConfigEditorPublic(cfg imageS3Config) map[string]any {
 	result := ImageConfigPublic(cfg)
+	if webdavActive(cfg) {
+		result["endpoint"] = cfg.Endpoint
+		result["username"] = cfg.Username
+	}
 	if s3Active(cfg) {
 		result["endpoint"] = cfg.Endpoint
 		result["region"] = cfg.Region
@@ -479,12 +491,25 @@ func HandleImageConfigSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Provider = strings.TrimSpace(req.Provider)
-	if req.Provider != "local" && req.Provider != "s3" {
+	if req.Provider != "local" && req.Provider != "s3" && req.Provider != "webdav" {
 		writeImageErrorCode(w, http.StatusBadRequest, "invalid_config", "provider must be local or s3")
 		return
 	}
 
-	if req.Provider == "s3" {
+	if req.Provider == "webdav" {
+		if err := validateWebDAVImageConfig(&req); err != nil {
+			writeImageErrorCode(w, 400, "invalid_config", err.Error())
+			return
+		}
+		stored, ok := loadImageConfigFile()
+		if req.Password == "" && req.Username != "" {
+			if !ok || stored.Provider != "webdav" || stored.Endpoint != req.Endpoint || stored.Username != req.Username || stored.Password == "" {
+				writeImageErrorCode(w, 400, "invalid_config", "password is required")
+				return
+			}
+			req.Password = stored.Password
+		}
+	} else if req.Provider == "s3" {
 		if err := normalizeImageURLs(&req, true); err != nil {
 			writeImageErrorCode(w, http.StatusBadRequest, "invalid_config", err.Error())
 			return
@@ -532,6 +557,29 @@ func HandleImageConfigTest(w http.ResponseWriter, r *http.Request) {
 		}
 		_, forcePathStylePresent := raw["forcePathStyle"]
 		mergeImageConfig(&cfg, req, forcePathStylePresent)
+	}
+	if req.Provider != "" {
+		cfg.Provider = req.Provider
+	}
+	if req.Provider == "webdav" || cfg.Provider == "webdav" {
+		if req.Provider == "webdav" {
+			cfg.Provider = "webdav"
+			cfg.Username = req.Username
+			if req.Password != "" {
+				cfg.Password = req.Password
+			}
+		}
+		if req.Password == "" && cfg.Username != "" && (original.Provider != "webdav" || cfg.Endpoint != original.Endpoint || cfg.Username != original.Username) {
+			writeImageErrorCode(w, 400, "invalid_config", "password is required when changing destination")
+			return
+		}
+		warnings, err := testWebDAVImageConfig(cfg)
+		if err != nil {
+			writeImageErrorCode(w, 400, "test_failed", err.Error())
+			return
+		}
+		httpx.WriteJSON(w, 200, map[string]any{"ok": true, "warnings": warnings})
+		return
 	}
 	if err := normalizeImageURLs(&cfg, true); err != nil {
 		writeImageErrorCode(w, http.StatusBadRequest, "invalid_config", err.Error())

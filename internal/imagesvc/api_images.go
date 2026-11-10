@@ -206,6 +206,19 @@ func HandleImagePut(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// S3 mode: the server proxies the upload and verifies public readability.
+	if webdavActive(s3Cfg) {
+		if err := webdavPutImage(s3Cfg, key, tmpPath, written, format.contentType); err != nil {
+			code := "server"
+			var transfer *imageTransferError
+			if errors.As(err, &transfer) {
+				code = transfer.Code
+			}
+			writeImageErrorCode(w, http.StatusBadGateway, code, err.Error())
+			return
+		}
+		httpx.WriteJSON(w, http.StatusCreated, map[string]string{"status": "ok", "key": key})
+		return
+	}
 	if s3Active(s3Cfg) {
 		if err := s3PutImage(s3Cfg, key, tmpPath, written, format.contentType); err != nil {
 			code := "server"

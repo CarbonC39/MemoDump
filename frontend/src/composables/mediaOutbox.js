@@ -13,6 +13,7 @@ import { ref } from 'vue'
 import apiClient from '../api'
 import { currentTarget, getImageSettings, isLocalBuild } from './useImageSettings'
 import { objectKey, objectUrl, s3PutObject, sha256Hex } from './s3Client'
+import { webdavPutImage } from './webdavImages'
 
 const DB_NAME = 'memodump-media'
 const STORE = 'pending'
@@ -309,10 +310,10 @@ export async function stageAndUploadImage(file) {
 }
 
 function snapshotTarget(target) {
-  return target.provider === 's3'
+  return ['s3', 'webdav'].includes(target.provider)
     ? {
         id: target.id,
-        provider: 's3',
+        provider: target.provider,
         transport: target.transport,
         endpoint: target.endpoint,
         region: target.region,
@@ -346,7 +347,10 @@ async function uploadPending(entry) {
   // Secrets never enter IndexedDB. Read them from the currently configured
   // matching destination at attempt time, including after a page reload.
   const current = currentTarget()
-  await s3PutObject({
+  if (entry.target.provider === 'webdav') await webdavPutImage({
+    ...entry.target, username: current.username, password: current.password,
+  }, entry.key, entry.blob, entry.contentType)
+  else await s3PutObject({
     ...entry.target,
     accessKey: current.accessKey,
     secretKey: current.secretKey,
@@ -365,6 +369,14 @@ async function verifyUploaded(entry) {
     error.status = response.status
     error.kind = 'verify-failed'
     throw error
+  }
+  if (entry.target.provider === 'webdav') {
+    const bytes = await response.arrayBuffer()
+    if (bytes.byteLength > MAX_IMAGE_BYTES || await sha256Hex(bytes) !== entry.key.split('.')[0]) {
+      const error = new Error('Public image content does not match')
+      error.kind = 'verify-failed'
+      throw error
+    }
   }
   await completeEntry(entry)
 }

@@ -181,7 +181,7 @@
           >
             <h3>{{ t('settings.imageSection') }}</h3>
           </button>
-          <InfoTooltip class="image-heading-tip" :text="t('settings.imagePrivacyWarning')" :label="t('settings.imagePrivacyWarning')" />
+          <InfoTooltip v-if="['s3', 'webdav'].includes(imageDraft.provider)" class="image-heading-tip" :text="t('settings.imagePrivacyWarning')" :label="t('settings.imagePrivacyWarning')" />
           <button
             type="button"
             class="settings-section-header"
@@ -209,8 +209,17 @@
               <option v-if="isLocalImageBuild" value="off">{{ t('settings.imageProviderOff') }}</option>
               <option v-else value="local">{{ t('settings.imageProviderLocal') }}</option>
               <option value="s3">{{ t('settings.imageProviderS3') }}</option>
+              <option value="webdav">WebDAV</option>
             </select>
           </div>
+
+          <template v-if="imageDraft.provider === 'webdav'">
+            <div class="setting-row"><label class="setting-row-label" for="image-webdav-url">WebDAV URL</label><input id="image-webdav-url" class="input input-select" v-model.trim="imageDraft.endpoint" :disabled="!isLocalImageBuild && !imageSettings.editable" /></div>
+            <div class="setting-row"><label class="setting-row-label" for="image-webdav-folder">{{ t('settings.remoteFolder') }}</label><input id="image-webdav-folder" class="input input-select" v-model.trim="imageDraft.prefix" :disabled="!isLocalImageBuild && !imageSettings.editable" /></div>
+            <div class="setting-row"><label class="setting-row-label" for="image-webdav-public">Public URL</label><input id="image-webdav-public" class="input input-select" v-model.trim="imageDraft.publicBaseUrl" :disabled="!isLocalImageBuild && !imageSettings.editable" /></div>
+            <div class="setting-row"><label class="setting-row-label" for="image-webdav-user">{{ t('settings.username') }}</label><input id="image-webdav-user" class="input input-select" v-model.trim="imageDraft.username" autocomplete="off" :disabled="!isLocalImageBuild && !imageSettings.editable" /></div>
+            <div class="setting-row"><label class="setting-row-label" for="image-webdav-password">{{ t('settings.password') }}</label><input id="image-webdav-password" class="input input-select" type="password" v-model="imageDraft.password" autocomplete="new-password" :placeholder="imageSettings.configured ? t('settings.imageSecretUnchanged') : ''" :disabled="!isLocalImageBuild && !imageSettings.editable" /></div>
+          </template>
 
           <template v-if="imageDraft.provider === 's3'">
             <div class="setting-row">
@@ -291,7 +300,7 @@
                      :disabled="!isLocalImageBuild && !imageSettings.editable" />
             </div>
           </template>
-          <div class="setting-row" v-if="!isLocalImageBuild">
+          <div class="setting-row" v-if="!isLocalImageBuild && imageDraft.provider !== 'webdav'">
             <span class="setting-row-label">{{ t('settings.imageCleanup') }}</span>
               <input
                 type="checkbox"
@@ -315,7 +324,7 @@
             <p v-if="cleanupSaveMessage" class="cleanup-save-status" :class="{ 'cleanup-save-error': cleanupSaveError }">
               {{ cleanupSaveMessage }}
             </p>
-            <template v-if="imageDraft.provider === 's3'">
+            <template v-if="['s3', 'webdav'].includes(imageDraft.provider)">
               <div class="setting-row">
                 <span class="setting-row-label"></span>
                 <div class="image-actions">
@@ -338,7 +347,7 @@
                 <span class="material-icons-outlined image-status-icon" aria-hidden="true">{{ imageFormError ? 'error' : 'check_circle' }}</span>
                 <span>{{ imageFormMessage }}</span>
               </div>
-              <details class="cors-template">
+              <details v-if="imageDraft.provider === 's3'" class="cors-template">
                 <summary>
                   <span class="material-icons-outlined cors-template-icon" aria-hidden="true">dns</span>
                   {{ t('settings.imageCorsTemplate') }}
@@ -426,6 +435,8 @@ const imageDraft = reactive({
   publicBaseUrl: imageSettings.publicBaseUrl,
   accessKey: imageSettings.accessKey,
   secretKey: imageSettings.secretKey,
+  username: imageSettings.username,
+  password: imageSettings.password,
   forcePathStyle: imageSettings.forcePathStyle,
   cleanupEnabled: imageSettings.cleanupEnabled,
 })
@@ -435,6 +446,7 @@ const cleanupSaveError = ref(false)
 const showSecrets = ref(false)
 
 const imageModeSummary = computed(() => {
+  if (imageSettings.provider === 'webdav') return 'WebDAV'
   if (imageSettings.provider === 's3') {
     return imageSettings.bucket ? `S3: ${imageSettings.bucket}` : t('settings.imageProviderS3')
   }
@@ -462,6 +474,8 @@ function syncImageDraft() {
   imageDraft.publicBaseUrl = imageSettings.publicBaseUrl
   imageDraft.accessKey = imageSettings.accessKey
   imageDraft.secretKey = imageSettings.secretKey
+  imageDraft.username = imageSettings.username
+  imageDraft.password = imageSettings.password
   imageDraft.forcePathStyle = imageSettings.forcePathStyle
   imageDraft.cleanupEnabled = imageSettings.cleanupEnabled
 }
@@ -476,7 +490,7 @@ function onCleanupToggle() {
     imageDraft.cleanupEnabled = false
     cleanupConfirmOpen.value = false
     // Local mode has no explicit save — the toggle persists itself.
-    if (imageDraft.provider !== 's3') saveCleanupConfig(false)
+    if (!['s3', 'webdav'].includes(imageDraft.provider)) saveCleanupConfig(false)
   } else {
     cleanupConfirmOpen.value = true
   }
@@ -485,7 +499,7 @@ function onCleanupToggle() {
 function confirmCleanupEnable() {
   imageDraft.cleanupEnabled = true
   cleanupConfirmOpen.value = false
-  if (imageDraft.provider !== 's3') saveCleanupConfig(true)
+  if (!['s3', 'webdav'].includes(imageDraft.provider)) saveCleanupConfig(true)
 }
 
 // saveCleanupConfig persists the cleanup setting on its own (local mode has no
@@ -504,6 +518,8 @@ async function saveCleanupConfig(enabled) {
       publicBaseUrl: imageDraft.publicBaseUrl,
       accessKey: imageDraft.accessKey,
       secretKey: imageDraft.secretKey,
+      username: imageDraft.username,
+      password: imageDraft.password,
       forcePathStyle: imageDraft.forcePathStyle,
       cleanup: { enabled },
     })
@@ -529,6 +545,8 @@ async function onSaveImageConfig() {
       publicBaseUrl: imageDraft.publicBaseUrl,
       accessKey: imageDraft.accessKey,
       secretKey: imageDraft.secretKey,
+      username: imageDraft.username,
+      password: imageDraft.password,
       forcePathStyle: imageDraft.forcePathStyle,
       cleanup: { enabled: imageDraft.cleanupEnabled },
     })
@@ -555,6 +573,8 @@ async function onTestImageConnection() {
       publicBaseUrl: imageDraft.publicBaseUrl,
       accessKey: imageDraft.accessKey,
       secretKey: imageDraft.secretKey,
+      username: imageDraft.username,
+      password: imageDraft.password,
       forcePathStyle: imageDraft.forcePathStyle,
     })
     imageFormMessage.value = result.warnings?.length

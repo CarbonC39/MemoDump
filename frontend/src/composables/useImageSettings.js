@@ -5,6 +5,7 @@
 import { reactive } from 'vue'
 import apiClient from '../api'
 import { s3Probe } from './s3Client'
+import { webdavImageProbe, normalizeWebDAVImages } from './webdavImages'
 
 export const isLocalBuild = import.meta.env.VITE_LOCAL === '1'
 
@@ -22,14 +23,16 @@ const state = reactive({
   publicBaseUrl: '',
   accessKey: '',
   secretKey: '',
+  username: '',
+  password: '',
   forcePathStyle: true,
   cleanupEnabled: false,
   targetId: isLocalBuild ? '' : 'local',
 })
 
 function applyLocal(cfg) {
-  state.provider = cfg.provider === 's3' ? 's3' : (isLocalBuild ? 'off' : 'local')
-  state.configured = cfg.provider === 's3'
+  state.provider = ['s3', 'webdav'].includes(cfg.provider) ? cfg.provider : (isLocalBuild ? 'off' : 'local')
+  state.configured = ['s3', 'webdav'].includes(cfg.provider)
   state.endpoint = cfg.endpoint || ''
   state.region = cfg.region || 'us-east-1'
   state.bucket = cfg.bucket || ''
@@ -37,13 +40,15 @@ function applyLocal(cfg) {
   state.publicBaseUrl = cfg.publicBaseUrl || ''
   state.accessKey = cfg.accessKey || ''
   state.secretKey = cfg.secretKey || ''
+  state.username = cfg.username || ''
+  state.password = cfg.password || ''
   state.forcePathStyle = cfg.forcePathStyle !== false
   state.cleanupEnabled = cfg.cleanup?.enabled === true
   state.targetId = ''
 }
 
 function applyServer(image) {
-  state.provider = image.provider === 's3' ? 's3' : 'local'
+  state.provider = ['s3', 'webdav'].includes(image.provider) ? image.provider : 'local'
   state.configured = !!image.configured
   state.editable = image.editable !== false
   state.bucket = image.bucket || ''
@@ -52,6 +57,7 @@ function applyServer(image) {
   state.endpoint = image.endpoint || ''
   state.region = image.region || 'us-east-1'
   state.accessKey = image.accessKey || ''
+  state.username = image.username || ''
   state.forcePathStyle = image.forcePathStyle !== false
   state.cleanupEnabled = image.cleanup?.enabled === true
   state.targetId = image.targetId || (state.provider === 'local' ? 'local' : '')
@@ -93,6 +99,12 @@ export function getImageSettings() {
 // buildS3Target returns an immutable plain-object snapshot of the current S3
 // destination (no secrets are needed here except at upload time).
 export function currentTarget() {
+  if (state.provider === 'webdav') {
+    const proxy = !isLocalBuild
+    const fields = { endpoint: state.endpoint, prefix: state.prefix, publicBaseUrl: state.publicBaseUrl, username: state.username, password: state.password }
+    const normalized = normalizeWebDAVImages(fields)
+    return { ...normalized, provider: 'webdav', transport: proxy ? 'proxy' : 'direct', id: proxy ? state.targetId : `webdav:${normalized.endpoint}|${state.username}|${normalized.prefix}|${normalized.publicBaseUrl}` }
+  }
   if (state.provider === 's3') {
     const endpoint = state.endpoint.trim()
     const bucket = state.bucket.trim()
@@ -137,6 +149,7 @@ export async function saveImageConfig(cfg) {
 
 export async function testImageConnection(cfg) {
   if (isLocalBuild) {
+    if (cfg.provider === 'webdav') return webdavImageProbe(cfg)
     return s3Probe({
       endpoint: cfg.endpoint,
       region: cfg.region,
