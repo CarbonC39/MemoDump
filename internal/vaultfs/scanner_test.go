@@ -126,12 +126,12 @@ func TestScanUnstableNoteDeferred(t *testing.T) {
 	}
 }
 
-func TestScanSettlesAcrossDelay(t *testing.T) {
+func TestScanSettleDelayStillDefersChangesBetweenPasses(t *testing.T) {
 	root := t.TempDir()
 	writeNote(t, root, "a.md", "v1")
 	var slept bool
-	// A settle delay with an injected sleep runs between the passes; the write
-	// finishes before the content pass, so the note is observed stable.
+	// Waiting is not proof of stability: a file changed between observations
+	// remains unknown until the next scan, rather than resembling a deletion.
 	opts := ScanOptions{
 		SettleDelay: time.Millisecond * 5,
 		SleepFn:     func(d time.Duration) { slept = true },
@@ -143,8 +143,12 @@ func TestScanSettlesAcrossDelay(t *testing.T) {
 	if !slept {
 		t.Fatal("settle sleep was not invoked")
 	}
-	if len(res.Notes) != 1 || res.Notes[0].Path != "a.md" || res.Notes[0].LocalHash != hashOf("v2") {
-		t.Fatalf("settled note not observed after delay: %+v", res.Notes)
+	if len(res.Notes) != 0 || len(res.Unstable) != 1 || res.Unstable[0] != "a.md" {
+		t.Fatalf("changed note was not deferred: %+v", res)
+	}
+	res = scanPaths(t, root, ScanOptions{SettleDelay: time.Millisecond, SleepFn: func(time.Duration) {}})
+	if len(res.Notes) != 1 || res.Notes[0].LocalHash != hashOf("v2") {
+		t.Fatalf("settled note missing on next scan: %+v", res)
 	}
 }
 
