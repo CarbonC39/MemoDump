@@ -1,6 +1,7 @@
 package vaultfs
 
 import (
+	"path/filepath"
 	"sort"
 	"sync"
 )
@@ -14,8 +15,20 @@ import (
 // CAS. They cannot serialize an external editor that races the final
 // verification-and-rename window — that remains a platform boundary.
 type lockManager struct {
-	mu    sync.Mutex
-	locks map[string]*lockRef
+	treeMu sync.RWMutex
+	mu     sync.Mutex
+	locks  map[string]*lockRef
+}
+
+var repositoryLocks sync.Map
+
+func sharedRepositoryLocks(root string) *lockManager {
+	key := root
+	if resolved, err := filepath.EvalSymlinks(root); err == nil {
+		key = resolved
+	}
+	value, _ := repositoryLocks.LoadOrStore(key, newLockManager())
+	return value.(*lockManager)
 }
 
 type lockRef struct {

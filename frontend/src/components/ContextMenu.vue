@@ -1,6 +1,15 @@
 <template>
   <div v-if="visible" class="context-menu-overlay" @click="$emit('close')" @contextmenu.prevent="$emit('close')"></div>
   <div v-if="visible" class="context-menu" :style="{ top: y + 'px', left: x + 'px' }">
+    <template v-if="trash">
+      <div class="context-menu-item" @click="$emit('restore')">
+        <span class="material-icons-outlined">restore</span> {{ t('trash.restore') }}
+      </div>
+      <div class="context-menu-item text-danger" @click="$emit('delete')">
+        <span class="material-icons-outlined">delete_forever</span> {{ t('trash.deletePermanently') }}
+      </div>
+    </template>
+    <template v-else>
     <div class="context-menu-item" @click="$emit('edit')">
       <span class="material-icons-outlined">edit</span> {{ t('actions.edit') }}
     </div>
@@ -19,6 +28,7 @@
     <div class="context-menu-item text-danger" @click="$emit('delete')">
       <span class="material-icons-outlined">delete_outline</span> {{ t('actions.delete') }}
     </div>
+    </template>
   </div>
 </template>
 
@@ -29,10 +39,11 @@ const { t } = useI18n()
 
 defineProps({
   visible: Boolean,
+  trash: Boolean,
   x: { type: Number, default: 0 },
   y: { type: Number, default: 0 },
 })
-defineEmits(['edit', 'copy', 'duplicate', 'download', 'move', 'delete', 'close'])
+defineEmits(['restore', 'edit', 'copy', 'duplicate', 'download', 'move', 'delete', 'close'])
 </script>
 
 <style scoped>

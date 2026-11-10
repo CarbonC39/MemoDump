@@ -79,7 +79,7 @@ describe('v2 -> v3 migration (populated database)', () => {
 
     const migrated = await openDB()
     expect(Array.from(migrated.objectStoreNames).sort()).toEqual(
-      ['folders', 'notes', 'recovery', 'recoveryContent', 'syncIndex', 'syncState'].sort())
+      ['folders', 'notes', 'preferences', 'recovery', 'recoveryContent', 'syncIndex', 'syncState', 'trash'].sort())
     const notes = await allOf('notes')
     expect(notes.map(n => n.path).sort()).toEqual(['a.md', 'dir/b.md'])
     expect(notes.find(n => n.path === 'a.md').markdown).toBe('hello')

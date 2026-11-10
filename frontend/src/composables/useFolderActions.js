@@ -5,9 +5,10 @@ export function useFolderActions({
   loadFolderNode,
   refreshRootFolders,
   showPrompt,
-  showConfirm,
   t,
   updateUrl = () => {},
+  beforeDelete = async () => true,
+  onDeleted = () => {},
   notify = globalThis.alert,
 } = {}) {
   if (!api) throw new Error('useFolderActions requires an API implementation')
@@ -47,13 +48,7 @@ export function useFolderActions({
   }
 
   async function deleteFolder(folderPath) {
-    const confirmed = await showConfirm({
-      title: t('modals.deleteFolder'),
-      message: t('modals.deleteFolderMsg'),
-      okLabel: t('modals.delete'),
-      danger: true,
-    })
-    if (!confirmed) return
+    if (!(await beforeDelete(folderPath))) return
     try {
       await api.deleteFolder(folderPath)
       if (
@@ -62,6 +57,7 @@ export function useFolderActions({
       ) {
         currentFolder.value = ''
       }
+      onDeleted(folderPath)
       await loadAll()
       updateUrl()
     } catch (_) {

@@ -21,7 +21,7 @@ import { sha256Hex } from './sha256'
 // together (see the write helpers below), never in separate transactions.
 
 const DB_NAME = 'memodump'
-const DB_VERSION = 3
+const DB_VERSION = 4
 
 let dbPromise = null
 
@@ -41,6 +41,8 @@ export function openDB() {
       if (!db.objectStoreNames.contains('syncState')) db.createObjectStore('syncState', { keyPath: 'key' })
       if (!db.objectStoreNames.contains('recovery')) db.createObjectStore('recovery', { keyPath: 'id' })
       if (!db.objectStoreNames.contains('recoveryContent')) db.createObjectStore('recoveryContent', { keyPath: 'id' })
+      if (!db.objectStoreNames.contains('trash')) db.createObjectStore('trash', { keyPath: 'id' })
+      if (!db.objectStoreNames.contains('preferences')) db.createObjectStore('preferences', { keyPath: 'key' })
     }
     req.onsuccess = () => {
       const db = req.result

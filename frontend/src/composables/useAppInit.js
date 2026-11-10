@@ -41,6 +41,7 @@ export function useAppInit() {
   }
 
   let keepaliveInterval = null
+  let trashCleanupInterval = null
 
   function toggleSection(section) {
     openSections[section] = !openSections[section]
@@ -58,10 +59,14 @@ export function useAppInit() {
     keepaliveInterval = setInterval(() => {
       apiClient.ping({ background: true }).catch(() => {})
     }, 15 * 60 * 1000)
+    const cleanTrash = () => apiClient.trashCleanup().catch(() => {})
+    cleanTrash()
+    trashCleanupInterval = setInterval(cleanTrash, 60 * 60 * 1000)
   })
 
   onBeforeUnmount(() => {
     if (keepaliveInterval) clearInterval(keepaliveInterval)
+    if (trashCleanupInterval) clearInterval(trashCleanupInterval)
   })
 
   return { isWailsApp, isLocalBuild, wailsDataDir, serverNoAuth, mobileSidebar, sidebarCollapsed, toggleSidebarCollapsed, openSections, toggleSection, initWails, changeDataDir, doLogout }

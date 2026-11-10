@@ -40,6 +40,11 @@
           <span class="nav-text">{{ t('sidebar.allNotes') }}</span>
         </div>
 
+        <button class="nav-item trash-nav" :class="{ active: trashActive }" :title="t('sidebar.trash')" @click="$emit('open-trash')">
+          <span class="material-icons-outlined">delete_outline</span>
+          <span class="nav-text">{{ t('sidebar.trash') }}</span>
+        </button>
+
         <div class="nav-item storage-nav-item" :title="t('sidebar.storage')" @click="onStorageClick">
           <span class="material-icons-outlined">folder_open</span>
           <span class="nav-text">{{ t('sidebar.storage') }}</span>
@@ -176,6 +181,7 @@ const props = defineProps({
   wailsDataDir: { type: String, default: '' },
   serverNoAuth: { type: Boolean, default: false },
   settingsActive: { type: Boolean, default: false },
+  trashActive: { type: Boolean, default: false },
   isLocalBuild: { type: Boolean, default: false },
 })
 const emit = defineEmits([
@@ -201,6 +207,7 @@ const emit = defineEmits([
   'change-data-dir',
   'logout',
   'toggle-settings',
+  'open-trash',
 ])
 
 const { t } = useI18n()
@@ -475,6 +482,7 @@ function onStorageClick() {
   padding: 8px;
   border-top: 1px solid var(--border-light);
 }
+.trash-nav { border: 0; background: transparent; text-align: left; font-family: inherit; }
 .footer-icons {
   display: flex;
   align-items: center;

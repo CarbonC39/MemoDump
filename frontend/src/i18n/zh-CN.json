@@ -10,7 +10,8 @@
     "collapse": "收起侧边栏",
     "expand": "展开侧边栏",
     "savedInBrowser": "已保存在此浏览器中",
-    "savedInBrowserTitle": "笔记保存在当前浏览器中；启用云端同步后，也会同步到你配置的存储。"
+    "savedInBrowserTitle": "笔记保存在当前浏览器中；启用云端同步后，也会同步到你配置的存储。",
+    "trash": "回收站"
   },
   "editor": {
     "save": "保存",
@@ -206,9 +207,9 @@
     "copyText": "复制文本",
     "copyInstruction": "点击复制，或长按文本手动复制：",
     "deleteNote": "删除笔记？",
-    "deleteNoteMsg": "这将永久删除此笔记。",
+    "deleteNoteMsg": "可以在回收站恢复此笔记。",
     "deleteFolder": "删除文件夹？",
-    "deleteFolderMsg": "这将永久删除此文件夹及其所有内容。",
+    "deleteFolderMsg": "可以在回收站恢复文件夹及其中的内容。",
     "unsavedChanges": "你有未保存的更改。确定要离开吗？"
   },
   "search": {
@@ -263,5 +264,17 @@
   "sync": {
     "syncedVersionChanged": "同步版本已变化；请保存或重新加载以协调。",
     "noteDeletedBySync": "该笔记已被同步删除。"
+  },
+  "trash": {
+    "title": "回收站",
+    "empty": "清空",
+    "loading": "加载中…",
+    "noItems": "回收站为空。",
+    "restore": "恢复",
+    "deletePermanently": "永久删除",
+    "permanentWarning": "此操作无法撤销。",
+    "failed": "无法更新回收站。",
+    "autoEmpty": "自动清空回收站",
+    "retentionDays": "保留天数"
   }
 }

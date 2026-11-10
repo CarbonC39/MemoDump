@@ -2,7 +2,7 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import apiClient from '../api'
 import { stripMarkdown } from '../utils'
 
-export function useCardLayout() {
+export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {}) {
   // Card Expansion State
   const expandedCards = ref(new Set())
   const fullContentCache = reactive({})
@@ -87,7 +87,7 @@ export function useCardLayout() {
       // Fetch full content if not cached
       if (!fullContentCache[path]) {
         try {
-          const res = await apiClient.getNote(path)
+          const res = await loadNote(path)
           fullContentCache[path] = stripMarkdown(res.data.content || '')
         } catch (e) {
           console.error('Failed to fetch full content', e)

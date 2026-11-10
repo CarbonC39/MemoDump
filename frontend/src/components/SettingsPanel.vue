@@ -34,6 +34,8 @@
 
       <hr class="settings-divider" />
 
+      <TrashSettings />
+
       <!-- Appearance section -->
       <div class="settings-section">
         <h3>{{ t('settings.appearance') }}</h3>
@@ -400,6 +402,7 @@ import {
 } from '../composables/useImageSettings'
 import InfoTooltip from './InfoTooltip.vue'
 import SyncPanel from './SyncPanel.vue'
+import TrashSettings from './TrashSettings.vue'
 import { cloudSyncAvailable } from '../composables/runtime'
 
 const emit = defineEmits(['close'])

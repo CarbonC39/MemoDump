@@ -16,11 +16,16 @@ const ReservedVaultDir = ".images"
 // once sync is enabled; user folders and note writes can never shadow it.
 const SyncMetadataDir = ".memodump"
 
+// TrashDir is the hidden, reserved recovery directory. It is separate from
+// sync metadata so creating trash never makes a new vault look sync-corrupt.
+const TrashDir = ".trash"
+
 // reservedDirs are the directories the repository owns and that user folders
 // and note paths must never target.
 var reservedDirs = map[string]bool{
 	ReservedVaultDir: true,
 	SyncMetadataDir:  true,
+	TrashDir:         true,
 }
 
 // IsSyncMetadataDir reports whether a directory entry is the sync metadata
@@ -29,6 +34,9 @@ var reservedDirs = map[string]bool{
 // import, scan, watcher, and image-GC path must skip it without descending
 // (and without following any symlink at that path).
 func IsSyncMetadataDir(name string) bool { return strings.EqualFold(name, SyncMetadataDir) }
+
+// IsTrashDir reports whether a directory is MemoDump's reserved trash store.
+func IsTrashDir(name string) bool { return strings.EqualFold(name, TrashDir) }
 
 // SafePath prevents directory traversal attacks by confining the resolved path
 // to base. base is expected to be absolute (the repository root is made
@@ -64,7 +72,7 @@ func SafePath(base string, userPath string) (string, error) {
 }
 
 // ContainsReservedSegment reports whether any path segment is a reserved
-// repository directory name (the image vault or the sync metadata directory),
+// repository directory name (the image vault, sync metadata, or trash),
 // so user folders and notes can never shadow them. Matching is
 // case-insensitive because on Windows and default macOS filesystems
 // ".MEMODUMP" names the same directory as ".memodump"; a case-variant path

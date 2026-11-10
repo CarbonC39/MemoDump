@@ -81,9 +81,11 @@ type UpdateOptions struct {
 // (sibling temp + rename) and serialized per path; note updates and deletes can
 // be guarded by an expected revision for optimistic concurrency.
 type Repository struct {
-	root  string
-	locks *lockManager
-	cache *noteCache
+	// Whole-tree operations exclude concurrent note mutations during backup.
+	treeMu *sync.RWMutex
+	root   string
+	locks  *lockManager
+	cache  *noteCache
 }
 
 // New creates a repository rooted at an absolute copy of root.
@@ -92,10 +94,12 @@ func New(root string) (*Repository, error) {
 	if err != nil {
 		return nil, err
 	}
+	locks := sharedRepositoryLocks(abs)
 	return &Repository{
-		root:  abs,
-		locks: newLockManager(),
-		cache: newNoteCache(),
+		treeMu: &locks.treeMu,
+		root:   abs,
+		locks:  locks,
+		cache:  newNoteCache(),
 	}, nil
 }
 
@@ -337,6 +341,8 @@ func isTimestampBase(base string) bool { return timestampNameRe.MatchString(base
 // happen under the same path lock, so concurrent creates of the same name
 // serialize.
 func (r *Repository) Create(opts CreateOptions) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	name := SanitizeName(opts.Name)
 	if name == "" {
 		name = timestampBase()
@@ -397,6 +403,8 @@ func (r *Repository) Create(opts CreateOptions) (*Note, error) {
 // under the same path lock. Used by import/upload and the future sync apply
 // path.
 func (r *Repository) CreateMarkdown(name, folder, markdown string) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	clean := SanitizeName(name)
 	if clean == "" {
 		clean = timestampBase()
@@ -450,6 +458,8 @@ func (r *Repository) CreateMarkdown(name, folder, markdown string) (*Note, error
 // current durable revision or ErrRevisionConflict is returned and nothing is
 // written.
 func (r *Repository) Update(rel string, opts UpdateOptions) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	abs, err := r.resolve(rel)
 	if err != nil {
 		return nil, err
@@ -554,6 +564,8 @@ func (r *Repository) Update(rel string, opts UpdateOptions) (*Note, error) {
 // Delete removes a note. When baseRevision is set it must match the current
 // durable revision or ErrRevisionConflict is returned and nothing is deleted.
 func (r *Repository) Delete(rel, baseRevision string) error {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	if err := rejectReserved(rel); err != nil {
 		return err
 	}
@@ -582,6 +594,8 @@ func (r *Repository) Delete(rel, baseRevision string) error {
 
 // Move relocates a note to a folder. destination "" means root.
 func (r *Repository) Move(rel, destination string) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	abs, err := r.resolve(rel)
 	if err != nil {
 		return nil, err
@@ -628,6 +642,8 @@ func (r *Repository) Move(rel, destination string) (*Note, error) {
 
 // Duplicate copies a note's raw bytes to a "(copy)"-suffixed sibling name.
 func (r *Repository) Duplicate(rel string) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	if err := rejectReserved(rel); err != nil {
 		return nil, err
 	}
@@ -702,6 +718,8 @@ func (r *Repository) Duplicate(rel string) (*Note, error) {
 // "" means create-if-absent. This is the boundary the sync coordinator uses:
 // exact-path create and CAS replace, never a timestamp de-collision.
 func (r *Repository) Apply(rel, markdown, expectedRevision string) (*Note, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	if err := rejectReserved(rel); err != nil {
 		return nil, err
 	}
@@ -775,6 +793,8 @@ func (r *Repository) ReadVerbatim(rel string) (markdown, revision string, err er
 // directory is an idempotent success (created=false). This is the exact-path
 // folder create the sync coordinator uses for pulls.
 func (r *Repository) CreateFolderIfAbsent(rel string) (bool, error) {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	if err := rejectReserved(rel); err != nil {
 		return false, ErrInvalidPath
 	}
@@ -802,6 +822,8 @@ func (r *Repository) CreateFolderIfAbsent(rel string) (bool, error) {
 
 // CreateFolder makes a directory (and its ancestors) inside the repository.
 func (r *Repository) CreateFolder(rel string) error {
+	r.treeMu.RLock()
+	defer r.treeMu.RUnlock()
 	if ContainsReservedSegment(rel) {
 		return ErrInvalidPath
 	}
@@ -816,6 +838,8 @@ func (r *Repository) CreateFolder(rel string) error {
 
 // RenameFolder renames a directory, invalidating cached notes under it.
 func (r *Repository) RenameFolder(rel, newName string) error {
+	r.treeMu.Lock()
+	defer r.treeMu.Unlock()
 	if err := rejectReserved(rel); err != nil {
 		return ErrInvalidPath
 	}
@@ -847,6 +871,8 @@ func (r *Repository) RenameFolder(rel, newName string) error {
 // (the image vault and the sync metadata directory) are never deletable through
 // the note repository: deleting .memodump would destroy the vault's identity.
 func (r *Repository) DeleteFolder(rel string) error {
+	r.treeMu.Lock()
+	defer r.treeMu.Unlock()
 	if err := rejectReserved(rel); err != nil {
 		return err
 	}
@@ -865,6 +891,8 @@ func (r *Repository) DeleteFolder(rel string) error {
 
 // MoveFolder relocates a directory (and its contents) to a new parent.
 func (r *Repository) MoveFolder(rel, destination string) error {
+	r.treeMu.Lock()
+	defer r.treeMu.Unlock()
 	if err := rejectReserved(rel); err != nil {
 		return ErrInvalidPath
 	}

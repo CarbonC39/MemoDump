@@ -104,6 +104,14 @@ const remoteApi = {
     ping(options = {}) {
         return api.get('/ping', options)
     },
+    trashList() { return api.get('/trash') },
+    trashRead(id) { return api.get(`/trash/${encodeURIComponent(id)}`) },
+    trashRestore(id) { return api.post(`/trash/${encodeURIComponent(id)}/restore`) },
+    trashDelete(id) { return api.delete(`/trash/${encodeURIComponent(id)}`) },
+    trashEmpty() { return api.delete('/trash') },
+    trashSettingsGet() { return api.get('/trash-settings') },
+    trashSettingsSave(settings) { return api.put('/trash-settings', settings) },
+    trashCleanup() { return api.post('/trash/cleanup', {}, { background: true }) },
     config() {
         return api.get('/config')
     },

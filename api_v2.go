@@ -428,10 +428,11 @@ func handleV2DeleteNote(w http.ResponseWriter, r *http.Request) {
 		writeV2Error(w, http.StatusBadRequest, "base_revision_required", "baseRevision is required")
 		return
 	}
-	if err := appstate.Repo.Delete(notePath, baseRevision); mapV2NoteErr(w, err) {
+	entry, err := appstate.Repo.TrashNote(notePath, baseRevision)
+	if mapV2NoteErr(w, err) {
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "trashId": entry.ID})
 }
 
 // handleV2MoveNote moves a note to a folder ("" = root) and returns its

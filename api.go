@@ -149,7 +149,7 @@ func handleDeleteNote(w http.ResponseWriter, r *http.Request) {
 	notePath := r.PathValue("path")
 	baseRevision := r.URL.Query().Get("baseRevision")
 
-	err := appstate.Repo.Delete(notePath, baseRevision)
+	entry, err := appstate.Repo.TrashNote(notePath, baseRevision)
 	if err != nil {
 		switch {
 		case errors.Is(err, vaultfs.ErrInvalidPath):
@@ -163,7 +163,7 @@ func handleDeleteNote(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "trashId": entry.ID})
 }
 
 // handleMoveNote moves a note to a different folder
@@ -275,15 +275,20 @@ func handleRenameFolder(w http.ResponseWriter, r *http.Request) {
 // handleDeleteFolder deletes a folder and all contents
 func handleDeleteFolder(w http.ResponseWriter, r *http.Request) {
 	folderPath := r.PathValue("path")
-	if err := appstate.Repo.DeleteFolder(folderPath); err != nil {
+	entry, err := appstate.Repo.TrashFolder(folderPath)
+	if err != nil {
 		if errors.Is(err, vaultfs.ErrInvalidPath) {
 			httpx.WriteErr(w, http.StatusBadRequest, "Path is illegal")
+			return
+		}
+		if errors.Is(err, vaultfs.ErrNotFound) {
+			httpx.WriteErr(w, http.StatusNotFound, "Folder not found")
 			return
 		}
 		httpx.WriteErr(w, http.StatusInternalServerError, "Failed to delete folder")
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "trashId": entry.ID})
 }
 
 // handleSearch searches notes by content or tag.
@@ -297,7 +302,7 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		if info.IsDir() {
-			if vaultfs.IsSyncMetadataDir(info.Name()) {
+			if vaultfs.IsSyncMetadataDir(info.Name()) || vaultfs.IsTrashDir(info.Name()) {
 				return filepath.SkipDir
 			}
 			return nil

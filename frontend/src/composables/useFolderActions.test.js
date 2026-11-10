@@ -16,7 +16,6 @@ function setup(overrides = {}) {
     loadFolderNode: vi.fn().mockResolvedValue(undefined),
     refreshRootFolders: vi.fn().mockResolvedValue(undefined),
     showPrompt: vi.fn(),
-    showConfirm: vi.fn().mockResolvedValue(true),
     t: key => key,
     updateUrl: vi.fn(),
     notify: vi.fn(),
@@ -49,12 +48,21 @@ describe('useFolderActions', () => {
     expect(deps.refreshRootFolders).not.toHaveBeenCalled()
   })
 
-  it('keeps a folder when destructive confirmation is cancelled', async () => {
+  it('deletes without confirmation while retaining beforeDelete cancellation', async () => {
     const { actions, deps, api } = setup()
-    deps.showConfirm.mockResolvedValue(false)
+
+    await actions.deleteFolder('projects/old')
+
+    expect(api.deleteFolder).toHaveBeenCalledWith('projects/old')
+    expect(deps.loadAll).toHaveBeenCalled()
+  })
+
+  it('keeps a folder when beforeDelete rejects the deletion', async () => {
+    const { actions, deps, api } = setup({ beforeDelete: vi.fn().mockResolvedValue(false) })
 
     await actions.deleteFolder('projects/old')
 
     expect(api.deleteFolder).not.toHaveBeenCalled()
+    expect(deps.beforeDelete).toHaveBeenCalledWith('projects/old')
   })
 })

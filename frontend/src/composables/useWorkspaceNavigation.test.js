@@ -5,6 +5,9 @@ import { useWorkspaceNavigation } from './useWorkspaceNavigation'
 
 function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeave } = {}) {
   const editor = useNoteEditor()
+  const deleteCurrent = vi.fn().mockResolvedValue(undefined)
+  const loadAll = vi.fn().mockResolvedValue(undefined)
+  const showConfirm = vi.fn().mockResolvedValue(true)
   const browser = {
     currentFolder: ref(''),
     displayNotes: ref([]),
@@ -24,18 +27,18 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     openDocument: vi.fn().mockImplementation(async note => {
       editor.loadDocument({ path: note.path, name: 'note', tags: [], content: '' })
     }),
-    deleteCurrent: vi.fn(),
-    loadAll: vi.fn().mockResolvedValue(undefined),
+    deleteCurrent,
+    loadAll,
     readOutbox: vi.fn().mockResolvedValue([]),
     replayAll: vi.fn(),
     showDraftRestoredBanner: ref(false),
-    showConfirm: vi.fn().mockResolvedValue(true),
+    showConfirm,
     t: key => key,
     confirmDiscard,
     flushBeforeLeave,
     notify: vi.fn(),
   })
-  return { navigation, editor, browser, router }
+  return { navigation, editor, browser, router, deleteCurrent, loadAll, showConfirm }
 }
 
 describe('useWorkspaceNavigation', () => {
@@ -66,6 +69,15 @@ describe('useWorkspaceNavigation', () => {
     await navigation.openNote({ path: 'b.md' })
     expect(editor.editingNote.value.path).toBe('a.md')
     expect(editor.editContent.value).toBe('changed')
+  })
+
+  it('deletes the current note without a confirmation prompt', async () => {
+    const { navigation, editor, deleteCurrent, loadAll, showConfirm } = setup()
+    editor.loadDocument({ path: 'a.md', name: 'a', content: '' })
+    await navigation.deleteCurrentNote()
+    expect(deleteCurrent).toHaveBeenCalledOnce()
+    expect(loadAll).toHaveBeenCalledOnce()
+    expect(showConfirm).not.toHaveBeenCalled()
   })
 
   it('cancels navigation when dirty changes are rejected', async () => {
@@ -126,7 +138,6 @@ describe('useWorkspaceNavigation', () => {
       readOutbox: vi.fn().mockResolvedValue([]),
       replayAll: vi.fn(),
       showDraftRestoredBanner: ref(false),
-      showConfirm: vi.fn(),
       t: key => key,
     })
 

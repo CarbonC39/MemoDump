@@ -19,7 +19,8 @@
 import { atomicNoteWrite, atomicFolderWrite, getNoteRec, write, allOf } from './storage/localVaultDb'
 import { frontMatterPartWithTags, parseDocument, serializeTags } from './storage/frontmatter'
 import { sha256Hex } from './storage/sha256'
-import * as syncService from './sync/browserService'
+import * as syncService from './sync/browserService.js'
+import * as trashStore from './storage/trashDb'
 
 const PREVIEW_LIMIT = 1000
 const UPLOAD_LIMIT = 1 << 20 // 1 MB
@@ -256,16 +257,7 @@ const localApi = {
   },
 
   async deleteNote(path, baseRevision) {
-    if (!path) return apiError(400, 'Path is illegal')
-    return atomicNoteWrite(path, (rec) => {
-      if (!rec) {
-        return { type: 'error', status: 404, code: 'note_not_found', message: 'File not found' }
-      }
-      if (baseRevision && rec.revision !== baseRevision) {
-        return { type: 'error', status: 409, code: 'local_revision_conflict', message: 'the note changed since it was read' }
-      }
-      return { type: 'delete' }
-    }).then(() => ({ data: { status: 'ok' } }))
+    return { data: await trashStore.trashNote(path, baseRevision) }
   },
 
   async duplicateNote(path) {
@@ -461,13 +453,17 @@ const localApi = {
   },
 
   async deleteFolder(path) {
-    return atomicFolderWrite(async (notes, folders) => {
-      const writes = []
-      for (const f of folders) if (isUnder(f.path, path)) writes.push({ store: 'folders', delete: f.path })
-      for (const n of notes) if (isUnder(n.path, path)) writes.push({ store: 'notes', delete: n.path })
-      return { type: 'apply', writes }
-    }).then(() => ({ data: { status: 'ok' } }))
+    return { data: await trashStore.trashFolder(path) }
   },
+
+  async trashList() { return { data: await trashStore.listTrash() } },
+  async trashRead(id) { return { data: await trashStore.readTrash(id) } },
+  async trashRestore(id) { return { data: await trashStore.restoreTrash(id) } },
+  async trashDelete(id) { return { data: await trashStore.deleteTrash(id) } },
+  async trashEmpty() { return { data: await trashStore.emptyTrash() } },
+  async trashSettingsGet() { return { data: await trashStore.getTrashSettings() } },
+  async trashSettingsSave(settings) { return { data: await trashStore.saveTrashSettings(settings) } },
+  async trashCleanup() { return { data: await trashStore.cleanupTrash() } },
 
   async moveFolder(path, destination) {
     const dest = destination || ''

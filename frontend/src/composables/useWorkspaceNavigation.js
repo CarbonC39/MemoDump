@@ -1,4 +1,4 @@
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 
 export function useWorkspaceNavigation({
   router,
@@ -7,6 +7,7 @@ export function useWorkspaceNavigation({
   browser,
   searchOpen,
   showSettings,
+  specialView = ref(false),
   mobileSidebar,
   openSections,
   openDocument,
@@ -15,7 +16,6 @@ export function useWorkspaceNavigation({
   readOutbox,
   replayAll,
   showDraftRestoredBanner,
-  showConfirm,
   t,
   flushBeforeLeave = async () => false,
   confirmDiscard = message => globalThis.confirm(message),
@@ -34,7 +34,8 @@ export function useWorkspaceNavigation({
 
   function updateUrl() {
     const query = {}
-    if (editingNote.value?.path) query.note = editingNote.value.path
+    if (specialView.value) query.trash = '1'
+    else if (editingNote.value?.path) query.note = editingNote.value.path
     else if (currentFolder.value) query.folder = currentFolder.value
     else if (searchOpen.value) query.search = '1'
     router.replace({ query })
@@ -47,6 +48,7 @@ export function useWorkspaceNavigation({
   }
 
   function forceNewNote() {
+    specialView.value = false
     showSettings.value = false
     prevView.folder = currentFolder.value
     prevView.search = searchOpen.value
@@ -74,6 +76,7 @@ export function useWorkspaceNavigation({
     prevView.search = searchOpen.value
     try {
       await openDocument(note)
+      specialView.value = false
       searchOpen.value = false
       mobileSidebar.value = false
       updateUrl()
@@ -84,6 +87,7 @@ export function useWorkspaceNavigation({
 
   async function selectFolder(folderPath) {
     if (!(await confirmLeave())) return
+    specialView.value = false
     showSettings.value = false
     editingNote.value = null
     isDirty.value = false
@@ -95,6 +99,7 @@ export function useWorkspaceNavigation({
 
   async function handleAllClick() {
     if (!(await confirmLeave())) return
+    specialView.value = false
     showSettings.value = false
     editingNote.value = null
     isDirty.value = false
@@ -106,6 +111,7 @@ export function useWorkspaceNavigation({
 
   async function openSearchPanel() {
     if (!(await confirmLeave())) return
+    specialView.value = false
     showSettings.value = false
     searchOpen.value = true
     editingNote.value = null
@@ -129,13 +135,6 @@ export function useWorkspaceNavigation({
   }
 
   async function deleteCurrentNote() {
-    const confirmed = await showConfirm({
-      title: t('modals.deleteNote'),
-      message: t('modals.deleteNoteMsg'),
-      okLabel: t('modals.delete'),
-      danger: true,
-    })
-    if (!confirmed) return
     try {
       await deleteCurrent()
       await loadAll()
@@ -146,6 +145,10 @@ export function useWorkspaceNavigation({
   }
 
   async function restoreFromUrl() {
+    if (route.query.trash === '1') {
+      specialView.value = true
+      return
+    }
     const { note, folder } = route.query
     if (note) {
       try {

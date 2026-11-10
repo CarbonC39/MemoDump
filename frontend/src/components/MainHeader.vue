@@ -13,6 +13,11 @@
       </div>
     </template>
 
+    <template v-else-if="specialTitle">
+      <h2 class="mode-title">{{ specialTitle }}</h2>
+      <div class="header-actions"><slot name="special-actions" /></div>
+    </template>
+
     <NoteEditorHeader
       v-else-if="editing"
       :has-prev-page="hasPrevPage"
@@ -71,6 +76,7 @@ import BrowseHeaderActions from './BrowseHeaderActions.vue'
 import NoteEditorHeader from './NoteEditorHeader.vue'
 
 defineProps({
+  specialTitle: { type: String, default: '' },
   showSettings: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
   searchOpen: { type: Boolean, default: false },

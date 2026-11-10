@@ -208,6 +208,21 @@ describe('SidebarPanel width resizing', () => {
     wrapper.unmount()
   })
 
+  it('places Trash between All Notes and Storage in the navigation list', () => {
+    const wrapper = mountSidebar(false)
+    const items = wrapper.find('.sidebar-nav').findAll('.nav-item, .storage-nav-item')
+    const labels = items.map(item => item.text().trim())
+    const allNotes = labels.findIndex(label => label.includes('All Notes'))
+    const trash = labels.findIndex(label => label.includes('Trash'))
+    const storage = labels.findIndex(label => label.includes('Storage'))
+
+    expect(allNotes).toBeGreaterThanOrEqual(0)
+    expect(trash).toBe(allNotes + 1)
+    expect(storage).toBe(trash + 1)
+    expect(wrapper.find('.footer-icons').text()).not.toContain('Trash')
+    wrapper.unmount()
+  })
+
   it('keeps the collapsed rail and disables resizing on mobile', async () => {
     const collapsed = mountSidebar(false, { collapsed: true })
     expect(collapsed.find('[role="separator"]').exists()).toBe(true)

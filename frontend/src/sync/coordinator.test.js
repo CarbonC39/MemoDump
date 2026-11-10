@@ -105,7 +105,7 @@ function freshReplica() {
 
 async function putNote(rec) {
   const db = await new Promise((resolve, reject) => {
-    const req = globalThis.indexedDB.open('memodump', 3)
+    const req = globalThis.indexedDB.open('memodump')
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })

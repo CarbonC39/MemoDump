@@ -4,7 +4,7 @@
       v-model:mobile-open="mobileSidebar"
       v-model:root-drop-over="rootDropOver"
       :theme-icon="themeIcon"
-      :all-notes-active="!searchOpen && !currentFolder && !editingNote"
+      :all-notes-active="!searchOpen && !currentFolder && !editingNote && !trashOpen"
       :storage-expanded="openSections.storage"
       :folders="folders"
       :current-folder="currentFolder"
@@ -36,6 +36,8 @@
       @change-data-dir="changeDataDirectory"
       @logout="logoutAfterSave"
       @toggle-settings="toggleSettings"
+      @open-trash="openTrash"
+      :trash-active="trashOpen"
     />
 
     <!-- Main content -->
@@ -47,6 +49,7 @@
     >
       <MainHeader
         :show-settings="showSettings"
+        :special-title="trashOpen ? t('trash.title') : ''"
         :editing="Boolean(editingNote)"
         :search-open="searchOpen"
         :has-prev-page="hasPrevPage"
@@ -77,7 +80,14 @@
         @close-search="searchOpen = false"
         @sort="setSort"
         @new-note="createNewNoteIn(currentFolder)"
-      />
+      >
+        <template #special-actions>
+          <button v-if="trashOpen" class="btn btn-sm btn-outline btn-danger trash-empty-button" :disabled="trashState.busy || !trashState.count" @click="trashPanel?.empty()">
+            <span class="material-icons-outlined" aria-hidden="true">delete_sweep</span>
+            {{ t('trash.empty') }}
+          </button>
+        </template>
+      </MainHeader>
 
       <div v-if="syncChangedNotice" class="sync-changed-notice" role="status">
         <span>{{ syncChangedNotice }}</span>
@@ -90,6 +100,7 @@
 
         <!-- Normal content: hidden when settings is open -->
         <div v-show="!showSettings" class="content-inner">
+          <TrashPanel v-if="trashOpen" ref="trashPanel" :confirm="showConfirm" @state="trashState = $event" @restored="onTrashRestored" @changed="loadAll" />
           <div v-if="isInitializing" class="app-init-state" aria-busy="true"></div>
 
           <!-- Search results (right-side panel) -->
@@ -121,7 +132,7 @@
 
         <!-- Waterfall notes view -->
         <BrowseNotesView
-          v-if="!isInitializing && !searchOpen && !editingNote"
+            v-if="!isInitializing && !searchOpen && !editingNote && !trashOpen"
           v-model:hovered-note-path="hoveredNotePath"
           :notes="sortedDisplayNotes"
           :has-more="Boolean(nextNotesCursor)"
@@ -222,6 +233,7 @@ import SidebarPanel from '../components/SidebarPanel.vue'
 import BasicDialogs from '../components/BasicDialogs.vue'
 import FolderPickerDialog from '../components/FolderPickerDialog.vue'
 import SettingsPanel from '../components/SettingsPanel.vue'
+import TrashPanel from '../components/TrashPanel.vue'
 import ContextMenu from '../components/ContextMenu.vue'
 import { useI18n } from '../i18n'
 import { useAppInit } from '../composables/useAppInit'
@@ -261,6 +273,9 @@ const { themeIcon, setTheme } = useTheme()
 const { isWailsApp, isLocalBuild, wailsDataDir, serverNoAuth, mobileSidebar, sidebarCollapsed, toggleSidebarCollapsed, openSections, toggleSection, initWails, changeDataDir, doLogout } = useAppInit()
 
 const showSettings = ref(false)
+const trashOpen = ref(false)
+const trashPanel = ref(null)
+const trashState = ref({ count: 0, busy: true })
 const mediaRetrying = ref(false)
 const isInitializing = ref(true)
 // Start fetching the editor chunk as soon as the main view is evaluated. This
@@ -365,11 +380,28 @@ const {
   editor: noteEditor,
   browser: noteBrowser,
   searchOpen, showSettings, mobileSidebar, openSections,
+  specialView: trashOpen,
   openDocument, deleteCurrent, loadAll,
   readOutbox: outboxAll,
   replayAll, showDraftRestoredBanner, showConfirm, t, flushBeforeLeave,
 })
 updateUrlHandler = updateUrl
+
+async function openTrash() {
+  if (!(await confirmLeave())) return
+  noteEditor.clearDocument()
+  searchOpen.value = false
+  showSettings.value = false
+  mobileSidebar.value = false
+  trashOpen.value = true
+  updateUrl()
+}
+
+async function onTrashRestored(entry) {
+  await loadAll()
+  if (entry.kind === 'note') await openNote({ path: entry.path })
+  else await selectFolder(entry.path)
+}
 
 // R5.4: lightweight automatic-sync poller. A connected replica's backend can
 // change local Markdown without a frontend request, so while the document is
@@ -426,6 +458,14 @@ const {
   showConfirm,
   t,
   updateUrl,
+  beforeDelete: async folder => {
+    const path = editingNote.value?.path || ''
+    return path === folder || path.startsWith(folder + '/') ? confirmLeave() : true
+  },
+  onDeleted: folder => {
+    const path = editingNote.value?.path || ''
+    if (path === folder || path.startsWith(folder + '/')) _forceNewNote()
+  },
 })
 
 const {
@@ -534,6 +574,9 @@ provide('dnd', dnd)
 </script>
 
 <style scoped>
+.trash-empty-button { color: var(--danger); border-color: var(--danger); }
+.trash-empty-button:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-light); }
+
 .main-layout {
   display: flex;
   height: 100%;

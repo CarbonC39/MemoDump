@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"memodump/internal/appstate"
+	"memodump/internal/vaultfs"
 )
 
 // testImageKey builds a valid content-hash key from a hex char repeated 64×.
@@ -71,6 +72,41 @@ func TestCollectReferencedImageKeysSkipsSyncMetadata(t *testing.T) {
 	}
 	if !keys[kHidden] {
 		t.Errorf("hidden-note reference must still be collected")
+	}
+}
+
+func TestCollectReferencedImageKeysProtectsTrashAndFailsClosed(t *testing.T) {
+	old := appstate.DataDir
+	appstate.DataDir = t.TempDir()
+	defer func() { appstate.DataDir = old }()
+
+	key := testImageKey('9', ".png")
+	markdown := "![trashed](/api/images/" + key + ")"
+	if err := os.WriteFile(filepath.Join(appstate.DataDir, "gone.md"), []byte(markdown), 0644); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := vaultfs.New(appstate.DataDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.TrashNote("gone.md", ""); err != nil {
+		t.Fatal(err)
+	}
+	keys, err := collectReferencedImageKeysChecked()
+	if err != nil || !keys[key] {
+		t.Fatalf("trash reference missing: present=%t err=%v", keys[key], err)
+	}
+
+	image := filepath.Join(appstate.DataDir, imageVaultDir, key)
+	mustWrite(t, image, "image")
+	setOldMtime(t, image)
+	trashDir := filepath.Join(appstate.DataDir, vaultfs.TrashDir)
+	mustWrite(t, filepath.Join(trashDir, strings.Repeat("f", 32)+".json"), "not json")
+	if _, _, _, err := runImageCleanup(); err == nil {
+		t.Fatal("cleanup succeeded despite an unreadable trash reference")
+	}
+	if _, err := os.Stat(image); err != nil {
+		t.Fatalf("GC removed possibly referenced image: %v", err)
 	}
 }
 

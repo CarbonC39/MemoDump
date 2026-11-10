@@ -111,6 +111,17 @@ func TestIsSyncMetadataDir(t *testing.T) {
 	}
 }
 
+func TestIsTrashDir(t *testing.T) {
+	for _, name := range []string{".trash", ".TRASH", ".Trash"} {
+		if !IsTrashDir(name) {
+			t.Errorf("IsTrashDir(%q) = false", name)
+		}
+	}
+	if IsTrashDir("trash") || IsTrashDir(".trash.txt") {
+		t.Fatal("IsTrashDir matched non-exact name")
+	}
+}
+
 func TestContainsReservedSegmentIncludesSyncMetadata(t *testing.T) {
 	if !ContainsReservedSegment(SyncMetadataDir) {
 		t.Fatal(".memodump is not reserved")
@@ -121,8 +132,11 @@ func TestContainsReservedSegmentIncludesSyncMetadata(t *testing.T) {
 	if !ContainsReservedSegment(ReservedVaultDir) {
 		t.Fatal(".images is not reserved")
 	}
+	if !ContainsReservedSegment(TrashDir) || !ContainsReservedSegment("x/.trash/item.md") {
+		t.Fatal(".trash is not reserved")
+	}
 	// Case variants must not bypass the reserved check.
-	for _, variant := range []string{".MEMODUMP", "x/.Memodump/note.md", ".IMAGES"} {
+	for _, variant := range []string{".MEMODUMP", "x/.Memodump/note.md", ".IMAGES", ".TRASH", "x/.Trash/a.md"} {
 		if !ContainsReservedSegment(variant) {
 			t.Fatalf("case variant %q bypassed the reserved check", variant)
 		}

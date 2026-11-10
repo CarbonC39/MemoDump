@@ -133,7 +133,7 @@ async function setReplica(factory) {
 
 async function putConnection(record) {
   const db = await new Promise((resolve, reject) => {
-    const req = globalThis.indexedDB.open('memodump', 3)
+    const req = globalThis.indexedDB.open('memodump')
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
@@ -147,7 +147,7 @@ async function putConnection(record) {
 
 async function putIdentity(record) {
   const db = await new Promise((resolve, reject) => {
-    const req = globalThis.indexedDB.open('memodump', 3)
+    const req = globalThis.indexedDB.open('memodump')
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })

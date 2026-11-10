@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 
 // Per-card context menu: edit/copy/duplicate/download/move/delete. The menu
 // is positioned near the three-dot button and stays within the viewport.
-export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog }) {
+export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showFolderPicker, copyDialog }) {
   const { t } = useI18n()
   const contextMenu = reactive({
     visible: false,
@@ -20,8 +20,8 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
     contextMenu.visible = true
     // Use button bounding rect for reliable position on both desktop and mobile
     const rect = e.currentTarget.getBoundingClientRect()
-    let x = rect.right
-    let y = rect.bottom + 4
+    let x = e.type === 'contextmenu' ? e.clientX : rect.right
+    let y = e.type === 'contextmenu' ? e.clientY : rect.bottom + 4
     // Keep menu within viewport
     const menuW = 160, menuH = 175
     if (x + menuW > window.innerWidth) x = rect.left - menuW
@@ -91,15 +91,8 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
     const note = contextMenu.note
     closeContextMenu()
     if (!note) return
-    if (!(await showConfirm({
-      title: t('modals.deleteNote'),
-      message: t('modals.deleteNoteMsg'),
-      okLabel: t('modals.delete'),
-      danger: true,
-    }))) return
     try {
       await apiClient.deleteNote(note.path)
-      isDirty.value = false
       await loadAll()
       if (editingNote.value && editingNote.value.path === note.path) _forceNewNote()
     } catch (e) { alert(t('errors.deleteFailed')) }

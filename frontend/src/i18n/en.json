@@ -10,7 +10,8 @@
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
     "savedInBrowser": "Saved in this browser",
-    "savedInBrowserTitle": "Notes are stored in this browser. If cloud sync is enabled, they are also synchronized to your configured storage."
+    "savedInBrowserTitle": "Notes are stored in this browser. If cloud sync is enabled, they are also synchronized to your configured storage.",
+    "trash": "Trash"
   },
   "editor": {
     "save": "Save",
@@ -206,9 +207,9 @@
     "copyText": "Copy Text",
     "copyInstruction": "Tap Copy, or long-press the text to copy manually:",
     "deleteNote": "Delete note?",
-    "deleteNoteMsg": "This will permanently remove the note.",
+    "deleteNoteMsg": "The note can be restored from Trash.",
     "deleteFolder": "Delete folder?",
-    "deleteFolderMsg": "This will permanently remove the folder and all its contents.",
+    "deleteFolderMsg": "The folder and its contents can be restored from Trash.",
     "unsavedChanges": "You have unsaved changes. Leave without saving?"
   },
   "search": {
@@ -263,5 +264,17 @@
   "sync": {
     "syncedVersionChanged": "The synced version changed; save or reload to reconcile.",
     "noteDeletedBySync": "This note was deleted by sync."
+  },
+  "trash": {
+    "title": "Trash",
+    "empty": "Empty",
+    "loading": "Loading…",
+    "noItems": "Trash is empty.",
+    "restore": "Restore",
+    "deletePermanently": "Delete permanently",
+    "permanentWarning": "This cannot be undone.",
+    "failed": "Could not update trash.",
+    "autoEmpty": "Automatically empty trash",
+    "retentionDays": "Keep deleted items for (days)"
   }
 }

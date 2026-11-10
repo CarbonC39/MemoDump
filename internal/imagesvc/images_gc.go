@@ -36,15 +36,41 @@ const imageCleanupGrace = 7 * 24 * time.Hour
 // be protected, and over-collecting references is always safer than deleting a
 // file that is still in use.
 func collectReferencedImageKeys() map[string]bool {
+	keys, err := collectReferencedImageKeysChecked()
+	if err != nil {
+		return nil
+	}
+	return keys
+}
+
+func collectReferencedImageKeysChecked() (map[string]bool, error) {
 	keys := make(map[string]bool)
-	_ = filepath.Walk(appstate.DataDir, func(path string, info os.FileInfo, walkErr error) error {
+	addMarkdown := func(data []byte) {
+		for _, m := range imageKeyRefRe.FindAll(data, -1) {
+			keys[string(m)] = true
+		}
+	}
+	err := filepath.Walk(appstate.DataDir, func(path string, info os.FileInfo, walkErr error) error {
 		if walkErr != nil {
-			return nil
+			return walkErr
+		}
+		if (vaultfs.IsSyncMetadataDir(info.Name()) || vaultfs.IsTrashDir(info.Name())) && info.Mode()&os.ModeSymlink != 0 {
+			return os.ErrInvalid
 		}
 		// The sync metadata directory is never a note location; a stray .md
 		// there must not influence GC of real notes.
 		if info.IsDir() {
 			if vaultfs.IsSyncMetadataDir(info.Name()) {
+				return filepath.SkipDir
+			}
+			if vaultfs.IsTrashDir(info.Name()) {
+				markdown, err := vaultfs.TrashReferencedImageMarkdown(appstate.DataDir)
+				if err != nil {
+					return err
+				}
+				for _, document := range markdown {
+					addMarkdown([]byte(document))
+				}
 				return filepath.SkipDir
 			}
 			return nil
@@ -54,14 +80,15 @@ func collectReferencedImageKeys() map[string]bool {
 		}
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return nil
+			return err
 		}
-		for _, m := range imageKeyRefRe.FindAll(data, -1) {
-			keys[string(m)] = true
-		}
+		addMarkdown(data)
 		return nil
 	})
-	return keys
+	if err != nil {
+		return nil, err
+	}
+	return keys, nil
 }
 
 // gcVaultImages removes unreferenced image files from the local vault. A file is
@@ -159,7 +186,10 @@ func gcS3Objects(cfg imageS3Config, keys map[string]bool, grace time.Duration) (
 // effective config: collect references once, then clean the vault and, when S3
 // is active, the bucket. Callers must gate on cleanupEnabled().
 func runImageCleanup() (vaultRemoved, s3Removed int, bytes int64, err error) {
-	keys := collectReferencedImageKeys()
+	keys, err := collectReferencedImageKeysChecked()
+	if err != nil {
+		return 0, 0, 0, err
+	}
 	vaultRemoved, bytes, err = gcVaultImages(keys, imageCleanupGrace)
 	if err != nil {
 		return vaultRemoved, s3Removed, bytes, err

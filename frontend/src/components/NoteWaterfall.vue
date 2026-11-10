@@ -6,8 +6,9 @@
         :key="note.path"
         v-measure-card="note.path"
         class="waterfall-card"
-        :draggable="hoveredNotePath !== note.path"
+        :draggable="draggable && hoveredNotePath !== note.path"
         @dragstart="$emit('dragstart', $event, note)"
+        @contextmenu.prevent="$emit('contextmenu', $event, note)"
       >
         <div v-if="note.hasCustomName" class="card-header">
           <div class="card-name">{{ note.name }}</div>
@@ -61,6 +62,7 @@ import { computed, inject } from 'vue'
 import { useI18n } from '../i18n'
 
 const props = defineProps({
+  draggable: { type: Boolean, default: true },
   notes: { type: Array, default: () => [] },
   hoveredNotePath: { type: String, default: null },
 })

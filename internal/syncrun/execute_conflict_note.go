@@ -185,7 +185,7 @@ func (c *NoteCoordinator) createRemoteConflict(ctx context.Context, conf *clouds
 // revision (an editor raced the delete) leaves the note intact and reports
 // deleted=false; the next cycle re-decides.
 func (c *NoteCoordinator) deleteLocalNote(syncID, path, expectedRevision string) (bool, error) {
-	if err := c.repo.Delete(path, expectedRevision); err != nil {
+	if _, err := c.repo.TrashNote(path, expectedRevision); err != nil {
 		if errors.Is(err, vaultfs.ErrNotFound) {
 			return true, nil // already gone
 		}

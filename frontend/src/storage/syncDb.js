@@ -408,7 +408,7 @@ export async function applyNoteMutation(m) {
       throw new SyncStateError('invalid-mutation', `${m.mode} requires a non-empty expectedRevision`)
     }
   }
-  return runTx(['notes', 'syncIndex'], async (t, reqP) => {
+  return runTx(['notes', 'syncIndex', 'trash'], async (t, reqP) => {
     const notesStore = t.objectStore('notes')
     const indexStore = t.objectStore('syncIndex')
     const entries = await reqP(indexStore.getAll())
@@ -422,6 +422,10 @@ export async function applyNoteMutation(m) {
       if (rec.revision !== m.expectedRevision) {
         return { applied: false, reason: 'revision-conflict' }
       }
+      t.objectStore('trash').put({
+        id: newUUIDv4(), kind: 'note', originalPath: m.path,
+        deletedAt: Date.now(), notes: [rec], folders: [],
+      })
       notesStore.delete(m.path)
       return { applied: true }
     }
