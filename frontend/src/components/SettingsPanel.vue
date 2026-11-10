@@ -99,6 +99,15 @@
         <h3>{{ t('settings.editorSection') }}</h3>
 
         <div class="setting-row">
+          <span class="setting-row-label label-with-tip">
+            <label for="auto-save-enabled">{{ t('settings.autoSave') }}</label>
+            <InfoTooltip :text="t('settings.autoSaveHint')" :label="t('settings.autoSave')" />
+          </span>
+          <input id="auto-save-enabled" type="checkbox" class="input-checkbox"
+                 :checked="autoSaveEnabled" @change="changeAutoSave($event.target.checked)" />
+        </div>
+
+        <div class="setting-row">
           <span class="setting-row-label">{{ t('settings.editorWysiwygFontSize') }}</span>
           <div class="number-input-group">
             <input
@@ -382,6 +391,7 @@ const { t, locale, setLocale } = useI18n()
 
 import { useTheme } from '../composables/useTheme.js'
 const { theme, setTheme } = useTheme()
+import { autoSaveEnabled, setAutoSaveEnabled } from '../composables/useEditorSettings.js'
 import {
   getImageSettings,
   saveImageConfig,
@@ -604,6 +614,7 @@ const FONT_STACKS = {
 
 // --- Defaults ---
 const DEFAULTS = Object.freeze({
+  autoSaveEnabled: true,
   appFontSize: 14,
   editorWysiwygFontSize: 16,
   editorRawFontSize: 14,
@@ -640,6 +651,12 @@ function deepMerge(defaults, overrides) {
 
 // --- Reactive local state ---
 const local = reactive(loadSettings())
+
+function changeAutoSave(value) {
+  setAutoSaveEnabled(value)
+  local.autoSaveEnabled = autoSaveEnabled.value
+  saveSettings()
+}
 
 onMounted(() => {
   // Apply CSS variables on initial load so settings take effect before any user interaction
@@ -707,7 +724,7 @@ function saveSettings() {
   try {
     const raw = localStorage.getItem('memodump_settings')
     const existing = raw ? JSON.parse(raw) : {}
-    localStorage.setItem('memodump_settings', JSON.stringify({ ...local, language: existing.language }))
+    localStorage.setItem('memodump_settings', JSON.stringify({ ...existing, ...local, autoSaveEnabled: autoSaveEnabled.value }))
   } catch (_) {}
 }
 
@@ -728,6 +745,7 @@ function clamp(field, min, max) {
 // --- Reset ---
 function resetToDefaults() {
   Object.assign(local, JSON.parse(JSON.stringify(DEFAULTS)))
+  setAutoSaveEnabled(DEFAULTS.autoSaveEnabled)
   onSettingChange()
 }
 </script>

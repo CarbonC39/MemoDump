@@ -48,7 +48,7 @@ export function useAppInit() {
 
   async function doLogout() {
     await apiClient.logout()
-    router.push('/login')
+    await router.push('/login')
   }
 
   onMounted(async () => {
@@ -56,7 +56,7 @@ export function useAppInit() {
     try { serverNoAuth.value = (await apiClient.config()).data.noAuth } catch (_) {}
     // Ping every 15 minutes to keep session alive while app is open
     keepaliveInterval = setInterval(() => {
-      apiClient.ping().catch(() => {})
+      apiClient.ping({ background: true }).catch(() => {})
     }, 15 * 60 * 1000)
   })
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="editor-wrap">
+  <div class="editor-wrap" @compositionstart="$emit('composition', true)" @compositionend="$emit('composition', false)">
     <LazyMilkdownEditor
       v-if="richEditorMounted"
       v-show="mode === 'wysiwyg'"
@@ -33,7 +33,7 @@ const props = defineProps({
   initialContent: { type: String, default: '' },
   content: { type: String, default: '' },
 })
-const emit = defineEmits(['update', 'document-ready', 'update:mode', 'update:content'])
+const emit = defineEmits(['update', 'document-ready', 'update:mode', 'update:content', 'composition'])
 
 const { t } = useI18n()
 const richEditorMounted = ref(props.mode === 'wysiwyg')

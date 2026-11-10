@@ -29,7 +29,7 @@ const NoteEditorView = defineComponent({
     initialContent: { type: String, default: '' },
     content: { type: String, default: '' },
   },
-  emits: ['update', 'document-ready', 'update:mode', 'update:content'],
+  emits: ['update', 'document-ready', 'update:mode', 'update:content', 'composition'],
   components: { LazyMilkdownEditor: LazyMilkdownEditorStub },
   setup(props) {
     const richEditorMounted = ref(props.mode === 'wysiwyg')
@@ -113,6 +113,7 @@ function findByClass(node, className) {
 
 function mountEditor(initialMode = 'wysiwyg') {
   const mode = ref(initialMode)
+  const compositions = []
   const root = createHostNode('root')
   const app = renderer.createApp(defineComponent({
     setup() {
@@ -122,11 +123,12 @@ function mountEditor(initialMode = 'wysiwyg') {
         initialContent: 'hello',
         content: 'hello',
         'onUpdate:mode': value => { mode.value = value },
+        onComposition: value => compositions.push(value),
       })
     },
   }))
   app.mount(root)
-  return { mode, root }
+  return { mode, root, compositions }
 }
 
 describe('NoteEditorView', () => {
@@ -176,5 +178,17 @@ describe('NoteEditorView', () => {
 
     expect(mode.value).toBe('raw')
     expect(findByClass(root, 'raw-editor').style.display).not.toBe('none')
+  })
+
+  it('emits composition state from the editor wrapper for either editor mode', async () => {
+    for (const initialMode of ['raw', 'wysiwyg']) {
+      const { root, compositions } = mountEditor(initialMode)
+      const editorWrap = findByClass(root, 'editor-wrap')
+
+      editorWrap.props.onCompositionstart()
+      editorWrap.props.onCompositionend()
+
+      expect(compositions).toEqual([true, false])
+    }
   })
 })

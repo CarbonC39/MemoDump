@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import { useNoteEditor } from './useNoteEditor'
 import { useNotePersistence } from './useNotePersistence'
@@ -42,6 +43,79 @@ describe('useNotePersistence', () => {
 
     expect(editor.editContent.value).toBe('newer')
     expect(editor.isDirty.value).toBe(true)
+  })
+
+  it('does not let a late response for A mutate the editor after navigating to B', async () => {
+    let resolveUpdate
+    const api = { updateNote: vi.fn(() => new Promise(resolve => { resolveUpdate = resolve })) }
+    const editor = useNoteEditor()
+    editor.loadDocument({ path: 'a.md', name: 'A', tags: [], content: 'a', revision: 'r1' })
+    editor.onEditorReady('a')
+    editor.onEditorUpdate('A saved payload')
+    const persistence = useNotePersistence({ api, editor, enqueue: vi.fn() })
+
+    const saving = persistence.saveNote()
+    editor.loadDocument({ path: 'b.md', name: 'B', tags: [], content: 'B body', revision: 'r2' })
+    resolveUpdate({ data: { path: 'a.md', name: 'A saved', tags: [], revision: 'r3' } })
+    await saving
+
+    expect(editor.editingNote.value).toMatchObject({ path: 'b.md', name: 'B', content: 'B body', revision: 'r2' })
+    expect(editor.editName.value).toBe('B')
+    expect(editor.isDirty.value).toBe(false)
+  })
+
+  it('serializes saves and flushes the latest edit after the in-flight save', async () => {
+    let resolveFirst
+    const api = {
+      updateNote: vi.fn()
+        .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve }))
+        .mockResolvedValueOnce({ data: { path: 'a.md', name: 'a', tags: [], revision: 'r3' } }),
+    }
+    const editor = useNoteEditor()
+    editor.loadDocument({ path: 'a.md', name: 'a', tags: [], content: 'old', revision: 'r1' })
+    editor.onEditorReady('old')
+    editor.onEditorUpdate('first')
+    const persistence = useNotePersistence({ api, editor, enqueue: vi.fn() })
+
+    const first = persistence.saveNote({ background: true })
+    editor.onEditorUpdate('latest')
+    const waiting = persistence.saveNote({ background: true })
+    expect(api.updateNote).toHaveBeenCalledTimes(1)
+    resolveFirst({ data: { path: 'a.md', name: 'a', tags: [], revision: 'r2' } })
+    await Promise.all([first, waiting])
+
+    expect(api.updateNote).toHaveBeenCalledTimes(2)
+    expect(api.updateNote.mock.calls[1][1]).toMatchObject({ content: 'latest', baseRevision: 'r2' })
+    expect(editor.isDirty.value).toBe(false)
+    expect(editor.editingNote.value.content).toBe('latest')
+    expect(editor.isDirty.value).toBe(false)
+  })
+
+  it('passes background options and waits for durable enqueue after a network failure', async () => {
+    const api = { updateNote: vi.fn().mockRejectedValue(new Error('offline')) }
+    const enqueue = vi.fn().mockResolvedValue(undefined)
+    const editor = useNoteEditor()
+    editor.loadDocument({ path: 'a.md', name: 'a', tags: [], content: 'old', revision: 'r1' })
+    editor.onEditorReady('old')
+    editor.onEditorUpdate('new')
+    const persistence = useNotePersistence({ api, editor, enqueue, makeEntry: () => ({ key: 'a.md', entryId: 'e1' }) })
+
+    await persistence.saveNote({ background: true })
+    expect(api.updateNote).toHaveBeenCalledWith('a.md', expect.objectContaining({ content: 'new' }), { background: true })
+    expect(enqueue).toHaveBeenCalledTimes(1)
+    expect(persistence.isSafelyQueued()).toBe(true)
+  })
+
+  it('surfaces a failed durable enqueue instead of treating it as safely queued', async () => {
+    const api = { updateNote: vi.fn().mockRejectedValue(new Error('offline')) }
+    const editor = useNoteEditor()
+    editor.loadDocument({ path: 'a.md', name: 'a', tags: [], content: 'old', revision: 'r1' })
+    editor.onEditorReady('old')
+    editor.onEditorUpdate('new')
+    const persistence = useNotePersistence({ api, editor, enqueue: vi.fn().mockRejectedValue(new Error('IDB failed')) })
+
+    await expect(persistence.saveNote({ background: true })).rejects.toThrow('IDB failed')
+    expect(persistence.isSafelyQueued()).toBe(false)
   })
 
   it('queues a network failure without surfacing a server error', async () => {

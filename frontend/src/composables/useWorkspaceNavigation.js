@@ -17,6 +17,7 @@ export function useWorkspaceNavigation({
   showDraftRestoredBanner,
   showConfirm,
   t,
+  flushBeforeLeave = async () => false,
   confirmDiscard = message => globalThis.confirm(message),
   notify = message => globalThis.alert(message),
 } = {}) {
@@ -39,8 +40,9 @@ export function useWorkspaceNavigation({
     router.replace({ query })
   }
 
-  function confirmLeave() {
+  async function confirmLeave() {
     if (!isDirty.value) return true
+    if (await flushBeforeLeave()) return true
     return confirmDiscard(t('modals.unsavedChanges'))
   }
 
@@ -54,20 +56,20 @@ export function useWorkspaceNavigation({
     updateUrl()
   }
 
-  function newNote() {
-    if (!confirmLeave()) return
+  async function newNote() {
+    if (!(await confirmLeave())) return
     forceNewNote()
   }
 
-  function createNewNoteIn(folderPath) {
-    if (!confirmLeave()) return
+  async function createNewNoteIn(folderPath) {
+    if (!(await confirmLeave())) return
     forceNewNote()
     editFolder.value = folderPath
     openSections.storage = true
   }
 
   async function openNote(note) {
-    if (!confirmLeave()) return
+    if (!(await confirmLeave())) return
     prevView.folder = currentFolder.value
     prevView.search = searchOpen.value
     try {
@@ -81,7 +83,7 @@ export function useWorkspaceNavigation({
   }
 
   async function selectFolder(folderPath) {
-    if (!confirmLeave()) return
+    if (!(await confirmLeave())) return
     showSettings.value = false
     editingNote.value = null
     isDirty.value = false
@@ -92,7 +94,7 @@ export function useWorkspaceNavigation({
   }
 
   async function handleAllClick() {
-    if (!confirmLeave()) return
+    if (!(await confirmLeave())) return
     showSettings.value = false
     editingNote.value = null
     isDirty.value = false
@@ -102,8 +104,8 @@ export function useWorkspaceNavigation({
     await loadAll()
   }
 
-  function openSearchPanel() {
-    if (!confirmLeave()) return
+  async function openSearchPanel() {
+    if (!(await confirmLeave())) return
     showSettings.value = false
     searchOpen.value = true
     editingNote.value = null
@@ -112,7 +114,7 @@ export function useWorkspaceNavigation({
   }
 
   async function goBack() {
-    if (!confirmLeave()) return
+    if (!(await confirmLeave())) return
     editingNote.value = null
     isDirty.value = false
     if (prevView.search) {

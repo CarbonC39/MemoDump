@@ -10,7 +10,7 @@ const api = axios.create({
 api.interceptors.response.use(
     res => res,
     err => {
-        if (err.response && err.response.status === 401) {
+        if (err.response && err.response.status === 401 && !err.config?.background) {
             // Navigate via the router so the redirect honours the active history
             // mode (clean URLs in the browser, hash under Wails). Guarding on the
             // route name prevents the redirect loop that a hardcoded path caused.
@@ -41,16 +41,16 @@ const remoteApi = {
     getNote(path) {
         return api.get(`/v2/notes/${path}`).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
-    createNote(data) {
-        return api.post('/v2/notes', data).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+    createNote(data, options = {}) {
+        return api.post('/v2/notes', data, options).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
-    updateNote(path, data) {
+    updateNote(path, data, options = {}) {
         // v2 requires baseRevision; callers pass it via data.baseRevision.
-        return api.put(`/v2/notes/${path}`, data).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+        return api.put(`/v2/notes/${path}`, data, options).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
-    deleteNote(path, baseRevision) {
+    deleteNote(path, baseRevision, options = {}) {
         if (baseRevision) {
-            return api.delete(`/v2/notes/${path}`, { params: { baseRevision } })
+            return api.delete(`/v2/notes/${path}`, { ...options, params: { baseRevision } })
         }
         // Fetch the current revision so every delete is CAS-protected. A note
         // that is already gone counts as deleted.
@@ -101,8 +101,8 @@ const remoteApi = {
         if (tag) params.tag = tag
         return api.get('/search', { params })
     },
-    ping() {
-        return api.get('/ping')
+    ping(options = {}) {
+        return api.get('/ping', options)
     },
     config() {
         return api.get('/config')

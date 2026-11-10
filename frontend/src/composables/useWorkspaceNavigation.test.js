@@ -3,7 +3,7 @@ import { reactive, ref } from 'vue'
 import { useNoteEditor } from './useNoteEditor'
 import { useWorkspaceNavigation } from './useWorkspaceNavigation'
 
-function setup({ query = {}, confirmDiscard = vi.fn(() => true) } = {}) {
+function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeave } = {}) {
   const editor = useNoteEditor()
   const browser = {
     currentFolder: ref(''),
@@ -32,12 +32,42 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true) } = {}) {
     showConfirm: vi.fn().mockResolvedValue(true),
     t: key => key,
     confirmDiscard,
+    flushBeforeLeave,
     notify: vi.fn(),
   })
   return { navigation, editor, browser, router }
 }
 
 describe('useWorkspaceNavigation', () => {
+  it.each(['newNote', 'openSearchPanel', 'goBack', 'handleAllClick'])('flushes before leaving through %s', async action => {
+    let finish
+    const flushBeforeLeave = vi.fn(() => new Promise(resolve => { finish = resolve }))
+    const confirmDiscard = vi.fn(() => false)
+    const { navigation, editor } = setup({ flushBeforeLeave, confirmDiscard })
+    editor.loadDocument({ path: 'a.md', name: 'a', content: 'old', revision: 'r1' })
+    editor.onEditorReady('old')
+    editor.onEditorUpdate('changed')
+    const document = editor.editingNote.value
+    const leaving = navigation[action]()
+    expect(flushBeforeLeave).toHaveBeenCalledOnce()
+    expect(editor.editingNote.value).toBe(document)
+    finish(true)
+    await leaving
+    expect(editor.editingNote.value).not.toBe(document)
+    expect(confirmDiscard).not.toHaveBeenCalled()
+  })
+
+  it('keeps the editor when neither a save nor durable queue nor discard succeeds', async () => {
+    const flushBeforeLeave = vi.fn(async () => false)
+    const { navigation, editor } = setup({ flushBeforeLeave, confirmDiscard: vi.fn(() => false) })
+    editor.loadDocument({ path: 'a.md', name: 'a', content: 'old', revision: 'r1' })
+    editor.onEditorReady('old')
+    editor.onEditorUpdate('changed')
+    await navigation.openNote({ path: 'b.md' })
+    expect(editor.editingNote.value.path).toBe('a.md')
+    expect(editor.editContent.value).toBe('changed')
+  })
+
   it('cancels navigation when dirty changes are rejected', async () => {
     const confirmDiscard = vi.fn(() => false)
     const { navigation, editor, browser } = setup({ confirmDiscard })

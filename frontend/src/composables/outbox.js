@@ -38,6 +38,11 @@ function store(mode) {
   return openDB().then(db => db.transaction(STORE, mode).objectStore(STORE))
 }
 
+function newEntryId() {
+  try { if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID() } catch (_) {}
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
 function asPromise(request, after) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => {
@@ -50,30 +55,153 @@ function asPromise(request, after) {
 }
 
 export async function outboxPut(entry) {
-  const s = await store('readwrite')
-  const existing = await asPromise(s.get(entry.key))
-  let merged = entry
-  if (existing) {
-    // Coalescing: consecutive offline edits to the same note keep the earliest
-    // baseRevision (the baseline they diverge from) and the latest content. A
-    // delete supersedes earlier create/update work for that key.
-    merged = {
-      ...entry,
-      baseRevision: existing.baseRevision || entry.baseRevision,
-      clientId: existing.clientId || entry.clientId,
-      originalName: existing.originalName ?? entry.originalName,
-      op: existing.op === 'delete' || entry.op === 'delete'
-        ? 'delete'
-        : (existing.op === 'create' ? 'create' : (entry.op || 'update')),
-      conflict: Boolean(existing.conflict || entry.conflict),
+  const db = await openDB()
+  let written
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const s = tx.objectStore(STORE)
+    const request = s.get(entry.key)
+    request.onsuccess = () => {
+      const existing = request.result
+      let merged = { ...entry, entryId: newEntryId() }
+      if (existing) {
+        // Coalescing: consecutive offline edits to the same note keep the earliest
+        // baseRevision and the latest payload. A delete supersedes earlier writes.
+        merged = {
+          ...merged,
+          baseRevision: existing.baseRevision || entry.baseRevision,
+          clientId: existing.clientId || entry.clientId,
+          originalName: existing.originalName ?? entry.originalName,
+          op: existing.op === 'delete' || entry.op === 'delete'
+            ? 'delete'
+            : (existing.op === 'create' ? 'create' : (entry.op || 'update')),
+          conflict: Boolean(existing.conflict || entry.conflict),
+        }
+      }
+      written = merged
+      s.put(merged)
     }
-  }
-  await asPromise(s.put(merged), refreshCount)
+    request.onerror = () => { try { tx.abort() } catch (_) {} }
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error || request.error)
+    tx.onabort = () => reject(tx.error || request.error || new Error('outbox transaction aborted'))
+  })
+  await refreshCount()
+  return written
 }
 
-export async function outboxDelete(key) {
-  const s = await store('readwrite')
-  await asPromise(s.delete(key), refreshCount)
+export async function outboxDelete(key, expectedEntryId = null) {
+  const db = await openDB()
+  let deleted = false
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const s = tx.objectStore(STORE)
+    if (expectedEntryId == null) {
+      const request = s.delete(key)
+      request.onsuccess = () => { deleted = true }
+    } else {
+      const request = s.get(key)
+      request.onsuccess = () => {
+        if (request.result && (request.result.entryId || '') === expectedEntryId) {
+          s.delete(key)
+          deleted = true
+        }
+      }
+      request.onerror = () => { try { tx.abort() } catch (_) {} }
+    }
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error || new Error('outbox transaction aborted'))
+  })
+  await refreshCount()
+  return deleted
+}
+
+export async function outboxMarkConflict(key, expectedEntryId = '') {
+  const db = await openDB()
+  let marked = false
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const s = tx.objectStore(STORE)
+    const request = s.get(key)
+    request.onsuccess = () => {
+      const entry = request.result
+      if (entry && (entry.entryId || '') === expectedEntryId) {
+        s.put({ ...entry, conflict: true })
+        marked = true
+      }
+    }
+    request.onerror = () => { try { tx.abort() } catch (_) {} }
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error || request.error)
+    tx.onabort = () => reject(tx.error || request.error || new Error('outbox transaction aborted'))
+  })
+  await refreshCount()
+  return marked
+}
+
+// A successful write removes the exact payload it saved. If a newer queued
+// payload won the race, keep it and advance its CAS baseline to the result.
+export async function outboxAcknowledge(key, savedEntryId, resultNode, savedSnapshot) {
+  const db = await openDB()
+  let acknowledged = false
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const s = tx.objectStore(STORE)
+    const request = s.get(key)
+    request.onsuccess = () => {
+      const current = request.result
+      if (!current) return
+      const samePayload = !savedSnapshot || (
+        current.content === savedSnapshot.content && current.name === savedSnapshot.name &&
+        current.folder === savedSnapshot.folder && JSON.stringify(current.tags || []) === JSON.stringify(savedSnapshot.tags || [])
+      )
+      const hasExpectedEntryId = savedEntryId !== null && savedEntryId !== undefined
+      if ((hasExpectedEntryId && (current.entryId || '') === savedEntryId) || (samePayload && !hasExpectedEntryId)) {
+        s.delete(key)
+        acknowledged = true
+      } else if (hasExpectedEntryId && current.op !== 'delete' && resultNode?.revision) {
+        const savedRecord = savedSnapshot?.record || {}
+        // A matching path alone cannot prove this newer payload descended
+        // from our write: another tab can edit the same file independently.
+        const sameDocument = Boolean(savedRecord.clientId && current.clientId === savedRecord.clientId &&
+          (!savedRecord.path || current.path === savedRecord.path))
+        if (!sameDocument) {
+          s.put({ ...current, conflict: true })
+          return
+        }
+        const nextKey = resultNode.path || key
+        const next = {
+          ...current,
+          key: nextKey,
+          path: resultNode.path || current.path,
+          originalName: resultNode.name || current.originalName,
+          op: resultNode.path ? 'update' : current.op,
+          baseRevision: resultNode.revision,
+          entryId: newEntryId(),
+        }
+        if (nextKey === key) s.put(next)
+        else {
+          const collision = s.get(nextKey)
+          collision.onsuccess = () => {
+            if (collision.result) {
+              s.put({ ...current, conflict: true })
+              return
+            }
+            s.delete(key)
+            s.put(next)
+          }
+          collision.onerror = () => { try { tx.abort() } catch (_) {} }
+        }
+      }
+    }
+    request.onerror = () => { try { tx.abort() } catch (_) {} }
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error || request.error)
+    tx.onabort = () => reject(tx.error || request.error || new Error('outbox transaction aborted'))
+  })
+  await refreshCount()
+  return acknowledged
 }
 
 export async function outboxAll() {
@@ -83,8 +211,15 @@ export async function outboxAll() {
 }
 
 export async function outboxClear() {
-  const s = await store('readwrite')
-  await asPromise(s.clear(), refreshCount)
+  const db = await openDB()
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).clear()
+    tx.oncomplete = resolve
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error || new Error('outbox transaction aborted'))
+  })
+  await refreshCount()
 }
 
 async function refreshCount() {
@@ -110,6 +245,7 @@ export function buildEntry({ editingNote, editContent, editName, editTags, editF
   const clientId = n.clientId || null
   return {
     key: n.path || ('new::' + clientId),
+    entryId: newEntryId(),
     clientId,
     path: n.path || '',
     originalName: n.name || '',
@@ -129,6 +265,7 @@ export function buildDeleteEntry({ editingNote }) {
   const n = editingNote.value || {}
   return {
     key: n.path,
+    entryId: newEntryId(),
     clientId: n.clientId || null,
     path: n.path || '',
     originalName: n.name || '',

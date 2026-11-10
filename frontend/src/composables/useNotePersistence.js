@@ -1,17 +1,36 @@
 import { ref } from 'vue'
 import { isTimestampName } from '../utils'
-import { buildEntry, buildDeleteEntry, outboxPut, outboxDelete } from './outbox.js'
+import { buildEntry, buildDeleteEntry, outboxPut, outboxAcknowledge } from './outbox.js'
 
 function parentOf(path) {
   const parts = (path || '').split('/')
   return parts.length > 1 ? parts.slice(0, -1).join('/') : ''
 }
 
+function sameValues(snapshot, editor) {
+  return snapshot.content === editor.editContent.value &&
+    snapshot.name === editor.editName.value &&
+    snapshot.folder === editor.editFolder.value &&
+    JSON.stringify(snapshot.tags) === JSON.stringify(editor.editTags.value || [])
+}
+
+function snapshotOf(document, editor) {
+  return {
+    document,
+    record: document ? { ...document } : {},
+    content: editor.editContent.value,
+    name: editor.editName.value,
+    tags: [...(editor.editTags.value || [])],
+    folder: editor.editFolder.value,
+  }
+}
+
 export function useNotePersistence({
   api,
   editor,
   enqueue = outboxPut,
-  remove = outboxDelete,
+  remove = null,
+  acknowledge = null,
   makeEntry = buildEntry,
   makeDeleteEntry = buildDeleteEntry,
   onSaved = () => {},
@@ -23,9 +42,16 @@ export function useNotePersistence({
     isDirty, isSaving, loadDocument,
   } = editor
   const saveError = ref(null)
-  // A local revision conflict (409 local_revision_conflict) leaves the editor
-  // buffer intact and flags the note for the user instead of overwriting.
   const conflict = ref(false)
+  const manualSaving = ref(false)
+  const queuedSnapshot = ref(null)
+  let foregroundRequests = 0
+  let activeSave = null
+
+  function isSafelyQueued() {
+    const queued = queuedSnapshot.value
+    return Boolean(queued && queued.document === editingNote.value && sameValues(queued, editor))
+  }
 
   async function openDocument(note) {
     conflict.value = false
@@ -34,127 +60,160 @@ export function useNotePersistence({
     return response.data
   }
 
-  async function queueCurrentWrite() {
-    try {
-      await enqueue(makeEntry({ editingNote, editContent, editName, editTags, editFolder }))
-    } catch (_) {}
+  async function queueSnapshot(snapshot) {
+    const refs = {
+      editingNote: { value: snapshot.record },
+      editContent: { value: snapshot.content },
+      editName: { value: snapshot.name },
+      editTags: { value: snapshot.tags },
+      editFolder: { value: snapshot.folder },
+    }
+    const entry = makeEntry(refs)
+    // The caller awaits the IDB transaction commit. Failure is intentionally
+    // propagated: without this boundary we cannot claim the write is durable.
+    const writtenEntry = await enqueue(entry)
+    queuedSnapshot.value = { ...snapshot, entryId: writtenEntry?.entryId || entry.entryId || null }
+    return entry
   }
 
-  async function saveNote({ silent = false, replay = null } = {}) {
+  async function runSave({ background = false, replay = null } = {}) {
     const fromReplay = Boolean(replay)
-    if (!fromReplay && isSaving.value) return
+    const document = fromReplay
+      ? (editingNote.value && ((replay.clientId && editingNote.value.clientId === replay.clientId) || (replay.path && editingNote.value.path === replay.path)) ? editingNote.value : null)
+      : editingNote.value
+    const snapshot = fromReplay
+      ? { document, record: { path: replay.path, clientId: replay.clientId }, content: replay.content, name: replay.name, tags: [...(replay.tags || [])], folder: replay.folder || '' }
+      : snapshotOf(document, editor)
+    const content = snapshot.content
+    const tags = snapshot.tags
+    const name = snapshot.name
+    const folder = snapshot.folder
+    const path = fromReplay ? replay.path : document?.path
+    const savedEntryId = fromReplay
+      ? (replay.entryId || '')
+      : (queuedSnapshot.value?.document === document ? queuedSnapshot.value.entryId : null)
 
-    const content = fromReplay ? replay.content : editContent.value
-    const tags = fromReplay ? replay.tags : [...(editTags.value || [])]
-    const name = fromReplay ? replay.name : editName.value
-    const folder = fromReplay ? replay.folder : editFolder.value
-    const path = fromReplay ? replay.path : editingNote.value?.path
     if (!fromReplay) isSaving.value = true
-
     try {
       let resultNode
       if (path) {
         const originalTitle = fromReplay
-          ? (isTimestampName(replay.originalName)
-              ? ''
-              : (replay.originalName ?? name))
-          : (isTimestampName(editingNote.value.name) ? '' : (editingNote.value.name || ''))
-        // The CAS baseline. Replay entries and loaded notes carry a revision.
-        // A replay that cannot prove its baseline must not auto-apply: it would
-        // let old content silently overwrite the current server state. It
-        // enters a visible conflict instead.
-        const baseRevision = fromReplay
-          ? (replay.baseRevision || '')
-          : (editingNote.value?.revision || '')
+          ? (isTimestampName(replay.originalName) ? '' : (replay.originalName ?? name))
+          : (isTimestampName(document.name) ? '' : (document.name || ''))
+        const baseRevision = fromReplay ? (replay.baseRevision || '') : (document?.revision || '')
         if (fromReplay && !baseRevision) {
-          conflict.value = true
           throw { response: { status: 409, data: { error: { code: 'local_revision_conflict' } } } }
         }
         const payload = { content, tags }
         if (baseRevision) payload.baseRevision = baseRevision
         if (name !== originalTitle) payload.rename = name
-        // Content, rename and move commit as one CAS-guarded mutation, so a
-        // network failure between stages can never strand the outbox.
         if (folder !== parentOf(path)) payload.destination = folder
-        const response = await api.updateNote(path, payload)
+        const response = background
+          ? await api.updateNote(path, payload, { background: true })
+          : await api.updateNote(path, payload)
         resultNode = response.data
       } else {
-        const response = await api.createNote({ content, name: name || '', folder, tags })
+        const payload = { content, name: name || '', folder, tags }
+        const response = background
+          ? await api.createNote(payload, { background: true })
+          : await api.createNote(payload)
         resultNode = response.data
       }
 
-      if (!fromReplay) {
-        const unchanged =
-          editContent.value === content &&
-          editName.value === name &&
-          editFolder.value === folder &&
-          JSON.stringify(editTags.value || []) === JSON.stringify(tags)
-
-        editingNote.value.path = resultNode.path
-        editingNote.value.name = resultNode.name
-        editingNote.value.tags = [...tags]
-        editingNote.value.content = content
-        if (resultNode.revision) editingNote.value.revision = resultNode.revision
-        if (editName.value === name) {
-          editName.value = isTimestampName(resultNode.name) ? '' : (resultNode.name || '')
-        }
+      const isCurrent = Boolean(document && editingNote.value === document)
+      const stillCurrent = isCurrent && sameValues(snapshot, editor)
+      if (stillCurrent) {
+        document.path = resultNode.path
+        document.name = resultNode.name
+        document.tags = [...tags]
+        document.content = content
+        if (resultNode.revision) document.revision = resultNode.revision
+        if (editName.value === name) editName.value = isTimestampName(resultNode.name) ? '' : (resultNode.name || '')
         if (editFolder.value === folder) editFolder.value = parentOf(resultNode.path)
-        isDirty.value = !unchanged
+        isDirty.value = false
+        queuedSnapshot.value = null
         saveError.value = null
         conflict.value = false
-        onSaved(resultNode)
-      } else if (editingNote.value && (
-        (!path && replay.clientId && editingNote.value.clientId === replay.clientId) ||
-        (path && editingNote.value.path === path)
-      )) {
-        editingNote.value.path = resultNode.path
-        editingNote.value.name = resultNode.name
-        if (resultNode.revision) editingNote.value.revision = resultNode.revision
-        const replayStillCurrent =
-          editContent.value === content &&
-          editName.value === name &&
-          editFolder.value === folder &&
-          JSON.stringify(editTags.value || []) === JSON.stringify(tags)
-        if (replayStillCurrent) {
-          editName.value = isTimestampName(resultNode.name) ? '' : (resultNode.name || '')
-          editFolder.value = parentOf(resultNode.path)
-          isDirty.value = false
-        }
+        try { onSaved(resultNode, { background, current: true }) } catch (_) {}
+      } else if (isCurrent) {
+        // The server accepted this captured snapshot, but newer edits remain.
+        document.path = resultNode.path
+        document.name = resultNode.name
+        if (resultNode.revision) document.revision = resultNode.revision
+        isDirty.value = true
+        try { onSaved(resultNode, { background, current: true }) } catch (_) {}
       }
 
-      // A successful live write supersedes any queued offline entry for this
-      // note. The outbox key is the SOURCE path (an update/rename was keyed by
-      // the old path) or `new::clientId` for a note created offline — never the
-      // post-write path, which would leave the stale entry behind.
-      if (!fromReplay) {
-        const outboxKey = path || (editingNote.value?.clientId ? 'new::' + editingNote.value.clientId : '')
-        if (outboxKey) {
-          try { await remove(outboxKey) } catch (_) {}
+      const key = path || (snapshot.record?.clientId ? `new::${snapshot.record.clientId}` : '')
+      if (key) {
+        try {
+          if (acknowledge) await acknowledge(key, savedEntryId, resultNode, snapshot)
+          else if (remove) {
+            if (savedEntryId) await remove(key, savedEntryId)
+            else await remove(key)
+          } else await outboxAcknowledge(key, savedEntryId, resultNode, snapshot)
+        } catch (cleanupError) {
+          // The server write already succeeded. Keep any pending entry for
+          // conservative replay; never turn cleanup failure into a second write.
+          if (editingNote.value === document) saveError.value = cleanupError?.message || cleanupError
         }
       }
-      return resultNode
+      return { node: resultNode, succeeded: true }
     } catch (error) {
-      if (error?.response?.status === 401) {
-        if (fromReplay) throw error
-        await queueCurrentWrite()
-        return
-      }
+      if (fromReplay) throw error
       if (error?.response?.status === 409) {
-        // The note changed since it was read. Keep the editor buffer, never
-        // overwrite, and surface a visible conflict state.
-        conflict.value = true
-        if (fromReplay || silent) throw error
-        saveError.value = null
-        return
+        if (editingNote.value === document) conflict.value = true
+        if (background) {
+          if (editingNote.value === document) saveError.value = error?.response?.data?.error || error.message
+          return { node: undefined, succeeded: false }
+        }
+        if (editingNote.value === document) saveError.value = null
+        return { node: undefined, succeeded: false }
       }
-      if (fromReplay || silent) throw error
-      if (!error.response) {
-        await queueCurrentWrite()
-      } else {
-        saveError.value = error.response?.data?.error || error.message
+      if (!error?.response || error?.response?.status === 401) {
+        await queueSnapshot(snapshot)
+        if (background) {
+          if (editingNote.value === document) saveError.value = null
+          return { node: undefined, succeeded: false }
+        }
+        return { node: undefined, succeeded: false }
       }
+      if (editingNote.value === document) saveError.value = error?.response?.data?.error || error.message
+      return { node: undefined, succeeded: false }
     } finally {
       if (!fromReplay) isSaving.value = false
+    }
+  }
+
+  async function saveNote(options = {}) {
+    if (!options.replay && !editingNote.value) return undefined
+    const requestedDocument = editingNote.value
+    const background = Boolean(options.background)
+    if (!background) foregroundRequests++
+    manualSaving.value = foregroundRequests > 0
+    try {
+      const previous = activeSave
+      const task = (async () => {
+        if (previous) {
+          try { await previous } catch (_) { /* a later explicit flush may retry */ }
+          if (!options.replay && editingNote.value !== requestedDocument) return { node: undefined, succeeded: false }
+          if (options.replay) return await runSave(options)
+          if (!isDirty.value || !editingNote.value || isSafelyQueued()) return { node: undefined, succeeded: false }
+        }
+        // One invocation issues at most one request. A later debounce/flush
+        // invocation can wait here and save the newest dirty snapshot.
+        return await runSave(options)
+      })()
+      activeSave = task
+      try {
+        const result = await task
+        return result?.node
+      } finally {
+        if (activeSave === task) activeSave = null
+      }
+    } finally {
+      if (!background) foregroundRequests--
+      manualSaving.value = foregroundRequests > 0
     }
   }
 
@@ -168,17 +227,17 @@ export function useNotePersistence({
       conflict.value = false
     } catch (error) {
       if (error?.response) throw error
-      // Network failure: queue the delete (carrying the CAS baseline) so it
-      // replays when connectivity returns.
-      try {
-        await enqueue(makeDeleteEntry({ editingNote }))
-      } catch (_) {}
+      // Delete is an explicit user action, so its offline replay is authorized.
+      await enqueue(makeDeleteEntry({ editingNote }))
     }
   }
 
   return {
     saveError,
     conflict,
+    manualSaving,
+    queuedSnapshot,
+    isSafelyQueued,
     openDocument,
     saveNote,
     deleteCurrent,

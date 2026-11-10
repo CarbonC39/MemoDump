@@ -55,6 +55,8 @@
     "language": "语言",
     "appFontSize": "应用字体大小",
     "editorSection": "编辑器",
+    "autoSave": "自动保存",
+    "autoSaveHint": "需要先手动保存一次。",
     "editorWysiwygFontSize": "富文本字体大小",
     "editorRawFontSize": "代码编辑器字体大小",
     "monospaceFont": "等宽字体",

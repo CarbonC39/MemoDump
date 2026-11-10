@@ -1,17 +1,21 @@
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { outboxCount, outboxAll, outboxDelete, outboxPut, outboxHasConflict } from './outbox.js'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { outboxCount, outboxAll, outboxDelete, outboxMarkConflict, outboxHasConflict } from './outbox.js'
 
 const PING_INTERVAL_MS = 30000
 
-// Manual-save-only mode: no debounced autosave, no visibility-change flush.
-// The outbox is the safety net — writes that fail (network down / server
-// unreachable) are queued in IndexedDB and replayed on reconnect via the
-// periodic ping timer. beforeunload warns if there are unsaved changes.
+// Save existing notes after editing stops. New notes still require their first
+// manual save. There is no periodic save or crash-recovery draft writer.
 //
 // A replayed update/delete that hits a stale revision (409 local_revision
 // conflict) keeps its queue entry, stops retrying it automatically, and flags a
 // visible conflict instead of overwriting the note.
-export function useAutosave({ editingNote, isDirty, saveNote, reload, ping, saveError = ref(null), api = null, conflict = null }) {
+export function useAutosave({
+  editingNote, isDirty, saveNote, reload, ping,
+  editContent = ref(''), editName = ref(''), editTags = ref([]), editFolder = ref(''),
+  enabled = ref(true), composing = ref(false), active = ref(true),
+  isSafelyQueued = () => false,
+  saveError = ref(null), api = null, conflict = null,
+}) {
   const showDraftRestoredBanner = ref(false)
   const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
   const saveStatus = computed(() => {
@@ -23,8 +27,65 @@ export function useAutosave({ editingNote, isDirty, saveNote, reload, ping, save
   })
 
   let replaying = false
+  let saveTimer = null
+
+  function cancelPendingSave() {
+    if (saveTimer !== null) clearTimeout(saveTimer)
+    saveTimer = null
+  }
+
+  function canAutosave() {
+    return enabled.value && active.value && editingNote.value?.path &&
+      isDirty.value && !composing.value && !conflict?.value
+  }
+
+  // A change to any editable field restarts the delay, including changes while
+  // isDirty was already true. Saving never reloads or remounts the editor.
+  const stopWatch = watch(
+    () => [editingNote.value, editingNote.value?.path, editContent.value, editName.value,
+      JSON.stringify(editTags.value), editFolder.value, isDirty.value,
+      enabled.value, composing.value, active.value, conflict?.value],
+    () => {
+      cancelPendingSave()
+      if (!canAutosave()) return
+      saveTimer = setTimeout(() => {
+        saveTimer = null
+        if (canAutosave()) void saveNote({ background: true }).catch(() => {})
+      }, 2000)
+    },
+  )
+
+  // Navigation waits for the same save path as the timer. A durably queued
+  // write may be left behind; a failed queue write still needs confirmation.
+  async function flushBeforeLeave() {
+    cancelPendingSave()
+    await nextTick()
+    const instance = editingNote.value
+    if (!enabled.value || !instance?.path) return !isDirty.value
+    if (composing.value) return false
+    while (isDirty.value && !conflict?.value && editingNote.value === instance) {
+      const before = JSON.stringify([editContent.value, editName.value, editTags.value, editFolder.value])
+      try { await saveNote({ background: true }) } catch (_) {}
+      if (!isDirty.value || isSafelyQueued()) break
+      // A failed unchanged snapshot cannot improve by retrying immediately.
+      // New edits made during the request do need one final navigation flush.
+      if (before === JSON.stringify([editContent.value, editName.value, editTags.value, editFolder.value])) break
+      if (composing.value) return false
+    }
+    if (editingNote.value !== instance) return false
+    return !isDirty.value || isSafelyQueued()
+  }
 
   function delay(ms) { return new Promise(r => setTimeout(r, ms)) }
+
+  async function markReplayConflict(entry) {
+    const marked = await outboxMarkConflict(entry.key, entry.entryId || '')
+    const current = editingNote.value
+    if (marked && conflict && current && (
+      (entry.path && current.path === entry.path) ||
+      (entry.clientId && current.clientId === entry.clientId)
+    )) conflict.value = true
+  }
 
   async function replayAll() {
     if (replaying) return
@@ -42,29 +103,27 @@ export function useAutosave({ editingNote, isDirty, saveNote, reload, ping, save
         // predating revisions) must never auto-apply: it would let old content
         // overwrite the current server state. Keep it and surface a conflict.
         if ((entry.op === 'update' || entry.op === 'delete') && !entry.baseRevision) {
-          try { await outboxPut({ ...entry, conflict: true }) } catch (_) {}
-          if (conflict) conflict.value = true
+          try { await markReplayConflict(entry) } catch (_) {}
           continue
         }
         try {
           if (entry.op === 'delete') {
-            if (api?.deleteNote) await api.deleteNote(entry.path, entry.baseRevision)
+            if (api?.deleteNote) await api.deleteNote(entry.path, entry.baseRevision, { background: true })
             else break
           } else {
-            await saveNote({ replay: entry })
+            await saveNote({ replay: entry, background: true })
           }
         } catch (e) {
           if (e?.response?.status === 401) return
           if (e?.response?.status === 409) {
             // Keep the queue data, stop auto-retrying this entry, and surface a
             // visible conflict. Never delete or overwrite the offline change.
-            try { await outboxPut({ ...entry, conflict: true }) } catch (_) {}
-            if (conflict) conflict.value = true
+            try { await markReplayConflict(entry) } catch (_) {}
             continue
           }
           break
         }
-        try { await outboxDelete(entry.key) } catch (_) {}
+        try { await outboxDelete(entry.key, entry.entryId || '') } catch (_) {}
         await delay(50)
       }
       try { await reload() } catch (_) {}
@@ -97,11 +156,13 @@ export function useAutosave({ editingNote, isDirty, saveNote, reload, ping, save
   })
 
   onBeforeUnmount(() => {
+    cancelPendingSave()
+    stopWatch()
     window.removeEventListener('beforeunload', handleBeforeUnload)
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
     if (pingTimer) clearInterval(pingTimer)
   })
 
-  return { showDraftRestoredBanner, saveStatus, saveError, replayAll }
+  return { showDraftRestoredBanner, saveStatus, saveError, replayAll, flushBeforeLeave, cancelPendingSave }
 }

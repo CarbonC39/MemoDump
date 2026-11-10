@@ -55,6 +55,8 @@
     "language": "Language",
     "appFontSize": "App Font Size",
     "editorSection": "Editor",
+    "autoSave": "Automatic saving",
+    "autoSaveHint": "Save manually once first.",
     "editorWysiwygFontSize": "Rich Text Font Size",
     "editorRawFontSize": "Raw Editor Font Size",
     "monospaceFont": "Monospace font",

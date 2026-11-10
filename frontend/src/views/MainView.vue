@@ -33,8 +33,8 @@
       @drop-note="onDropNote"
       @drop-folder="onDropFolder"
       @expand-folder="loadFolderNode"
-      @change-data-dir="changeDataDir"
-      @logout="doLogout"
+      @change-data-dir="changeDataDirectory"
+      @logout="logoutAfterSave"
       @toggle-settings="toggleSettings"
     />
 
@@ -56,7 +56,7 @@
         :tags="editTags"
         :tag-input="tagInput"
         :editor-mode="editorMode"
-        :is-saving="isSaving"
+        :is-saving="manualSaving"
         :can-delete="Boolean(editingNote?.path)"
         :save-button-class="saveBtnClass"
         :save-button-title="saveBtnTitle"
@@ -72,7 +72,7 @@
         @pick-folder="pickEditFolder"
         @add-tag="addTag"
         @toggle-mode="toggleEditorMode"
-        @save="saveNote"
+        @save="manualSave"
         @delete="deleteCurrentNote"
         @close-search="searchOpen = false"
         @sort="setSort"
@@ -114,6 +114,7 @@
           :content="editContent"
           @update="onEditorUpdate"
           @document-ready="onEditorReady"
+          @composition="composing = $event"
           @update:mode="editorMode = $event"
           @update:content="editContent = $event; isDirty = true"
         />
@@ -211,7 +212,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, provide } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import apiClient from '../api'
 import NoteEditorView from '../components/NoteEditorView.vue'
 import MainHeader from '../components/MainHeader.vue'
@@ -227,6 +228,7 @@ import { useAppInit } from '../composables/useAppInit'
 import { useCardLayout } from '../composables/useCardLayout'
 import { useDialogs } from '../composables/useDialogs'
 import { useAutosave } from '../composables/useAutosave'
+import { autoSaveEnabled } from '../composables/useEditorSettings'
 import { useFileImport } from '../composables/useFileImport'
 import { useContextMenu } from '../composables/useContextMenu'
 import { initImageSettings, refreshImageSettings } from '../composables/useImageSettings'
@@ -276,6 +278,7 @@ async function retryPendingImages() {
 }
 
 async function openImageSettings() {
+  if (editingNote.value?.path && !(await confirmLeave())) return
   showSettings.value = true
   await refreshImageSettings()
   // Refresh cloud-sync recovery details whenever the panel opens, so a stale or
@@ -334,23 +337,26 @@ let updateUrlHandler = () => {}
 
 const {
   saveError, conflict, openDocument, saveNote, deleteCurrent,
+  manualSaving, isSafelyQueued,
 } = useNotePersistence({
   api: apiClient,
   editor: noteEditor,
-  onSaved: (savedNote) => {
-    updateUrlHandler(savedNote)
-    void refreshAfterSave(savedNote)
+  onSaved: (savedNote, { background = false, current = true } = {}) => {
+    if (current) updateUrlHandler(savedNote)
+    if (!background) void refreshAfterSave(savedNote)
   },
 })
 
-const { showDraftRestoredBanner, saveStatus, replayAll } = useAutosave({
-  editingNote, isDirty, saveNote,
-  reload: loadAll, ping: () => apiClient.ping(), saveError,
+const composing = ref(false)
+const { showDraftRestoredBanner, saveStatus, replayAll, flushBeforeLeave, cancelPendingSave } = useAutosave({
+  editingNote, isDirty, saveNote, editContent, editName, editTags, editFolder,
+  composing, enabled: autoSaveEnabled, active: computed(() => !showSettings.value), isSafelyQueued,
+  reload: loadAll, ping: () => apiClient.ping({ background: true }), saveError,
   api: apiClient, conflict,
 })
 
 const {
-  hasPrevPage, updateUrl, forceNewNote: _forceNewNote,
+  hasPrevPage, updateUrl, confirmLeave, forceNewNote: _forceNewNote,
   newNote, createNewNoteIn, openNote, selectFolder,
   handleAllClick, openSearchPanel, goBack, deleteCurrentNote,
   initialize,
@@ -361,7 +367,7 @@ const {
   searchOpen, showSettings, mobileSidebar, openSections,
   openDocument, deleteCurrent, loadAll,
   readOutbox: outboxAll,
-  replayAll, showDraftRestoredBanner, showConfirm, t,
+  replayAll, showDraftRestoredBanner, showConfirm, t, flushBeforeLeave,
 })
 updateUrlHandler = updateUrl
 
@@ -428,10 +434,8 @@ const {
 } = useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog })
 
 const saveBtnClass = computed(() => {
-  // Clean/synced: outlined. Dirty/error/offline: filled blue.
-  return (saveStatus.value === 'synced') ? 'save-btn-clean' : 'save-btn-dirty'
+  return saveStatus.value === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'
 })
-
 const saveBtnTitle = computed(() => {
   switch (saveStatus.value) {
     case 'offline': return t('status.offlineTitle')
@@ -441,6 +445,26 @@ const saveBtnTitle = computed(() => {
     default: return t('status.syncedTitle')
   }
 })
+
+function manualSave() {
+  cancelPendingSave()
+  return saveNote().catch(error => {
+    saveError.value = error?.message || String(error)
+  })
+}
+
+let leavingApproved = false
+async function logoutAfterSave() {
+  if (!(await confirmLeave())) return
+  leavingApproved = true
+  try { await doLogout() } finally { leavingApproved = false }
+}
+
+async function changeDataDirectory() {
+  if (await confirmLeave()) await changeDataDir()
+}
+
+onBeforeRouteLeave(() => leavingApproved || confirmLeave())
 
 function toggleTheme() {
   // If currently dark (DOM has data-theme="dark"), switch to light.
@@ -453,7 +477,7 @@ function handleGlobalKeydown(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
     if (editingNote.value) {
-      saveNote()
+      void manualSave()
     }
   }
   if (e.key === 'Escape') {
@@ -494,7 +518,10 @@ onBeforeUnmount(() => {
 // ===== FOLDER PICKER FOR META PANEL =====
 async function pickEditFolder() {
   const dest = await showFolderPicker(editFolder.value, { mode: 'select' })
-  if (dest !== null) editFolder.value = dest
+  if (dest !== null && dest !== editFolder.value) {
+    editFolder.value = dest
+    isDirty.value = true
+  }
 }
 
 const dnd = useFileImport({ editFolder, currentFolder, loadAll, openNote, editingNote, updateUrl })
