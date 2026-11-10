@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import LazyMilkdownEditor from './LazyMilkdownEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
 import { useI18n } from '../i18n'
@@ -38,6 +38,8 @@ const emit = defineEmits(['update', 'document-ready', 'update:mode', 'update:con
 const { t } = useI18n()
 const richEditorMounted = ref(props.mode === 'wysiwyg')
 const rawEditor = ref(null)
+let resizeObserver
+let lastWidth = 0
 
 function resizeRawEditor() {
   const element = rawEditor.value
@@ -46,7 +48,6 @@ function resizeRawEditor() {
 }
 
 function handleRawInput(event) {
-  resizeRawEditor()
   emit('update:content', event.target.value)
 }
 
@@ -56,7 +57,19 @@ watch(() => props.mode, (mode) => {
 })
 
 watch(() => props.content, () => nextTick(resizeRawEditor))
-onMounted(() => nextTick(resizeRawEditor))
+onMounted(() => {
+  nextTick(resizeRawEditor)
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width
+      if (width === lastWidth) return
+      lastWidth = width
+      resizeRawEditor()
+    })
+    resizeObserver.observe(rawEditor.value)
+  }
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <style scoped>
