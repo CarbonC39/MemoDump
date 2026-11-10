@@ -1,7 +1,7 @@
 <template>
   <div v-if="mobileOpen" class="sidebar-overlay" @click="$emit('update:mobile-open', false)"></div>
 
-  <aside class="sidebar" :class="{ 'mobile-open': mobileOpen, collapsed }">
+  <aside class="sidebar" :class="{ 'mobile-open': mobileOpen, collapsed, resizing }" :style="sidebarStyle">
     <div class="sidebar-header">
       <img class="brand-icon" src="/favicon.ico" width="22" height="22" alt="Logo" />
       <span class="brand">{{ t('login.brand') }}</span>
@@ -133,12 +133,31 @@
         />
       </div>
     </div>
+
+    <div
+      class="sidebar-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize sidebar"
+      :aria-valuemin="collapsed ? 52 : minSidebarWidth"
+      :aria-valuemax="maxSidebarWidth"
+      :aria-valuenow="collapsed ? 52 : Math.round(sidebarWidth)"
+      tabindex="0"
+      @pointerdown="startResize"
+      @pointermove="moveResize"
+      @pointerup="stopResize"
+      @pointercancel="stopResize"
+      @lostpointercapture="stopResize"
+      @keydown="resizeWithKeyboard"
+      @dblclick.prevent="resetSidebarWidth"
+    ></div>
   </aside>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from '../i18n'
+import { MIN_SIDEBAR_WIDTH, useSidebarWidth } from '../composables/useSidebarWidth'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
 
@@ -186,6 +205,102 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 const fileInputRef = ref(null)
+const { width: sidebarWidth, minWidth: minSidebarWidth, maxWidth: maxSidebarWidth, setWidth, reset } = useSidebarWidth()
+const sidebarStyle = computed(() => ({ '--sidebar-expanded-width': `${sidebarWidth.value}px` }))
+const resizing = ref(false)
+let resizeState = null
+let resizeElement = null
+
+function isDesktop() {
+  return typeof window !== 'undefined' && window.innerWidth > 768
+}
+
+function startResize(event) {
+  if (!isDesktop() || event.button !== 0) return
+  event.preventDefault()
+  const pointerId = event.pointerId ?? 1
+  const railWidth = event.currentTarget.parentElement.getBoundingClientRect().width || 52
+  resizeState = { pointerId, startX: event.clientX,
+    startWidth: props.collapsed ? railWidth : sidebarWidth.value,
+    collapsed: props.collapsed,
+  }
+  resizing.value = true
+  resizeElement = event.currentTarget
+  let captured = false
+  if (typeof resizeElement?.setPointerCapture === 'function') {
+    try {
+      resizeElement.setPointerCapture(pointerId)
+      captured = resizeElement.hasPointerCapture?.(pointerId) ?? true
+    } catch (_) {}
+  }
+  if (!captured) {
+    window.addEventListener('pointermove', moveResize)
+    window.addEventListener('pointerup', stopResize)
+    window.addEventListener('pointercancel', stopResize)
+  }
+}
+
+function moveResize(event) {
+  if (!resizeState || !isDesktop()) return
+  if (event.pointerId != null && event.pointerId !== resizeState.pointerId) return
+  const nextWidth = resizeState.startWidth + event.clientX - resizeState.startX
+  if (resizeState.collapsed) {
+    if (nextWidth < MIN_SIDEBAR_WIDTH) return
+    resizeState.collapsed = false
+    emit('update:collapsed', false)
+  }
+  if (nextWidth < MIN_SIDEBAR_WIDTH) {
+    stopResize(event)
+    emit('update:collapsed', true)
+    return
+  }
+  setWidth(nextWidth)
+}
+
+function stopResize(event) {
+  if (!resizeState || (event?.pointerId != null && event.pointerId !== resizeState.pointerId)) return
+  const pointerId = resizeState.pointerId
+  resizeState = null
+  resizing.value = false
+  window.removeEventListener('pointermove', moveResize)
+  window.removeEventListener('pointerup', stopResize)
+  window.removeEventListener('pointercancel', stopResize)
+  if (resizeElement?.hasPointerCapture?.(pointerId)) {
+    try { resizeElement.releasePointerCapture(pointerId) } catch (_) {}
+  }
+  resizeElement = null
+}
+
+function resizeWithKeyboard(event) {
+  if (!isDesktop()) return
+  if (props.collapsed && event.key === 'ArrowLeft') {
+    event.preventDefault()
+    return
+  }
+  if (props.collapsed && event.key === 'ArrowRight') {
+    emit('update:collapsed', false)
+    event.preventDefault()
+    return
+  }
+  if (event.key === 'ArrowLeft') {
+    if (sidebarWidth.value <= minSidebarWidth.value) emit('update:collapsed', true)
+    else setWidth(sidebarWidth.value - 10)
+  }
+  else if (event.key === 'ArrowRight') setWidth(sidebarWidth.value + 10)
+  else if (event.key === 'Home') setWidth(minSidebarWidth.value)
+  else if (event.key === 'End') setWidth(maxSidebarWidth.value)
+  else return
+  if (props.collapsed) emit('update:collapsed', false)
+  event.preventDefault()
+}
+
+function resetSidebarWidth() {
+  if (!isDesktop()) return
+  reset()
+  if (props.collapsed) emit('update:collapsed', false)
+}
+
+onBeforeUnmount(() => stopResize())
 
 function triggerFileInput() {
   fileInputRef.value?.click()
@@ -208,10 +323,11 @@ function onStorageClick() {
 .sidebar-overlay { display: none; }
 .sidebar {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 240px;
+  width: var(--sidebar-expanded-width, 240px);
   overflow: hidden;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border);
@@ -374,6 +490,43 @@ function onStorageClick() {
 .local-storage-indicator { color: var(--text-secondary); }
 .local-storage-indicator :deep(.info-tooltip-trigger) { width: 36px; height: 36px; }
 .local-storage-indicator :deep(.info-tooltip-trigger .material-icons-outlined) { font-size: 20px; }
+.sidebar-resizer {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.sidebar-resizer::after {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  bottom: 0;
+  width: 1px;
+  content: '';
+  background: transparent;
+}
+.sidebar-resizer:hover::after,
+.sidebar-resizer:focus-visible::after { background: var(--primary); }
+
+/* Keep controls reachable at narrow widths without scaling the type. */
+@container (max-width: 219px) {
+  .brand { display: none; }
+  .brand-icon { margin-right: 0; }
+  .sidebar-header { gap: 6px; padding: 14px 10px; }
+  .storage-header-actions {
+    position: absolute;
+    right: 24px;
+    background: var(--bg-sidebar);
+    pointer-events: none;
+  }
+  .storage-nav-item:hover .storage-header-actions,
+  .storage-nav-item:focus-within .storage-header-actions { opacity: 1; pointer-events: auto; }
+}
 
 /* ===== Desktop collapsed icon rail ===== */
 @media (min-width: 769px) {
@@ -432,5 +585,8 @@ function onStorageClick() {
     display: block;
     background: rgba(0, 0, 0, 0.25);
   }
+  .sidebar-resizer { display: none; }
 }
+
+.sidebar.resizing { transition: none; }
 </style>
