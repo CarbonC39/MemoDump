@@ -81,6 +81,17 @@ step in the release notes or issue.
 5. Confirm neither note displays stale content from the other.
 6. Edit each note, save, reload, and verify both independently.
 
+### Raw editor scrolling with initially overflowing content
+
+1. Save a note containing at least 120 lines, reload it, and switch to raw mode.
+2. Scroll into text that started below the initial viewport and place the caret
+   there. Type several characters; confirm the viewport does not jump upward.
+3. Repeat at the end of the document. Insert and remove a newline, confirming
+   the editor grows and shrinks without an unrelated upward jump.
+4. Delete most of the content and confirm the page shrinks rather than leaving
+   a long blank area. Undo and confirm the long content is restored.
+5. Repeat at a 390 px viewport width and after changing the raw editor font size.
+
 ## Rich editor loading and fallback
 
 Use browser developer tools to throttle the network or block the generated
@@ -100,23 +111,37 @@ Use browser developer tools to throttle the network or block the generated
 
 ## Persistence and offline behavior
 
-1. Edit a saved note and wait for autosave to finish.
-2. Reload and confirm the change persists.
+1. Create a new note, type, and wait at least 3 seconds. Confirm no file is
+   created until the first manual save.
+2. Save manually, then edit again. Confirm the existing save button changes
+   from its unsaved to saved state after 2 seconds without edits, and the
+   change survives reload. No separate completion indicator is added.
+   Keep typing at intervals shorter than 2 seconds for at least 10 seconds;
+   confirm no periodic save interrupts editing. Repeat with IME composition.
 3. Disable the network while a note is open.
 4. Make edits in both raw and rich modes.
-5. Confirm the application reports the offline or queued state without blocking
-   further editing.
+5. Stop editing for 2 seconds. Confirm the failed save enters the offline queue,
+   editing remains available, and no false saved state, toast, spinner, or
+   background authentication redirect appears.
 6. Reload only if the test environment is known to preserve the offline draft.
 7. Restore the network and wait for synchronization.
 8. Reload and confirm the latest content appears exactly once.
 9. Confirm switching notes during save does not copy content into the wrong note.
+10. Disable automatic saving in Settings. Edit an existing note and wait at least
+    3 seconds; confirm it is not submitted. Save manually and verify persistence.
+    Reload and confirm the preference is still disabled.
+
+Automatic saving does not add crash-recovery drafts or persist never-saved
+notes. Do not interpret text still awaiting the idle delay as a durable backup.
 
 ## Navigation and interruption safety
 
-1. Make an unsaved edit, then attempt to open another note, search, go back, and
-   open settings.
-2. Confirm each action either preserves the draft or presents the expected
-   discard confirmation.
+1. With automatic saving enabled, edit an existing note and immediately open
+   another note, search, go back, or open settings. Confirm each action waits for
+   the current content to save without waiting for the idle delay.
+2. Repeat with saving disabled, a never-saved note, and with a failed request and
+   unavailable offline storage. Confirm destructive departures require the
+   existing discard confirmation; opening settings keeps never-saved text.
 3. Cancel the confirmation and verify the edit is still present.
 4. Accept it and verify navigation completes without modifying the destination
    note.
@@ -136,6 +161,16 @@ Use browser developer tools to throttle the network or block the generated
    flashing or disruptive layout shifts.
 7. Test both light and dark themes and confirm raw text, selection, placeholders,
    and focus indicators remain readable.
+
+## Settings layout
+
+1. Confirm Trash appears after Editor and before Image Hosting, with matching
+   section headings, checkbox styling, and number inputs.
+2. Enable automatic trash emptying, change retention days, and reopen settings
+   to confirm the saved values persist.
+3. Select Dropbox in sync settings. Confirm Authorize and Connect share one
+   action row, in that order, at desktop and 390 px viewport widths.
+4. Confirm the OAuth redirect URI wraps within the settings panel.
 
 ## Image support checklist
 

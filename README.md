@@ -39,18 +39,18 @@ Lost in formatting and organising, we end up focusing less on the content itself
 
 ## Features
 
-- **Single binary** — Go backend with embedded Vue 3 frontend. Drop it anywhere and run.
-- **Markdown editor** — [Milkdown](https://milkdown.dev/) WYSIWYG editor with full Markdown support.
-- **Folder organisation** — Hierarchical folders with drag-and-drop and `.md` file import.
-- **Full-text search** — Fast in-memory AND-mode search across note bodies and tags.
-- **Image paste & upload** — Paste or drop image files to insert them; stored in the local vault by default, with optional S3-compatible hosting.
-- **Waterfall card view** — Visual masonry-style note browser alongside the folder tree.
-- **Autosave against data loss** — Silent autosave when offline; edits made offline replay automatically once connectivity returns.
-- **Custom fonts** — Built-in system, serif, and sans font family presets; custom CSS font stacks; independent font sizes for app UI, WYSIWYG editor, and raw editor.
-- **Custom CSS** — Inject a stylesheet via `--css` CLI flag, or edit custom CSS directly in the settings panel.
-- **Config layering** — Flags → environment variables → `.env` file (any combination works).
-- **Desktop app** — Native window via Wails — same codebase, no browser required.
-- **Mobile/PWA friendly** — Responsive design, installable as a PWA with back-navigation support.
+- **Write in Markdown** — Use a rich editor or edit the Markdown directly.
+- **Capture thoughts quickly** — Start writing without having to name every note.
+- **Keep notes organised** — Group notes in folders and find them with search.
+- **Add images as you write** — Paste or drop images into a note.
+- **Browse visually** — Scan notes in a waterfall card view.
+- **Adjust the sidebar** — Drag its edge to make room for your notes.
+- **Recover deleted notes** — Restore them from Trash, with optional automatic emptying.
+- **Sync across devices** — Use S3, WebDAV, or Dropbox for your notes.
+- **Save as you go** — Changes to existing notes are saved automatically.
+- **Adjust the appearance** — Choose fonts, adjust text size, and add custom CSS.
+- **Work offline in the PWA** — Keep writing without a connection.
+- **Web, desktop, and PWA** — Use the online version, host your own, or install the app.
 
 <p align="center">
   <img src="images/md-editor.avif" alt="Markdown editor view"/>
