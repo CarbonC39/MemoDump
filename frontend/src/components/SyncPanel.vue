@@ -204,15 +204,9 @@
               <span class="setting-row-label">{{ t('settings.syncAppKey') }}</span>
               <input v-model.trim="cfg.appKey" type="text" class="input input-select" autocomplete="off" :disabled="!cfg.editable || actionBusy" />
             </label>
-            <div class="setting-row">
+            <div class="setting-row sync-metadata-row">
               <span class="setting-row-label">{{ t('settings.syncDropboxRedirect') }}</span>
               <code class="sync-field-value">{{ dropboxRedirectUri }}</code>
-            </div>
-            <div class="setting-row">
-              <span class="setting-row-label"></span>
-              <button type="button" class="btn btn-sm btn-outline" data-testid="dropbox-authorize" :disabled="!cfg.editable || !cfg.appKey || actionBusy" @click="onAuthorizeDropbox">
-                {{ t('settings.syncDropboxAuthorize') }}
-              </button>
             </div>
             <div v-if="cfg.accountId" class="setting-row">
               <span class="setting-row-label">{{ t('settings.syncAccountId') }}</span>
@@ -233,6 +227,16 @@
           <div class="setting-row sync-action-row">
             <span class="setting-row-label"></span>
             <div class="sync-actions">
+              <button
+                v-if="cfg.provider === 'dropbox'"
+                type="button"
+                class="btn btn-sm btn-outline"
+                data-testid="dropbox-authorize"
+                :disabled="!cfg.editable || !cfg.appKey || actionBusy"
+                @click="onAuthorizeDropbox"
+              >
+                {{ t('settings.syncDropboxAuthorize') }}
+              </button>
               <button
                 type="button"
                 class="btn btn-sm btn-primary"
@@ -539,10 +543,14 @@ async function onRestore(index) {
 }
 .sync-state-warning { color: var(--danger); overflow-wrap: anywhere; }
 .sync-field-value {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  text-align: right;
   color: var(--text-muted);
   font-size: 13px;
 }
 .sync-config { margin: 0; }
+.sync-metadata-row { gap: 12px; }
 .secret-input {
   position: relative;
   display: inline-flex;

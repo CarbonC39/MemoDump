@@ -34,8 +34,6 @@
 
       <hr class="settings-divider" />
 
-      <TrashSettings />
-
       <!-- Appearance section -->
       <div class="settings-section">
         <h3>{{ t('settings.appearance') }}</h3>
@@ -167,6 +165,10 @@
                  :placeholder="t('settings.fontCustomStackHint')" @input="onSettingChange" />
         </div>
       </div>
+
+      <hr class="settings-divider" />
+
+      <TrashSettings />
 
       <hr class="settings-divider" />
 
@@ -918,36 +920,6 @@ function resetToDefaults() {
 }
 .cleanup-save-status.cleanup-save-error { color: var(--danger); }
 
-/* Custom-styled checkbox (used for forcePathStyle + cleanup toggle) */
-.input-checkbox {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  border: 1.5px solid var(--border);
-  border-radius: 5px;
-  background: var(--bg-card);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.15s, background 0.15s;
-}
-.input-checkbox:hover:not(:disabled) { border-color: var(--primary); }
-.input-checkbox:checked {
-  background: var(--primary);
-  border-color: var(--primary);
-}
-.input-checkbox:checked::after {
-  content: '';
-  width: 9px;
-  height: 5px;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: rotate(-45deg) translateY(-1px);
-}
-.input-checkbox:disabled { opacity: 0.5; cursor: default; }
 .image-status {
   display: flex;
   align-items: flex-start;
@@ -1045,44 +1017,6 @@ function resetToDefaults() {
 .secret-toggle:disabled { cursor: default; opacity: 0.5; }
 .secret-toggle .material-icons-outlined { font-size: 16px; }
 
-/* ---- Setting rows ---- */
-.setting-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.setting-row:last-child { margin-bottom: 0; }
-
-.setting-row-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-/* ---- Number input ---- */
-.number-input-group {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.input-number {
-  width: 64px;
-  padding: 6px 8px;
-  text-align: center;
-  font-size: 13px;
-}
-/* Keep native spinner visible */
-.input-number::-webkit-inner-spin-button,
-.input-number::-webkit-outer-spin-button { opacity: 1; }
-
-.unit {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
 /* ---- Custom CSS textarea ---- */
 .custom-css-input {
   width: 100%;
@@ -1157,3 +1091,5 @@ function resetToDefaults() {
   background: var(--primary-bg);
 }
 </style>
+
+<style scoped src="./settings-controls.css"></style>

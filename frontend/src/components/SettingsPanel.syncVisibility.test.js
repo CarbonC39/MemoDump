@@ -20,14 +20,14 @@ describe('SettingsPanel cloud-sync divider', () => {
   it('does not leave an extra divider when cloud sync is unavailable', () => {
     setCloudSyncAvailable(false)
     const wrapper = mountSettings()
-    expect(wrapper.findAll('.settings-divider')).toHaveLength(5)
+    expect(wrapper.findAll('.settings-divider')).toHaveLength(6)
     wrapper.unmount()
   })
 
   it('adds the cloud-sync divider when the runtime supports sync', () => {
     setCloudSyncAvailable(true)
     const wrapper = mountSettings()
-    expect(wrapper.findAll('.settings-divider')).toHaveLength(6)
+    expect(wrapper.findAll('.settings-divider')).toHaveLength(7)
     wrapper.unmount()
   })
 })
