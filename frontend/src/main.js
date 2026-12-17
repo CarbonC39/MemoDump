@@ -4,7 +4,6 @@ import router from './router'
 import { useI18n } from './i18n'
 import { initTheme } from './composables/useTheme.js'
 import { initAppSettings } from './composables/useAppSettings.js'
-import 'material-icons/iconfont/outlined.css'
 // Crepe's default theme must load before MemoDump's theme and user CSS.
 // Keeping these imports inside the async editor chunk appends its stylesheet
 // after custom.css at runtime, causing frame.css to reset dark-mode variables

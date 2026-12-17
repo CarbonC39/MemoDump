@@ -6,23 +6,23 @@
   <template v-if="!syncBar">
     <!-- Draft Restored Banner -->
     <div v-if="showDraftRestoredBanner" class="draft-banner">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">restore</span>
+      <AppIcon name="restore" :size="18" />
       <span>{{ t('notes.draftRestored') }}</span>
       <button class="draft-banner-close" @click="$emit('dismiss-draft')">
-        <span class="material-icons-outlined">close</span>
+        <AppIcon name="close" :size="16" />
       </button>
     </div>
 
     <div v-if="mediaNotice" class="draft-banner media-notice" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">image_not_supported</span>
+      <AppIcon name="image_not_supported" :size="18" />
       <span>{{ t('media.' + mediaNotice.code) }}</span>
       <button class="draft-banner-close" @click="$emit('dismiss-media')">
-        <span class="material-icons-outlined">close</span>
+        <AppIcon name="close" :size="16" />
       </button>
     </div>
 
     <div v-if="pendingImageCount > 0" class="draft-banner media-pending" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">cloud_upload</span>
+      <AppIcon name="cloud_upload" :size="18" />
       <span>{{ pendingImageCount }} {{ t('media.pendingImages') }}</span>
       <button class="draft-banner-action" :disabled="mediaRetrying" @click="$emit('retry-pending-images')">
         {{ mediaRetrying ? t('media.retrying') : t('media.retry') }}
@@ -38,6 +38,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import ToastHost from './ToastHost.vue'
 
 defineProps({

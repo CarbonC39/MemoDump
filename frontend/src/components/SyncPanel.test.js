@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import SyncPanel from './SyncPanel.vue'
+import AppIcon from './AppIcon.vue'
 import { setCloudSyncAvailable } from '../composables/runtime'
 import { getSyncConfigState } from '../composables/useSyncConfig'
 import { getSyncSettings } from '../composables/useSyncSettings'
@@ -171,7 +172,8 @@ describe('SyncPanel runtime visibility (R6.0)', () => {
     await flushPromises()
 
     const details = wrapper.find('.sync-advanced')
-    expect(details.find('.details-caret').text()).toBe('expand_more')
+    expect(details.find('.details-caret').exists()).toBe(true)
+    expect(details.findAllComponents(AppIcon).some(icon => icon.props('name') === 'expand_more')).toBe(true)
     expect(details.attributes('open')).toBeUndefined()
     details.element.open = true
     await details.trigger('toggle')

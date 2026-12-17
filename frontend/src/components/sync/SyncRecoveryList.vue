@@ -14,13 +14,14 @@
     </ul>
   </div>
   <div v-else-if="state.recoveryError" class="sync-status sync-status-error">
-    <span class="material-icons-outlined sync-status-icon" aria-hidden="true">error</span>
+    <AppIcon name="error" :size="16" class="sync-status-icon" />
     <span>{{ t('settings.syncRecoveryError') }}: {{ state.recoveryError }}</span>
   </div>
 </template>
 
 <script setup>
 import { useI18n } from '../../i18n'
+import AppIcon from '../AppIcon.vue'
 
 defineProps({ state: { type: Object, required: true } })
 defineEmits(['restore'])

@@ -17,7 +17,7 @@
         @click="imageSectionOpen = !imageSectionOpen"
       >
         <span class="image-mode-summary">{{ imageModeSummary }}</span>
-        <span class="material-icons-outlined settings-caret" :class="{ open: imageSectionOpen }">expand_more</span>
+        <AppIcon name="expand_more" :size="20" class="settings-caret" :class="{ open: imageSectionOpen }" />
       </button>
     </div>
 
@@ -98,7 +98,7 @@
             <button type="button" class="secret-toggle" :disabled="!isLocalImageBuild && !imageSettings.editable"
                     @click="showSecrets = !showSecrets"
                     :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')">
-              <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+              <AppIcon :name="showSecrets ? 'visibility_off' : 'visibility'" :size="16" />
             </button>
           </span>
         </div>
@@ -118,7 +118,7 @@
             <button type="button" class="secret-toggle" :disabled="!isLocalImageBuild && !imageSettings.editable"
                     @click="showSecrets = !showSecrets"
                     :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')">
-              <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+              <AppIcon :name="showSecrets ? 'visibility_off' : 'visibility'" :size="16" />
             </button>
           </span>
         </div>
@@ -158,7 +158,7 @@
             <div class="image-actions">
               <button class="btn btn-sm btn-outline" :disabled="imageBusy" @click="onTestImageConnection">
                 <span v-if="imageBusy === 'test'" class="spinner spinner-sm" aria-hidden="true"></span>
-                <span v-else class="material-icons-outlined image-btn-icon" aria-hidden="true">wifi_tethering</span>
+                <AppIcon v-else name="wifi_tethering" :size="16" class="image-btn-icon" />
                 {{ imageBusy === 'test' ? t('settings.imageTesting') : t('settings.imageTestConnection') }}
               </button>
               <button class="btn btn-sm btn-primary" :disabled="imageBusy" @click="onSaveImageConfig">
@@ -172,12 +172,12 @@
             <span>{{ t('settings.imageTesting') }}</span>
           </div>
           <div v-else-if="imageFormMessage" class="image-status" :class="imageFormError ? 'image-status-error' : 'image-status-ok'" role="status">
-            <span class="material-icons-outlined image-status-icon" aria-hidden="true">{{ imageFormError ? 'error' : 'check_circle' }}</span>
+            <AppIcon :name="imageFormError ? 'error' : 'check_circle'" :size="16" class="image-status-icon" />
             <span>{{ imageFormMessage }}</span>
           </div>
           <details v-if="imageDraft.provider === 's3'" class="cors-template">
             <summary>
-              <span class="material-icons-outlined cors-template-icon" aria-hidden="true">dns</span>
+              <AppIcon name="dns" :size="16" class="cors-template-icon" />
               {{ t('settings.imageCorsTemplate') }}
               <span class="cors-template-note">{{ t('settings.imageCorsHint') }}</span>
             </summary>
@@ -198,6 +198,7 @@ import {
   testImageConnection,
   isLocalBuild as isLocalImageBuild,
 } from '../../composables/useImageSettings'
+import AppIcon from '../AppIcon.vue'
 import InfoTooltip from '../InfoTooltip.vue'
 
 const { t } = useI18n()
@@ -542,7 +543,6 @@ async function onTestImageConnection() {
   background: var(--primary-bg);
 }
 .secret-toggle:disabled { cursor: default; opacity: 0.5; }
-.secret-toggle .material-icons-outlined { font-size: 16px; }
 </style>
 
 <style scoped src="../settings-controls.css"></style>

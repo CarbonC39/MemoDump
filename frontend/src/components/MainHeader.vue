@@ -1,14 +1,14 @@
 <template>
   <header class="main-header" :class="{ scrolled, editing }">
     <button class="btn btn-icon btn-ghost menu-toggle" @click="$emit('toggle-mobile-menu')">
-      <span class="material-icons-outlined">menu</span>
+      <AppIcon name="menu" :size="20" />
     </button>
 
     <template v-if="showSettings">
       <h2 class="settings-title">{{ t('settings.title') }}</h2>
       <div class="header-actions">
         <button class="btn btn-icon btn-ghost" @click="$emit('close-settings')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="20" />
         </button>
       </div>
     </template>
@@ -42,7 +42,7 @@
           :aria-label="t('multiSelect.done')"
           @click="$emit('exit-select')"
         >
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="20" />
         </button>
         <span class="multiselect-count">{{ t('multiSelect.selectedCount', { count: selectedCount }) }}</span>
         <button
@@ -60,7 +60,7 @@
           :aria-label="t('multiSelect.move')"
           @click="$emit('batch-move')"
         >
-          <span class="material-icons-outlined">drive_file_move</span>
+          <AppIcon name="drive_file_move" :size="20" />
         </button>
         <button
           class="btn btn-icon btn-ghost multiselect-action-btn"
@@ -69,7 +69,7 @@
           :aria-label="t('multiSelect.addTag')"
           @click="$emit('batch-add-tag')"
         >
-          <span class="material-icons-outlined">label</span>
+          <AppIcon name="label" :size="20" />
         </button>
         <button
           class="btn btn-icon btn-ghost multiselect-action-btn multiselect-delete-btn"
@@ -78,7 +78,7 @@
           :aria-label="t('multiSelect.delete')"
           @click="$emit('batch-delete')"
         >
-          <span class="material-icons-outlined">delete_outline</span>
+          <AppIcon name="delete_outline" :size="20" />
         </button>
       </div>
     </template>
@@ -89,7 +89,7 @@
       </div>
       <div class="header-actions">
         <button class="btn btn-icon btn-ghost" @click="$emit('close-search')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="20" />
         </button>
       </div>
     </template>
@@ -97,7 +97,7 @@
     <template v-else>
       <div class="header-left">
         <span v-if="currentFolder" class="header-folder-display">
-          <span class="material-icons-outlined folder-icon">folder_open</span>
+          <AppIcon name="folder_open" :size="18" class="folder-icon" />
           {{ currentFolder }}
         </span>
       </div>
@@ -113,6 +113,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import BrowseHeaderActions from './BrowseHeaderActions.vue'
 import NoteEditorHeader from './NoteEditorHeader.vue'
 

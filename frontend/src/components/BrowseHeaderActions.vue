@@ -7,7 +7,7 @@
         :title="t('notes.sortOrder')"
         @click.stop="sortMenuOpen = !sortMenuOpen"
       >
-        <span class="material-icons-outlined">sort</span>
+        <AppIcon name="sort" :size="20" />
       </button>
       <div v-if="sortMenuOpen" class="sort-overlay" @click="sortMenuOpen = false"></div>
       <div v-if="sortMenuOpen" class="sort-menu">
@@ -16,7 +16,7 @@
           :class="{ active: sortMode === 'modified-desc' }"
           @click="selectSort('modified-desc')"
         >
-          <span class="material-icons-outlined sort-check">check</span>
+          <AppIcon name="check" :size="16" class="sort-check" />
           <span>{{ t('notes.recentlyModified') }}</span>
         </div>
         <div
@@ -24,7 +24,7 @@
           :class="{ active: sortMode === 'modified-asc' }"
           @click="selectSort('modified-asc')"
         >
-          <span class="material-icons-outlined sort-check">check</span>
+          <AppIcon name="check" :size="16" class="sort-check" />
           <span>{{ t('notes.oldestModified') }}</span>
         </div>
       </div>
@@ -35,10 +35,10 @@
       :aria-label="t('multiSelect.select')"
       @click="$emit('enter-select')"
     >
-      <span class="material-icons-outlined">checklist</span>
+      <AppIcon name="checklist" :size="20" />
     </button>
     <button class="btn btn-icon header-new-btn" :title="t('editor.newNote')" @click="$emit('new-note')">
-      <span class="material-icons-outlined">add</span>
+      <AppIcon name="add" :size="22" />
     </button>
   </div>
 </template>
@@ -46,6 +46,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 
 defineProps({
   sortMode: { type: String, required: true },
@@ -91,7 +92,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   color: var(--primary-dark);
   background: var(--primary-bg);
 }
-.header-sort-btn .material-icons-outlined { font-size: 20px; }
 .sort-overlay {
   position: fixed;
   inset: 0;
@@ -126,7 +126,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 }
 .sort-check {
   color: var(--primary);
-  font-size: 16px;
   opacity: 0;
 }
 .sort-menu-item.active .sort-check { opacity: 1; }
@@ -140,7 +139,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   color: var(--primary-dark);
   background: var(--primary-bg);
 }
-.header-select-btn .material-icons-outlined { font-size: 20px; }
 .header-new-btn {
   width: 28px;
   height: 28px;
@@ -148,5 +146,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   border-radius: var(--radius);
 }
 .header-new-btn:hover { background: var(--primary-bg); }
-.header-new-btn .material-icons-outlined { font-size: 22px; }
 </style>

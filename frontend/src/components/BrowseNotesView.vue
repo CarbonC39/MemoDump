@@ -1,7 +1,7 @@
 <template>
   <div class="waterfall-view">
     <div v-if="notes.length === 0" class="empty-state-big">
-      <span class="material-icons-outlined empty-icon">description</span>
+      <AppIcon name="description" :size="56" class="empty-icon" />
       <p>{{ t('notes.noNotes') }}</p>
     </div>
     <NoteWaterfall
@@ -27,6 +27,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import NoteWaterfall from './NoteWaterfall.vue'
 
 defineProps({
@@ -58,7 +59,6 @@ const { t } = useI18n()
 .empty-state-big p { font-size: 14px; }
 .empty-icon {
   color: var(--border);
-  font-size: 56px;
 }
 
 @media (max-width: 768px) {

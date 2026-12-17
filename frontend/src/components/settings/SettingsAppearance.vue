@@ -10,7 +10,7 @@
           :class="{ active: theme === 'light' }"
           @click="setTheme('light')"
         >
-          <span class="material-icons-outlined">light_mode</span>
+          <AppIcon name="light_mode" :size="14" />
           {{ t('settings.themeLight') }}
         </button>
         <button
@@ -18,7 +18,7 @@
           :class="{ active: theme === 'dark' }"
           @click="setTheme('dark')"
         >
-          <span class="material-icons-outlined">dark_mode</span>
+          <AppIcon name="dark_mode" :size="14" />
           {{ t('settings.themeDark') }}
         </button>
         <button
@@ -26,7 +26,7 @@
           :class="{ active: theme === 'system' }"
           @click="setTheme('system')"
         >
-          <span class="material-icons-outlined">settings_brightness</span>
+          <AppIcon name="settings_brightness" :size="14" />
           {{ t('settings.themeSystem') }}
         </button>
       </div>
@@ -48,7 +48,7 @@
           :class="{ active: local.defaultHome === 'all' }"
           @click="setDefaultHome('all')"
         >
-          <span class="material-icons-outlined">home</span>
+          <AppIcon name="home" :size="14" />
           {{ t('settings.defaultHomeAll') }}
         </button>
         <button
@@ -56,7 +56,7 @@
           :class="{ active: local.defaultHome === 'new' }"
           @click="setDefaultHome('new')"
         >
-          <span class="material-icons-outlined">edit_note</span>
+          <AppIcon name="edit_note" :size="14" />
           {{ t('settings.defaultHomeNew') }}
         </button>
       </div>
@@ -84,6 +84,7 @@ import { useI18n } from '../../i18n'
 import { useAppSettings } from '../../composables/useAppSettings.js'
 
 import { useTheme } from '../../composables/useTheme.js'
+import AppIcon from '../AppIcon.vue'
 
 const { t, locale, setLocale } = useI18n()
 const { theme, setTheme } = useTheme()
@@ -116,10 +117,6 @@ const { local, clamp, onSettingChange, setDefaultHome } = useAppSettings()
 }
 
 .theme-option-btn:last-child { border-right: none; }
-
-.theme-option-btn .material-icons-outlined {
-  font-size: 14px;
-}
 
 .theme-option-btn.active {
   background: var(--primary);

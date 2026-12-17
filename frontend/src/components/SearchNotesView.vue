@@ -16,11 +16,11 @@
       />
     </div>
     <div v-if="!query && !tag" class="empty-state-big">
-      <span class="material-icons-outlined empty-icon">search</span>
+      <AppIcon name="search" :size="48" class="empty-icon" />
       <p>{{ t('search.typeToSearch') }}</p>
     </div>
     <div v-else-if="notes.length === 0" class="empty-state-big">
-      <span class="material-icons-outlined empty-icon">search_off</span>
+      <AppIcon name="search_off" :size="48" class="empty-icon" />
       <p>{{ t('search.noResults') }}</p>
     </div>
     <NoteWaterfall
@@ -42,6 +42,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import NoteWaterfall from './NoteWaterfall.vue'
 
 defineProps({
@@ -108,7 +109,6 @@ function updateTag(event) {
 .empty-state-big p { font-size: 14px; }
 .empty-icon {
   color: var(--border);
-  font-size: 48px;
 }
 
 @media (max-width: 768px) {

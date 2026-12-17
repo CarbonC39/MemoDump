@@ -46,10 +46,11 @@ a {
   color: inherit;
 }
 
-/* Material icons sizing */
-.material-icons-outlined {
-  font-size: 20px;
+/* App icons */
+.app-icon {
+  display: inline-block;
   vertical-align: middle;
+  flex-shrink: 0;
   user-select: none;
 }
 

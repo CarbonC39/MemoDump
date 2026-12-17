@@ -3,30 +3,30 @@
   <div v-if="visible" class="context-menu" :style="{ top: y + 'px', left: x + 'px' }">
     <template v-if="trash">
       <div class="context-menu-item" @click="$emit('restore')">
-        <span class="material-icons-outlined">restore</span> {{ t('trash.restore') }}
+        <AppIcon name="restore" :size="17" /> {{ t('trash.restore') }}
       </div>
       <div class="context-menu-item text-danger" @click="$emit('delete')">
-        <span class="material-icons-outlined">delete_forever</span> {{ t('trash.deletePermanently') }}
+        <AppIcon name="delete_forever" :size="17" /> {{ t('trash.deletePermanently') }}
       </div>
     </template>
     <template v-else>
     <div class="context-menu-item" @click="$emit('edit')">
-      <span class="material-icons-outlined">edit</span> {{ t('actions.edit') }}
+      <AppIcon name="edit" :size="17" /> {{ t('actions.edit') }}
     </div>
     <div class="context-menu-item" @click="$emit('copy')">
-      <span class="material-icons-outlined">content_copy</span> {{ t('actions.copyFullText') }}
+      <AppIcon name="content_copy" :size="17" /> {{ t('actions.copyFullText') }}
     </div>
     <div class="context-menu-item" @click="$emit('duplicate')">
-      <span class="material-icons-outlined">library_add</span> {{ t('actions.duplicate') }}
+      <AppIcon name="library_add" :size="17" /> {{ t('actions.duplicate') }}
     </div>
     <div class="context-menu-item" @click="$emit('download')">
-      <span class="material-icons-outlined">download</span> {{ t('actions.download') }}
+      <AppIcon name="download" :size="17" /> {{ t('actions.download') }}
     </div>
     <div class="context-menu-item" @click="$emit('move')">
-      <span class="material-icons-outlined">drive_file_move</span> {{ t('actions.move') }}
+      <AppIcon name="drive_file_move" :size="17" /> {{ t('actions.move') }}
     </div>
     <div class="context-menu-item text-danger" @click="$emit('delete')">
-      <span class="material-icons-outlined">delete_outline</span> {{ t('actions.delete') }}
+      <AppIcon name="delete_outline" :size="17" /> {{ t('actions.delete') }}
     </div>
     </template>
   </div>
@@ -34,6 +34,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 
 const { t } = useI18n()
 

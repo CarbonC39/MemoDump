@@ -85,7 +85,7 @@
       >
         <template #special-actions>
           <button v-if="trashOpen" class="btn btn-sm btn-outline btn-danger trash-empty-button" :disabled="trashState.busy || !trashState.count" @click="trashPanel?.empty()">
-            <span class="material-icons-outlined" aria-hidden="true">delete_sweep</span>
+            <AppIcon name="delete_sweep" :size="16" />
             {{ t('trash.empty') }}
           </button>
         </template>
@@ -226,6 +226,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, provide } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import apiClient from '../api'
 import NoteEditorView from '../components/NoteEditorView.vue'
+import AppIcon from '../components/AppIcon.vue'
 import MainHeader from '../components/MainHeader.vue'
 import BrowseNotesView from '../components/BrowseNotesView.vue'
 import SearchNotesView from '../components/SearchNotesView.vue'
