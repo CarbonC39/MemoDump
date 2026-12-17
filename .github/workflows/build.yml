@@ -67,8 +67,7 @@ jobs:
           path: ${{ matrix.output }}
           retention-days: 7
 
-  # ---- Desktop (Wails): native runners. Gated to tags / manual dispatch because
-  #      macOS runner minutes bill at 10x — we don't want every push to spend them. ----
+  # ---- Desktop (Wails): native runners, gated to tags / manual dispatch. ----
   build-desktop:
     name: Desktop (${{ matrix.label }})
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
@@ -77,7 +76,6 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, label: windows-amd64,   asset: MemoDump-desktop-windows-amd64.exe,   wails_tags: production }
-          - { os: macos-latest,   label: macos-universal, asset: MemoDump-desktop-macos-universal.zip, wails_tags: production }
           # Linux: WebKit2GTK 4.1 (libsoup3) via the webkit2_41 tag. The old 4.0 stack
           # was removed from the ubuntu-22.04 runner image — libwebkit2gtk-4.0-dev no
           # longer installs, so a 4.0 build dies at link with "cannot find -lwebkit2gtk-4.0".
@@ -117,13 +115,8 @@ jobs:
           npm run build
           npm run verify:server-build
 
-      - name: Build desktop app (Linux / Windows)
-        if: runner.os != 'macOS'
+      - name: Build desktop app
         run: wails build -tags "${{ matrix.wails_tags }}" -ldflags "-s -w"
-
-      - name: Build desktop app (macOS universal)
-        if: runner.os == 'macOS'
-        run: wails build -tags "${{ matrix.wails_tags }}" -ldflags "-s -w" -platform darwin/universal
 
       - name: Package binary (Windows)
         if: runner.os == 'Windows'
@@ -132,11 +125,6 @@ jobs:
       - name: Package binary (Linux)
         if: runner.os == 'Linux'
         run: cp build/bin/MemoDump "${{ matrix.asset }}"
-
-      # .app is a bundle (directory); ditto zips it preserving the bundle structure.
-      - name: Package app bundle (macOS)
-        if: runner.os == 'macOS'
-        run: ditto -c -k --keepParent build/bin/MemoDump.app "${{ matrix.asset }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -156,9 +144,6 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
