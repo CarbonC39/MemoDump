@@ -11,7 +11,12 @@
     "expand": "Expand sidebar",
     "savedInBrowser": "Saved in this browser",
     "savedInBrowserTitle": "Notes are stored in this browser. If cloud sync is enabled, they are also synchronized to your configured storage.",
-    "trash": "Trash"
+    "trash": "Trash",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "resizeLabel": "Resize sidebar",
+    "resizeHint": "Drag to resize, double-click to reset",
+    "importFiles": "Import .md / .txt files"
   },
   "editor": {
     "save": "Save",
@@ -32,7 +37,9 @@
     "strike": "Strikethrough",
     "inlineCode": "Inline code",
     "link": "Link",
-    "linkPlaceholder": "Paste or type a URL…",
+    "linkPlaceholder": "Paste or type a URL and press Enter…",
+    "rawImageUnsupported": "Images can only be inserted in rich text mode.",
+    "codeLanguage": "Code language",
     "slash": {
       "h1": "Heading 1",
       "h2": "Heading 2",
@@ -81,6 +88,9 @@
     "defaultHomeAll": "All Notes",
     "defaultHomeNew": "New Note",
     "appFontSize": "App Font Size",
+    "showCardTimestamp": "Show modified time on cards",
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutsButton": "View shortcuts",
     "editorSection": "Editor",
     "autoSave": "Automatic saving",
     "autoSaveHint": "Non-empty notes (including new notes) auto-save after a short pause.",
@@ -277,7 +287,9 @@
     "draftRestored": "Session expired. Your unsaved content has been restored — please save again.",
     "sortOrder": "Sort order",
     "recentlyModified": "Recently modified",
-    "oldestModified": "Oldest modified"
+    "oldestModified": "Oldest modified",
+    "filterByTag": "Filter by tag",
+    "selectFolder": "Select folder"
   },
   "folder": {
     "newNoteHere": "New note here",
@@ -290,7 +302,14 @@
     "duplicate": "Duplicate",
     "download": "Download",
     "move": "Move",
-    "delete": "Delete"
+    "delete": "Delete",
+    "menu": "Menu",
+    "close": "Close",
+    "newNote": "New note",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "removeTag": "Remove tag",
+    "clearSearch": "Clear search"
   },
   "errors": {
     "copyFailed": "Copy failed",
@@ -305,7 +324,7 @@
     "fileTypeUnsupported": "Only .md and .txt files are supported.",
     "importFailed": "Failed to import \"{name}\": {msg}"
   },
-  "editorPlaceholder": "Start writing…",
+  "editorPlaceholder": "Start writing… Type / for commands",
   "sync": {
     "syncedVersionChanged": "The synced version changed; save or reload to reconcile.",
     "noteDeletedBySync": "This note was deleted by sync."
@@ -353,5 +372,35 @@
     "imageCount": "{count} images",
     "imageSingle": "Image",
     "codeBlock": "Code"
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "groupNavigation": "Navigation",
+    "search": "Search notes",
+    "newNote": "New note",
+    "closeOrBack": "Close dialog or panel",
+    "openShortcuts": "Open this guide",
+    "groupPreview": "Preview",
+    "editFromPreview": "Edit note",
+    "doubleClickPreview": "Double-click content",
+    "toggleTask": "Toggle task checkbox",
+    "clickCheckbox": "Click checkbox",
+    "closePreview": "Close preview",
+    "groupEditor": "Editor",
+    "save": "Save note",
+    "toggleMode": "Switch rich / raw mode",
+    "slashMenu": "Insert block command",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "inlineCode": "Inline code",
+    "insertImage": "Insert image",
+    "pasteOrDropImage": "Paste or drop image",
+    "groupTips": "Tips",
+    "dragImport": "Drop .md or .txt files anywhere to import.",
+    "dragMove": "Drag notes or folders onto sidebar folders to move them.",
+    "doubleClickFolder": "Double-click a sidebar folder to create a new note inside it.",
+    "doubleClickResizer": "Double-click the sidebar divider to reset its width.",
+    "searchTagTip": "Type #tag in search to filter notes by tag."
   }
 }
