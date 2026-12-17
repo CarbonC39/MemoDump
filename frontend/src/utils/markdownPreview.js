@@ -8,6 +8,18 @@ import { highlightCodeHtml } from '../editor/tiptapCodeLanguages'
 const taskParser = unified().use(remarkParse).use(remarkGfm)
 const baseRenderer = new Renderer()
 
+function stripLeadingCheckbox(tokens) {
+  if (!Array.isArray(tokens) || tokens.length === 0) return []
+  const [first, ...rest] = tokens
+  if (first.type === 'checkbox') return rest
+  if (first.type === 'paragraph' && first.tokens?.[0]?.type === 'checkbox') {
+    const inner = first.tokens.slice(1)
+    if (inner.length === 0) return rest
+    return [{ ...first, tokens: inner }, ...rest]
+  }
+  return tokens
+}
+
 export function renderMarkdownPreview(markdown, resolveImageUrl = src => src) {
   let taskIndex = 0
   const marked = new Marked({
@@ -20,6 +32,23 @@ export function renderMarkdownPreview(markdown, resolveImageUrl = src => src) {
       },
       checkbox({ checked }) {
         return `<input type="checkbox" data-task-index="${taskIndex++}"${checked ? ' checked' : ''}>`
+      },
+      listitem(item) {
+        if (!item.task) {
+          return baseRenderer.listitem.call(this, item)
+        }
+        const checkboxHtml = this.checkbox({ checked: !!item.checked })
+        const bodyTokens = stripLeadingCheckbox(item.tokens).map((token) => (
+          token.type === 'text'
+            ? {
+                ...token,
+                type: 'paragraph',
+                tokens: token.tokens ?? [{ type: 'text', raw: token.raw, text: token.text, escaped: token.escaped }],
+              }
+            : token
+        ))
+        const bodyHtml = this.parser.parse(bodyTokens)
+        return `<li class="task-list-item" data-checked="${item.checked ? 'true' : 'false'}"><label class="task-checkbox-label">${checkboxHtml}</label><div class="task-item-content">${bodyHtml}</div></li>\n`
       },
       html() {
         return ''

@@ -44,6 +44,12 @@
   --md-blue: #5979bf;
   --md-bold: var(--md-blue);
   --md-link: #9050BA;
+  --md-link-hover: #6E3D90;
+  --md-link-underline: rgba(144, 80, 186, 0.3);
+  --md-link-underline-hover: rgba(144, 80, 186, 0.65);
+  --md-selection-bg: #A5C5FC;
+  --md-list-marker: var(--primary);
+  --md-ol-marker: var(--primary-dark);
   --md-code-fg: #6B54A8;
   --md-code-bg: #EDE9F8;
   --md-quote-border: #9B87C8;
@@ -91,6 +97,12 @@
   --md-blue: #9ABCED;
   --md-bold: #9ABCED;
   --md-link: #C4A5EA;
+  --md-link-hover: #D8C2F5;
+  --md-link-underline: rgba(196, 165, 234, 0.35);
+  --md-link-underline-hover: rgba(216, 194, 245, 0.7);
+  --md-selection-bg: rgba(138, 170, 235, 0.35);
+  --md-list-marker: var(--primary);
+  --md-ol-marker: var(--primary);
   --md-code-bg: #3A364B;
   --md-code-fg: #CCBDF0;
   --md-quote-border: #A090D4;
