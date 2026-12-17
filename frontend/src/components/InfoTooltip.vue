@@ -12,7 +12,7 @@
       @focus="openNow"
       @blur="scheduleClose"
     >
-      <span class="material-icons-outlined">{{ icon }}</span>
+      <AppIcon :name="icon" :size="iconSize" />
     </button>
     <transition name="info-tooltip">
       <div
@@ -33,12 +33,14 @@
 
 <script setup>
 import { nextTick, ref, watch, onBeforeUnmount } from 'vue'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   text: { type: String, default: '' },
   label: { type: String, default: '' },
   align: { type: String, default: 'left' }, // 'left' | 'right' — popover edge alignment
   icon: { type: String, default: 'help_outline' },
+  iconSize: { type: [Number, String], default: 16 },
   placement: { type: String, default: 'bottom' }, // 'top' | 'bottom'
 })
 
@@ -152,9 +154,6 @@ onBeforeUnmount(() => {
 .info-tooltip-trigger:focus-visible {
   color: var(--primary-dark);
   background: var(--primary-bg);
-}
-.info-tooltip-trigger .material-icons-outlined {
-  font-size: 16px;
 }
 
 .info-tooltip-pop {

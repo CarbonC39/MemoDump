@@ -47,7 +47,7 @@
           :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')"
           @click="showSecrets = !showSecrets"
         >
-          <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+          <AppIcon :name="showSecrets ? 'visibility_off' : 'visibility'" :size="16" />
         </button>
       </span>
     </label>
@@ -71,16 +71,16 @@
           :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')"
           @click="showSecrets = !showSecrets"
         >
-          <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+          <AppIcon :name="showSecrets ? 'visibility_off' : 'visibility'" :size="16" />
         </button>
       </span>
     </label>
 
     <details class="sync-advanced">
       <summary>
-        <span class="material-icons-outlined sync-advanced-icon" aria-hidden="true">tune</span>
+        <AppIcon name="tune" :size="16" class="sync-advanced-icon" />
         <span>{{ t('settings.syncAdvanced') }}</span>
-        <span class="material-icons-outlined details-caret" aria-hidden="true">expand_more</span>
+        <AppIcon name="expand_more" :size="16" class="details-caret" />
       </summary>
       <div class="sync-advanced-body">
         <label class="setting-row sync-field">
@@ -113,7 +113,7 @@
         <span class="secret-input">
           <input v-model="cfg.password" type="text" class="input input-select secret-masked" :class="{ 'secret-visible': showSecrets }" autocomplete="off" spellcheck="false" :placeholder="cfg.configured ? t('settings.syncSecretUnchanged') : ''" :disabled="!cfg.editable" />
           <button type="button" class="secret-toggle" :disabled="!cfg.editable" :aria-label="showSecrets ? t('settings.secretHide') : t('settings.secretShow')" @click="showSecrets = !showSecrets">
-            <span class="material-icons-outlined">{{ showSecrets ? 'visibility_off' : 'visibility' }}</span>
+            <AppIcon :name="showSecrets ? 'visibility_off' : 'visibility'" :size="16" />
           </button>
         </span>
       </label>
@@ -140,9 +140,9 @@
 
     <details v-if="isLocalBuild && cfg.provider === 's3'" class="cors-template">
       <summary>
-        <span class="material-icons-outlined cors-template-icon" aria-hidden="true">dns</span>
+        <AppIcon name="dns" :size="16" class="cors-template-icon" />
         <span>{{ t('settings.syncCorsTemplate') }}</span>
-        <span class="material-icons-outlined details-caret" aria-hidden="true">expand_more</span>
+        <AppIcon name="expand_more" :size="16" class="details-caret" />
       </summary>
       <pre class="cors-template-code">{{ syncCorsTemplate }}</pre>
       <p class="cors-template-warning">{{ t('settings.syncCorsHint') }}</p>
@@ -178,6 +178,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
+import AppIcon from '../AppIcon.vue'
 import InfoTooltip from '../InfoTooltip.vue'
 import { isLocalBuild } from '../../composables/runtime'
 
@@ -245,7 +246,6 @@ const connectReady = computed(() => {
 }
 .secret-toggle:hover:not(:disabled) { color: var(--primary-dark); background: var(--primary-bg); }
 .secret-toggle:disabled { cursor: default; opacity: 0.5; }
-.secret-toggle .material-icons-outlined { font-size: 16px; }
 .sync-advanced {
   margin: 0 0 14px;
   color: var(--text-secondary);

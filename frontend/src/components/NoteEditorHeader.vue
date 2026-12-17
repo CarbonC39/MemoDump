@@ -4,7 +4,7 @@
     :title="hasPrevPage ? t('editor.back') : t('editor.allNotes')"
     @click="$emit('back')"
   >
-    <span class="material-icons-outlined">{{ hasPrevPage ? 'arrow_back' : 'home' }}</span>
+    <AppIcon :name="hasPrevPage ? 'arrow_back' : 'home'" :size="20" />
   </button>
 
   <div class="header-actions">
@@ -16,9 +16,11 @@
       :title="saveButtonTitle"
       @click="$emit('save')"
     >
-      <span class="material-icons-outlined save-btn-icon">
-        {{ saveStatus === 'offline' ? 'cloud_off' : 'error_outline' }}
-      </span>
+      <AppIcon
+        :name="saveStatus === 'offline' ? 'cloud_off' : 'error_outline'"
+        :size="14"
+        class="save-btn-icon"
+      />
       <span>{{ problemLabel }}</span>
     </button>
 
@@ -48,9 +50,11 @@
       :title="editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')"
       @click="$emit('toggle-mode')"
     >
-      <span class="material-icons-outlined action-icon">
-        {{ editorMode === 'wysiwyg' ? 'code' : 'visibility' }}
-      </span>
+      <AppIcon
+        :name="editorMode === 'wysiwyg' ? 'code' : 'visibility'"
+        :size="18"
+        class="action-icon"
+      />
     </button>
 
     <button
@@ -58,7 +62,7 @@
       :title="t('modals.moveToFolder')"
       @click="$emit('pick-folder')"
     >
-      <span class="material-icons-outlined action-icon">drive_file_move</span>
+      <AppIcon name="drive_file_move" :size="18" class="action-icon" />
     </button>
 
     <button
@@ -67,7 +71,7 @@
       :title="t('editor.deleteNote')"
       @click="$emit('delete')"
     >
-      <span class="material-icons-outlined action-icon">delete_outline</span>
+      <AppIcon name="delete_outline" :size="18" class="action-icon" />
     </button>
   </div>
 </template>
@@ -75,6 +79,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   hasPrevPage: { type: Boolean, default: false },

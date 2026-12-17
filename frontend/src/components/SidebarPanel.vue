@@ -10,7 +10,7 @@
         :title="themeIcon === 'light_mode' ? 'Switch to light' : 'Switch to dark'"
         @click="$emit('toggle-theme')"
       >
-        <span class="material-icons-outlined">{{ themeIcon }}</span>
+        <AppIcon :name="themeIcon" :size="20" />
       </button>
       <button
         class="btn btn-icon btn-ghost sidebar-collapse-toggle"
@@ -19,41 +19,41 @@
         :aria-label="collapsed ? t('sidebar.expand') : t('sidebar.collapse')"
         @click="$emit('update:collapsed', !collapsed)"
       >
-        <span class="material-icons-outlined">menu</span>
+        <AppIcon name="menu" :size="20" />
       </button>
     </div>
 
     <div class="sidebar-scroll">
       <button class="sidebar-action" :title="t('sidebar.newNote')" @click="$emit('new-note')">
-        <span class="material-icons-outlined">edit_note</span>
+        <AppIcon name="edit_note" :size="18" />
         {{ t('sidebar.newNote') }}
       </button>
 
       <div class="sidebar-nav">
         <div class="nav-item" :title="t('sidebar.search')" @click="$emit('open-search')">
-          <span class="material-icons-outlined">search</span>
+          <AppIcon name="search" :size="18" />
           <span class="nav-text">{{ t('sidebar.search') }}</span>
         </div>
 
         <div class="nav-item" :class="{ active: allNotesActive }" :title="t('sidebar.allNotes')" @click="$emit('open-all')">
-          <span class="material-icons-outlined">sticky_note_2</span>
+          <AppIcon name="sticky_note_2" :size="18" />
           <span class="nav-text">{{ t('sidebar.allNotes') }}</span>
         </div>
 
         <button class="nav-item trash-nav" :class="{ active: trashActive }" :title="t('sidebar.trash')" @click="$emit('open-trash')">
-          <span class="material-icons-outlined">delete_outline</span>
+          <AppIcon name="delete_outline" :size="18" />
           <span class="nav-text">{{ t('sidebar.trash') }}</span>
         </button>
 
         <div class="nav-item storage-nav-item" :title="t('sidebar.storage')" @click="onStorageClick">
-          <span class="material-icons-outlined">folder_open</span>
+          <AppIcon name="folder_open" :size="18" />
           <span class="nav-text">{{ t('sidebar.storage') }}</span>
           <div class="storage-header-actions" @click.stop>
             <button class="fa-btn-sm" :title="t('modals.newFolder')" @click="$emit('new-folder', '')">
-              <span class="material-icons-outlined">create_new_folder</span>
+              <AppIcon name="create_new_folder" :size="15" />
             </button>
             <button class="fa-btn-sm" :title="t('editor.newNote')" @click="$emit('new-note-in', '')">
-              <span class="material-icons-outlined">note_add</span>
+              <AppIcon name="note_add" :size="15" />
             </button>
             <button
               class="fa-btn-sm"
@@ -61,7 +61,7 @@
               :title="uploadingFiles ? t('notes.importing') : t('notes.importMd')"
               @click="triggerFileInput"
             >
-              <span class="material-icons-outlined">upload_file</span>
+              <AppIcon name="upload_file" :size="15" />
             </button>
             <input
               ref="fileInputRef"
@@ -72,9 +72,7 @@
               @change="$emit('file-change', $event)"
             />
           </div>
-          <span class="material-icons-outlined chevron" :class="{ expanded: storageExpanded }">
-            chevron_right
-          </span>
+          <AppIcon name="chevron_right" :size="16" class="chevron" :class="{ expanded: storageExpanded }" />
         </div>
 
         <div v-show="storageExpanded" class="nav-children">
@@ -86,7 +84,7 @@
             @dragleave="$emit('update:root-drop-over', false)"
             @drop.prevent="$emit('drop-root', $event)"
           >
-            <span class="material-icons-outlined">home</span>
+            <AppIcon name="home" :size="15" />
             {{ t('notes.root') }}
           </div>
 
@@ -114,10 +112,10 @@
     <div class="sidebar-footer">
       <div class="footer-icons">
         <button v-if="isWailsApp" class="btn btn-icon" :title="wailsDataDir" @click="$emit('change-data-dir')">
-          <span class="material-icons-outlined">folder_open</span>
+          <AppIcon name="folder_open" :size="20" />
         </button>
         <button v-if="!serverNoAuth" class="btn btn-icon" :title="t('sidebar.signOut')" @click="$emit('logout')">
-          <span class="material-icons-outlined">logout</span>
+          <AppIcon name="logout" :size="20" />
         </button>
         <button
           class="btn btn-icon"
@@ -125,12 +123,13 @@
           :title="t('sidebar.settings')"
           @click="$emit('toggle-settings')"
         >
-          <span class="material-icons-outlined">settings</span>
+          <AppIcon name="settings" :size="20" />
         </button>
         <InfoTooltip
           v-if="isLocalBuild"
           class="local-storage-indicator"
           icon="storage"
+          :icon-size="20"
           align="right"
           placement="top"
           :text="t('sidebar.savedInBrowserTitle')"
@@ -163,6 +162,7 @@
 import { ref } from 'vue'
 import { useI18n } from '../i18n'
 import { useSidebarResize } from '../composables/useSidebarResize'
+import AppIcon from './AppIcon.vue'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
 
@@ -289,9 +289,8 @@ function onStorageClick() {
 }
 .sidebar-action:hover { background: var(--border-light); }
 .sidebar-action:active { transform: scale(0.98); }
-.sidebar-action .material-icons-outlined {
+.sidebar-action .app-icon {
   color: var(--primary);
-  font-size: 18px;
 }
 .sidebar-nav {
   display: flex;
@@ -314,11 +313,10 @@ function onStorageClick() {
 .nav-item:hover,
 .nav-item.active { background: var(--primary-bg); }
 .nav-item.active { color: var(--primary-dark); }
-.nav-item .material-icons-outlined {
+.nav-item .app-icon {
   color: var(--text-secondary);
-  font-size: 18px;
 }
-.nav-item.active .material-icons-outlined { color: var(--primary); }
+.nav-item.active .app-icon { color: var(--primary); }
 .nav-text {
   flex: 1;
   overflow: hidden;
@@ -328,7 +326,6 @@ function onStorageClick() {
 .chevron {
   margin-left: auto;
   color: var(--text-muted) !important;
-  font-size: 16px !important;
   transition: transform 0.2s;
 }
 .chevron.expanded { transform: rotate(90deg); }
@@ -364,7 +361,6 @@ function onStorageClick() {
   border-radius: 4px;
 }
 .fa-btn-sm:hover { background: var(--border); }
-.fa-btn-sm .material-icons-outlined { font-size: 15px; }
 .hidden-file-input { display: none; }
 .root-drop-zone {
   display: flex;
@@ -379,7 +375,6 @@ function onStorageClick() {
   border-radius: 6px;
   transition: all 0.15s;
 }
-.root-drop-zone .material-icons-outlined { font-size: 15px; }
 .root-drop-zone.drag-over {
   color: var(--primary-dark);
   background: var(--primary-bg);
@@ -405,7 +400,6 @@ function onStorageClick() {
 }
 .local-storage-indicator { color: var(--text-secondary); }
 .local-storage-indicator :deep(.info-tooltip-trigger) { width: 36px; height: 36px; }
-.local-storage-indicator :deep(.info-tooltip-trigger .material-icons-outlined) { font-size: 20px; }
 .sidebar-resizer {
   position: absolute;
   z-index: 2;

@@ -6,12 +6,12 @@
           {{ mode === 'move' ? t('modals.moveToFolder') : t('modals.selectFolder') }}
         </h2>
         <button class="picker-close" :title="t('modals.close')" :aria-label="t('modals.close')" @click="$emit('close')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="20" />
         </button>
       </div>
 
       <div class="folder-picker-destination">
-        <span class="material-icons-outlined" aria-hidden="true">near_me</span>
+        <AppIcon name="near_me" :size="19" />
         <span class="destination-copy">
           <span class="destination-label">{{ t('modals.destination') }}</span>
           <strong>{{ selectedPathLabel }}</strong>
@@ -25,9 +25,9 @@
           :class="{ active: selected === '' }"
           @click="$emit('update:selected', '')"
         >
-          <span class="material-icons-outlined folder-picker-icon root-icon">home</span>
+          <AppIcon name="home" :size="18" class="folder-picker-icon root-icon" />
           <span class="folder-picker-name">{{ t('notes.root') }}</span>
-          <span v-if="selected === ''" class="material-icons-outlined selected-check">check_circle</span>
+          <AppIcon v-if="selected === ''" name="check_circle" :size="18" class="selected-check" />
         </button>
         <button
           v-for="folder in folders"
@@ -38,19 +38,19 @@
           :style="{ paddingLeft: `${14 + folder.depth * 20}px` }"
           @click="$emit('update:selected', folder.path)"
         >
-          <span class="material-icons-outlined folder-picker-icon">folder</span>
+          <AppIcon name="folder" :size="18" class="folder-picker-icon" />
           <span class="folder-picker-name">{{ folder.name }}</span>
-          <span v-if="selected === folder.path" class="material-icons-outlined selected-check">check_circle</span>
+          <AppIcon v-if="selected === folder.path" name="check_circle" :size="18" class="selected-check" />
         </button>
         <div v-if="folders.length === 0" class="folder-picker-empty">{{ t('notes.noFolders') }}</div>
       </div>
 
       <button v-if="!newFolderActive" type="button" class="btn-new-folder" @click="$emit('start-create')">
-        <span class="material-icons-outlined">create_new_folder</span>
+        <AppIcon name="create_new_folder" :size="18" />
         {{ t('modals.newFolderIn').replace('{folder}', selectedLabel) }}
       </button>
       <div v-else class="folder-picker-new-row">
-        <span class="material-icons-outlined">create_new_folder</span>
+        <AppIcon name="create_new_folder" :size="16" />
         <span class="folder-picker-new-parent">{{ selected ? selected + '/' : '' }}</span>
         <input
           ref="newFolderInput"
@@ -62,10 +62,10 @@
           @keydown.esc.prevent="$emit('cancel-create')"
         />
         <button class="fa-btn-sm" :title="t('modals.create')" @click="$emit('submit-create')">
-          <span class="material-icons-outlined">check</span>
+          <AppIcon name="check" :size="15" />
         </button>
         <button class="fa-btn-sm" :title="t('modals.cancel')" @click="$emit('cancel-create')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="15" />
         </button>
       </div>
 
@@ -82,6 +82,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -155,7 +156,6 @@ watch(() => props.newFolderActive, (active) => {
   border-radius: 50%;
 }
 .picker-close:hover { color: var(--text); background: var(--border-light); }
-.picker-close .material-icons-outlined { font-size: 20px; }
 .folder-picker-destination {
   display: flex;
   align-items: center;
@@ -166,7 +166,6 @@ watch(() => props.newFolderActive, (active) => {
   background: var(--md-quote-bg);
   border-radius: var(--radius);
 }
-.folder-picker-destination > .material-icons-outlined { font-size: 19px; }
 .destination-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
 .destination-label { color: var(--text-muted); font-size: 11px; }
 .destination-copy strong {
@@ -194,9 +193,6 @@ watch(() => props.newFolderActive, (active) => {
   transition: background 0.12s;
 }
 .btn-new-folder:hover { background: var(--md-quote-bg); }
-.btn-new-folder .material-icons-outlined {
-  font-size: 18px;
-}
 .folder-picker-new-row {
   display: flex;
   align-items: center;
@@ -207,9 +203,8 @@ watch(() => props.newFolderActive, (active) => {
   border: 1px dashed var(--primary);
   border-radius: var(--radius);
 }
-.folder-picker-new-row .material-icons-outlined {
+.folder-picker-new-row .app-icon {
   color: var(--primary);
-  font-size: 16px;
 }
 .folder-picker-new-parent {
   max-width: 40%;
@@ -243,7 +238,6 @@ watch(() => props.newFolderActive, (active) => {
   border-radius: 4px;
 }
 .fa-btn-sm:hover { background: var(--border); }
-.fa-btn-sm .material-icons-outlined { font-size: 15px; }
 .folder-picker-list {
   flex: 1;
   min-height: 190px;

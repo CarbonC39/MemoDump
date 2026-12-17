@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import NoteEditorHeader from './NoteEditorHeader.vue'
+import AppIcon from './AppIcon.vue'
 
 function mountHeader(props = {}) {
   return mount(NoteEditorHeader, {
@@ -51,7 +52,7 @@ describe('NoteEditorHeader', () => {
     const pill = wrapper.find('.save-status-problem')
     expect(pill.exists()).toBe(true)
     expect(pill.classes()).toContain('is-offline')
-    expect(pill.text()).toContain('cloud_off')
+    expect(pill.findComponent(AppIcon).props('name')).toBe('cloud_off')
     expect(pill.text()).toContain('Offline')
 
     await pill.trigger('click')
@@ -59,7 +60,7 @@ describe('NoteEditorHeader', () => {
 
     await wrapper.setProps({ saveStatus: 'conflict' })
     expect(wrapper.find('.save-status-problem').classes()).toContain('is-danger')
-    expect(wrapper.find('.save-status-problem').text()).toContain('error_outline')
+    expect(wrapper.find('.save-status-problem').findComponent(AppIcon).props('name')).toBe('error_outline')
     expect(wrapper.find('.save-status-problem').text()).toContain('Conflict')
 
     await wrapper.setProps({ saveStatus: 'error' })

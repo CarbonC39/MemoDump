@@ -11,23 +11,26 @@
       @dragleave.stop="onDragLeave"
       @drop.prevent.stop="onDrop"
     >
-      <span class="material-icons-outlined folder-chevron" @click.stop="toggleExpand">
-        {{ expanded ? 'expand_more' : 'chevron_right' }}
-      </span>
-      <span class="material-icons-outlined folder-ico">folder</span>
+      <AppIcon
+        :name="expanded ? 'expand_more' : 'chevron_right'"
+        :size="18"
+        class="folder-chevron"
+        @click.stop="toggleExpand"
+      />
+      <AppIcon name="folder" :size="18" class="folder-ico" />
       <span class="folder-name">{{ folder.name }}</span>
       <div class="folder-actions">
         <button class="fa-btn" @click.stop="$emit('new-note', folder.path)" :title="t('folder.newNoteHere')">
-          <span class="material-icons-outlined">note_add</span>
+          <AppIcon name="note_add" :size="16" />
         </button>
         <button class="fa-btn" @click.stop="$emit('new-folder', folder.path)" :title="t('folder.newSubfolder')">
-          <span class="material-icons-outlined">create_new_folder</span>
+          <AppIcon name="create_new_folder" :size="16" />
         </button>
         <button class="fa-btn" @click.stop="$emit('rename', folder.path)" :title="t('folder.rename')">
-          <span class="material-icons-outlined">edit</span>
+          <AppIcon name="edit" :size="16" />
         </button>
         <button class="fa-btn delete" @click.stop="$emit('delete-folder', folder.path)" :title="t('modals.delete')">
-          <span class="material-icons-outlined">delete_outline</span>
+          <AppIcon name="delete_outline" :size="16" />
         </button>
       </div>
     </div>
@@ -42,7 +45,7 @@
           @dragstart.stop="onNoteDragStart($event, note)"
           @click.stop="$emit('open-note', note)"
         >
-          <span class="material-icons-outlined">description</span>
+          <AppIcon name="description" :size="16" />
           <span class="note-name">{{ displayTitle(note) }}</span>
         </div>
       </div>
@@ -70,6 +73,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import { isTimestampName } from '../utils'
 
 const { t } = useI18n()
@@ -217,7 +221,6 @@ function onDrop(e) {
 }
 .fa-btn:hover { background: var(--border); }
 .fa-btn.delete:hover { color: var(--danger); background: var(--danger-light); }
-.fa-btn .material-icons-outlined { font-size: 16px; }
 .folder-children {
   padding-left: 20px;
 }
@@ -232,7 +235,7 @@ function onDrop(e) {
   transition: background 0.1s;
 }
 .tree-note:hover { background: var(--border-light); }
-.tree-note .material-icons-outlined { font-size: 16px; color: var(--text-secondary); flex-shrink: 0; }
+.tree-note .app-icon { color: var(--text-secondary); }
 .tree-note .note-name {
   white-space: nowrap;
   overflow: hidden;

@@ -21,7 +21,7 @@
           :class="{ checked: selectedPaths?.has(note.path) }"
           aria-hidden="true"
         >
-          <span v-if="selectedPaths?.has(note.path)" class="material-icons-outlined">check</span>
+          <AppIcon v-if="selectedPaths?.has(note.path)" name="check" :size="14" />
         </span>
 
         <div v-if="note.hasCustomName" class="card-header">
@@ -31,7 +31,7 @@
             class="btn btn-icon btn-ghost btn-sm card-menu-btn"
             @click.stop="$emit('contextmenu', $event, note)"
           >
-            <span class="material-icons-outlined">more_vert</span>
+            <AppIcon name="more_vert" :size="18" />
           </button>
         </div>
         <button
@@ -39,7 +39,7 @@
           class="btn btn-icon btn-ghost btn-sm card-menu-btn unnamed-card-menu"
           @click.stop="$emit('contextmenu', $event, note)"
         >
-          <span class="material-icons-outlined">more_vert</span>
+          <AppIcon name="more_vert" :size="18" />
         </button>
 
         <div
@@ -57,9 +57,7 @@
 
         <div v-if="!trash && note.previewHints?.length" class="card-hints">
           <span v-for="(hint, hi) in note.previewHints" :key="hi" class="card-hint-chip">
-            <span class="material-icons-outlined card-hint-icon" aria-hidden="true">
-              {{ hint.type === 'image' ? 'image' : 'code' }}
-            </span>
+            <AppIcon :name="hint.type === 'image' ? 'image' : 'code'" :size="13" class="card-hint-icon" />
             <span v-if="hint.type === 'image'">
               {{ hint.count > 1 ? t('hints.imageCount', { count: hint.count }) : t('hints.imageSingle') }}
             </span>
@@ -74,9 +72,7 @@
           class="card-expand-bar"
           @click.stop="toggleExpand(note.path)"
         >
-          <span class="material-icons-outlined">
-            {{ expandedCards.has(note.path) ? 'expand_less' : 'expand_more' }}
-          </span>
+          <AppIcon :name="expandedCards.has(note.path) ? 'expand_less' : 'expand_more'" :size="20" />
         </div>
 
         <div v-if="(!trash && note.modTime) || (note.tags && note.tags.length)" class="card-footer">
@@ -101,6 +97,7 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import { formatRelativeTime } from '../utils'
 
 const props = defineProps({
@@ -200,9 +197,6 @@ function onCardClick(note) {
   background: var(--primary);
   color: var(--on-accent);
 }
-.card-select-badge .material-icons-outlined {
-  font-size: 14px;
-}
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -274,9 +268,6 @@ function onCardClick(note) {
   font-size: 11px;
   line-height: 1.4;
 }
-.card-hint-icon {
-  font-size: 13px;
-}
 .card-expand-bar {
   display: flex;
   align-items: center;
@@ -290,9 +281,6 @@ function onCardClick(note) {
 }
 .card-expand-bar:hover {
   color: var(--primary-dark);
-}
-.card-expand-bar .material-icons-outlined {
-  font-size: 20px;
 }
 .card-footer {
   margin-top: 10px;

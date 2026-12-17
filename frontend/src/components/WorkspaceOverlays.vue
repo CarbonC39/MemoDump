@@ -2,7 +2,7 @@
   <!-- File drop overlay -->
   <div v-if="fileDropOnly && isFileDragOver" class="file-drop-overlay">
     <div class="file-drop-inner">
-      <span class="material-icons-outlined">upload_file</span>
+      <AppIcon name="upload_file" :size="48" />
       <p>{{ t('notes.dropToImport') }}</p>
     </div>
   </div>
@@ -59,6 +59,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import BasicDialogs from './BasicDialogs.vue'
 import FolderPickerDialog from './FolderPickerDialog.vue'
 import ContextMenu from './ContextMenu.vue'
@@ -137,8 +138,7 @@ const { t } = useI18n()
   font-weight: 600;
   box-shadow: var(--shadow-md);
 }
-.file-drop-inner .material-icons-outlined {
-  font-size: 48px;
+.file-drop-inner .app-icon {
   color: var(--primary);
 }
 </style>

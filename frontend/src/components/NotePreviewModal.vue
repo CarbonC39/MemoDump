@@ -17,7 +17,7 @@
             :aria-label="t('actions.edit')"
             @click="$emit('edit', activeNote)"
           >
-            <span class="material-icons-outlined">edit</span>
+            <AppIcon name="edit" :size="18" />
           </button>
           <button
             type="button"
@@ -26,7 +26,7 @@
             :aria-label="t('actions.copyFullText')"
             @click="$emit('copy', activeNote)"
           >
-            <span class="material-icons-outlined">content_copy</span>
+            <AppIcon name="content_copy" :size="18" />
           </button>
           <button
             type="button"
@@ -34,14 +34,14 @@
             aria-haspopup="menu"
             @click.stop="$emit('open-menu', $event, activeNote)"
           >
-            <span class="material-icons-outlined">more_vert</span>
+            <AppIcon name="more_vert" :size="18" />
           </button>
           <button
             type="button"
             class="btn btn-icon btn-ghost preview-action-btn"
             @click="$emit('close')"
           >
-            <span class="material-icons-outlined">close</span>
+            <AppIcon name="close" :size="18" />
           </button>
         </div>
       </div>
@@ -51,7 +51,7 @@
 
         <div v-if="folderPath || formattedTime || tags.length" class="preview-meta">
           <span v-if="folderPath" class="preview-meta-item">
-            <span class="material-icons-outlined preview-meta-icon" aria-hidden="true">folder_open</span>
+            <AppIcon name="folder_open" :size="14" class="preview-meta-icon" />
             <span>{{ folderPath }}</span>
           </span>
           <span v-if="formattedTime" class="preview-meta-item">{{ formattedTime }}</span>
@@ -75,7 +75,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, render, watch } from 'vue'
+import AppIcon from './AppIcon.vue'
 import apiClient from '../api'
 import { useI18n } from '../i18n'
 import { resolvePending } from '../composables/mediaOutbox'
@@ -171,7 +172,7 @@ function injectCodeCopyButtons() {
     btn.className = 'code-copy-btn'
     btn.title = t('preview.copyCode')
     btn.setAttribute('aria-label', t('preview.copyCode'))
-    btn.innerHTML = '<span class="material-icons-outlined">content_copy</span>'
+    render(h(AppIcon, { name: 'content_copy', size: 15 }), btn)
     btn.addEventListener('click', (e) => {
       e.stopPropagation()
       const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
@@ -282,9 +283,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: var(--text);
   background: var(--border-light);
 }
-.preview-action-btn .material-icons-outlined {
-  font-size: 18px;
-}
 .preview-body {
   flex: 1;
   overflow-y: auto;
@@ -310,9 +308,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-.preview-meta-icon {
-  font-size: 14px;
 }
 .preview-tags {
   display: flex;
@@ -350,9 +345,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .preview-prose :deep(.code-copy-btn:hover) {
   opacity: 1;
   color: var(--text);
-}
-.preview-prose :deep(.code-copy-btn .material-icons-outlined) {
-  font-size: 15px;
 }
 
 @media (max-width: 768px) {

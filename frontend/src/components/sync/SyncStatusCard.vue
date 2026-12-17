@@ -1,6 +1,6 @@
 <template>
   <div v-if="state.connectionError || state.identityError" class="sync-status sync-status-error" role="alert">
-    <span class="material-icons-outlined sync-status-icon" aria-hidden="true">error</span>
+    <AppIcon name="error" :size="16" class="sync-status-icon" />
     <span>{{ state.connectionError || state.identityError }}</span>
   </div>
 
@@ -47,7 +47,7 @@
 
   <template v-else>
     <div v-if="state.connection" class="sync-status">
-      <span class="material-icons-outlined sync-status-icon" aria-hidden="true">cloud_off</span>
+      <AppIcon name="cloud_off" :size="16" class="sync-status-icon" />
       <span>{{ t('settings.syncDisconnected') }}</span>
     </div>
 
@@ -68,6 +68,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../../i18n'
+import AppIcon from '../AppIcon.vue'
 
 const props = defineProps({
   state: { type: Object, required: true },

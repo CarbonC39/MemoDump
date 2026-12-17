@@ -18,7 +18,7 @@
         @click="open = !open"
       >
         <span class="sync-mode-summary">{{ headerSummary }}</span>
-        <span class="material-icons-outlined settings-caret" :class="{ open }">expand_more</span>
+        <AppIcon name="expand_more" :size="20" class="settings-caret" :class="{ open }" />
       </button>
     </div>
 
@@ -44,7 +44,7 @@
       <SyncRecoveryList :state="state" @restore="onRestore" />
 
       <div v-if="syncMessage" class="sync-status" :class="syncError ? 'sync-status-error' : 'sync-status-ok'" aria-live="polite">
-        <span class="material-icons-outlined sync-status-icon" aria-hidden="true">{{ syncError ? 'error' : 'check_circle' }}</span>
+        <AppIcon :name="syncError ? 'error' : 'check_circle'" :size="16" class="sync-status-icon" />
         <span>{{ syncMessage }}</span>
       </div>
     </div>
@@ -54,6 +54,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import InfoTooltip from './InfoTooltip.vue'
 import SyncStatusCard from './sync/SyncStatusCard.vue'
 import SyncProviderForm from './sync/SyncProviderForm.vue'

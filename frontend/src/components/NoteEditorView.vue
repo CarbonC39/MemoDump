@@ -9,7 +9,7 @@
       />
       <div class="editor-meta-row">
         <button type="button" class="note-folder-btn" @click="$emit('pick-folder')">
-          <span class="material-icons-outlined">{{ folder ? 'folder' : 'home' }}</span>
+          <AppIcon :name="folder ? 'folder' : 'home'" :size="14" />
           <span class="note-folder-label">{{ folder || t('notes.root') }}</span>
         </button>
         <div class="note-tags-inline">
@@ -51,6 +51,7 @@
 
 <script setup>
 import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import AppIcon from './AppIcon.vue'
 import LazyMilkdownEditor from './LazyMilkdownEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
 import { useI18n } from '../i18n'
@@ -193,9 +194,8 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   background: var(--primary-bg);
   border-color: transparent;
 }
-.note-folder-btn .material-icons-outlined {
+.note-folder-btn .app-icon {
   color: var(--primary);
-  font-size: 14px;
 }
 .note-folder-label {
   max-width: 180px;

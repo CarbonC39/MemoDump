@@ -4,7 +4,7 @@
     <div class="preview-card-header">
       <span>{{ t('settings.preview') }}</span>
       <button class="btn btn-icon btn-ghost preview-toggle" @click="previewMode = previewMode === 'wysiwyg' ? 'raw' : 'wysiwyg'" :title="previewMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')">
-        <span class="material-icons-outlined" style="font-size:16px">{{ previewMode === 'wysiwyg' ? 'code' : 'visibility' }}</span>
+        <AppIcon :name="previewMode === 'wysiwyg' ? 'code' : 'visibility'" :size="16" />
       </button>
     </div>
 
@@ -109,6 +109,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from '../../i18n'
 import { useAppSettings } from '../../composables/useAppSettings.js'
 import { autoSaveEnabled } from '../../composables/useEditorSettings.js'
+import AppIcon from '../AppIcon.vue'
 import InfoTooltip from '../InfoTooltip.vue'
 
 const { t, locale } = useI18n()

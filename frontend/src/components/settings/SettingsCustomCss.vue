@@ -18,7 +18,7 @@
   <slot />
 
   <button class="btn btn-ghost reset-btn" @click="resetToDefaults">
-    <span class="material-icons-outlined">restart_alt</span>
+    <AppIcon name="restart_alt" :size="16" />
     {{ t('settings.resetToDefaults') }}
   </button>
 </template>
@@ -26,6 +26,7 @@
 <script setup>
 import { useI18n } from '../../i18n'
 import { useAppSettings } from '../../composables/useAppSettings.js'
+import AppIcon from '../AppIcon.vue'
 
 const { t } = useI18n()
 const { local, onCustomCssInput, applyCustomCss, resetToDefaults } = useAppSettings()
@@ -65,5 +66,4 @@ const { local, onCustomCssInput, applyCustomCss, resetToDefaults } = useAppSetti
   color: var(--danger);
   background: var(--danger-light);
 }
-.reset-btn .material-icons-outlined { font-size: 16px; }
 </style>
