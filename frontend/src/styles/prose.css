@@ -1,0 +1,251 @@
+/* Markdown prose typography shared by Milkdown editor and read-only .md-prose previews */
+
+/* Milkdown Crepe Theme Overrides */
+.milkdown {
+  --crepe-color-background: var(--bg-card);
+  --crepe-color-on-background: var(--text);
+  --crepe-color-surface: var(--bg-card);
+  --crepe-color-surface-low: var(--bg-sidebar);
+  --crepe-color-on-surface: var(--text);
+  --crepe-color-on-surface-variant: var(--primary-dark);
+  --crepe-color-outline: var(--primary);
+  --crepe-color-primary: var(--primary);
+  --crepe-color-secondary: var(--primary-light);
+  --crepe-color-on-secondary: var(--text);
+  --crepe-color-inverse: var(--text);
+  --crepe-color-on-inverse: var(--bg-card);
+  --crepe-color-hover: var(--border-light);
+  --crepe-color-selected: var(--primary-bg);
+  --crepe-color-inline-area: var(--primary-bg);
+
+  --crepe-font-title: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --crepe-font-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* Editor & Prose Base */
+.milkdown .editor,
+.md-prose {
+  padding: 16px 0;
+  outline: none;
+  font-size: var(--editor-wysiwyg-font-size);
+  line-height: 1.75;
+  color: var(--text);
+  font-family: var(--editor-font-proportional);
+}
+
+/* Override Crepe's hardcoded 16px: inherit from .editor */
+.milkdown .ProseMirror p {
+  font-size: inherit;
+}
+
+.milkdown .editor ::selection,
+.md-prose ::selection {
+  background: #A5C5FC;
+}
+
+/* Headings — two-tone slate-blue, desaturated to sit with the slate palette */
+.milkdown .editor h1,
+.md-prose h1 {
+  display: block;
+  font-size: 1.8em;
+  font-weight: 800;
+  margin: 1em 0 0.5em;
+  line-height: 1.3;
+  color: var(--md-blue);
+}
+
+.milkdown .editor h2,
+.md-prose h2 {
+  display: block;
+  font-size: 1.4em;
+  font-weight: 700;
+  margin: 0.8em 0 0.4em;
+  line-height: 1.35;
+  color: var(--md-blue);
+}
+
+.milkdown .editor h3,
+.md-prose h3 {
+  display: block;
+  font-size: 1.2em;
+  font-weight: 700;
+  margin: 0.6em 0 0.3em;
+  line-height: 1.4;
+  color: var(--md-blue);
+}
+
+.milkdown .editor h4,
+.milkdown .editor h5,
+.milkdown .editor h6,
+.md-prose h4,
+.md-prose h5,
+.md-prose h6 {
+  display: block;
+  font-size: 1em;
+  font-weight: 600;
+  margin: 0.5em 0 0.25em;
+  line-height: 1.5;
+  color: var(--md-blue);
+}
+
+.milkdown .editor p,
+.md-prose p {
+  margin: 0.4em 0;
+}
+
+/* Bold — distinctly blue */
+.milkdown .editor strong,
+.milkdown .editor b,
+.md-prose strong,
+.md-prose b {
+  color: var(--md-bold);
+  font-weight: 700;
+}
+
+/* Links — muted purple */
+.milkdown .editor a,
+.md-prose a {
+  color: var(--md-link);
+  text-decoration: underline;
+  text-decoration-color: rgba(144, 80, 186, 0.3);
+  text-underline-offset: 2px;
+}
+
+.milkdown .editor a:hover,
+.md-prose a:hover {
+  color: #6E3D90;
+  text-decoration-color: rgba(144, 80, 186, 0.65);
+}
+
+/* Inline code — soft purple chip */
+.milkdown .editor code,
+.md-prose code {
+  background: var(--md-code-bg);
+  color: var(--md-code-fg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: var(--editor-font-monospace);
+}
+
+/* Fenced / pre code blocks */
+.milkdown .editor pre,
+.md-prose pre {
+  background: var(--md-code-bg);
+  color: var(--md-code-fg);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: 0.6em 0;
+  font-family: var(--editor-font-monospace);
+  font-size: 0.9em;
+  line-height: 1.6;
+}
+
+.milkdown .editor pre code,
+.md-prose pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* Strikethrough */
+.milkdown .editor s,
+.milkdown .editor del,
+.md-prose s,
+.md-prose del {
+  color: var(--text-muted);
+}
+
+/* Blockquote */
+.milkdown .editor blockquote,
+.md-prose blockquote {
+  border-left: 3px solid var(--md-quote-border);
+  background: var(--md-quote-bg);
+  padding: 0.4em 0.8em 0.4em 1em;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text-secondary);
+  margin: 0.6em 0;
+}
+
+.milkdown .editor blockquote p,
+.md-prose blockquote p {
+  margin: 0.15em 0;
+}
+
+/* Lists */
+.milkdown .editor ul,
+.milkdown .editor ol,
+.md-prose ul,
+.md-prose ol {
+  padding-left: 1.6em;
+  margin: 0.4em 0;
+}
+
+.milkdown .editor li,
+.md-prose li {
+  padding-left: 0.15em;
+  margin-bottom: 0.1em;
+  line-height: 1.75;
+}
+
+.milkdown .editor li p,
+.md-prose li p {
+  margin: 0;
+}
+
+.milkdown .editor li[data-type="taskItem"],
+.md-prose li[data-type="taskItem"],
+.md-prose li.task-list-item {
+  list-style: none;
+}
+
+/* HR */
+.milkdown .editor hr,
+.md-prose hr {
+  margin: 1em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* Images */
+.milkdown .editor img,
+.md-prose img {
+  max-width: 100%;
+  border-radius: var(--radius);
+}
+
+/* Tables */
+.milkdown .editor table,
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6em 0;
+}
+
+.milkdown .editor th,
+.milkdown .editor td,
+.md-prose th,
+.md-prose td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.milkdown .editor th,
+.md-prose th {
+  background: var(--primary-bg);
+  color: var(--md-blue);
+  font-weight: 600;
+}
+
+/* Prevent mobile zoom on Milkdown inline inputs */
+.milkdown input,
+.milkdown textarea,
+.milkdown select {
+  font-size: 16px !important;
+}
