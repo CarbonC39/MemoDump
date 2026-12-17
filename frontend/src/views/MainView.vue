@@ -111,6 +111,7 @@
             v-model:tag="searchTag"
             v-model:hovered-note-path="hoveredNotePath"
             :notes="searchResults"
+            :available-tags="allTags"
             :selection-mode="selectionMode"
             :selected-paths="selectedPaths"
             @search="doSearch"
@@ -265,7 +266,7 @@ import { useSyncPolling } from '../composables/useSyncPolling.js'
 import { refreshSyncSettings, setOnSyncChanged } from '../composables/useSyncSettings.js'
 import { cloudSyncAvailable } from '../composables/runtime.js'
 import { startSyncScheduler, stopSyncScheduler, setSchedulerOnAttempt } from '../sync/browserService.js'
-import { preloadMilkdownEditor } from '../components/milkdownLoader.js'
+import { preloadRichEditor } from '../components/richEditorLoader.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -281,9 +282,6 @@ const trashPanel = ref(null)
 const trashState = ref({ count: 0, busy: true })
 const mediaRetrying = ref(false)
 const isInitializing = ref(true)
-// Start fetching the editor chunk as soon as the main view is evaluated. This
-// runs in parallel with note/folder and IndexedDB initialization.
-preloadMilkdownEditor().catch(() => {})
 
 async function retryPendingImages() {
   if (mediaRetrying.value) return
@@ -321,12 +319,24 @@ const {
 } = useNoteSearch({ api: apiClient })
 
 const {
-  folders, currentFolder,
+  allNotes, folders, currentFolder,
   nextNotesCursor, loadingMoreNotes, sortMode,
   sortedDisplayNotes, flatFoldersForPicker,
   setSort, loadFolderNode, loadMoreNotes,
   refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
 } = noteBrowser
+
+const allTags = computed(() => {
+  const counts = new Map()
+  for (const note of allNotes.value) {
+    for (const tag of note.tags || []) {
+      counts.set(tag, (counts.get(tag) || 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag]) => tag)
+})
 
 async function loadAll(...args) {
   try {
@@ -559,6 +569,7 @@ watch(editingNote, (note) => {
 })
 watch(showSettings, (open) => { if (open) exitSelectionMode() })
 watch(trashOpen, (open) => { if (open) exitSelectionMode() })
+watch([editingNote, showSettings, searchOpen, trashOpen], () => { contentScrolled.value = false })
 
 const saveBtnTitle = computed(() => {
   switch (saveStatus.value) {
@@ -639,10 +650,20 @@ function handleGlobalKeydown(e) {
   }
 }
 
+let cancelEditorPreload
+
 onMounted(async () => {
+  const preload = () => preloadRichEditor().catch(() => {})
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(preload)
+    cancelEditorPreload = () => window.cancelIdleCallback(id)
+  } else {
+    const id = window.setTimeout(preload, 800)
+    cancelEditorPreload = () => window.clearTimeout(id)
+  }
   window.addEventListener('keydown', handleGlobalKeydown)
   // Hard bootstrap order: image settings and media-outbox hydration must
-  // complete before the editor mounts, so the proxyDomURL mapping exists
+  // complete before the editor mounts, so the object URL mapping exists
   // before any note markdown is rendered.
   await initImageSettings()
   await initMediaOutbox()
@@ -664,6 +685,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  cancelEditorPreload?.()
   window.removeEventListener('keydown', handleGlobalKeydown)
   syncPolling.stop()
   if (isLocalBuild) stopSyncScheduler()
@@ -699,6 +721,7 @@ provide('dnd', dnd)
 
 /* ======= MAIN CONTENT ======= */
 .main-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;

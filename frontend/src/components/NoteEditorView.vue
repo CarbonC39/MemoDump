@@ -28,7 +28,7 @@
       </div>
     </div>
 
-    <LazyMilkdownEditor
+    <LazyRichEditor
       v-if="richEditorMounted"
       v-show="mode === 'wysiwyg'"
       :document-version="editorKey"
@@ -52,7 +52,7 @@
 <script setup>
 import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
-import LazyMilkdownEditor from './LazyMilkdownEditor.vue'
+import LazyRichEditor from './LazyRichEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
 import { useI18n } from '../i18n'
 
@@ -139,15 +139,18 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .editor-wrap {
   max-width: 860px;
   margin: 0 auto;
-  padding: 20px 60px;
+  padding: 14px 72px 20px;
   background: var(--bg-card);
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
 .editor-paper-meta {
-  padding: 4px 16px 12px;
-  margin-bottom: 4px;
+  padding: 0 0 8px;
+  margin-bottom: 0;
+}
+.editor-wrap :deep(.md-prose) {
+  padding-top: 8px;
 }
 .editor-title-input {
   width: 100%;
@@ -247,7 +250,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   background: var(--bg-card);
 }
 @media (max-width: 768px) {
-  .editor-wrap { padding: 16px 14px; }
+  .editor-wrap { padding: 52px 16px 20px; }
   .tag-inline-input { font-size: 16px !important; }
 }
 </style>

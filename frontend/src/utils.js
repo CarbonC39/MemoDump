@@ -13,10 +13,15 @@ const ignoredPreviewNodes = new Set([
 
 function collectPreviewText(node, output, preview) {
   if (preview) {
-    if (node.type === 'image' || node.type === 'imageReference') preview.images++
+    if (node.type === 'image' || node.type === 'imageReference') {
+      output.push(preview.imageLabel)
+      return
+    }
     if (node.type === 'code') {
-      preview.codes++
-      preview.firstCode ??= node
+      const lang = (node.lang || '').trim()
+      output.push(lang ? `[${lang}]` : preview.codeLabel)
+      output.push('\n')
+      return
     }
     if (node.type === 'listItem' && typeof node.checked === 'boolean') {
       output.push(node.checked ? '☑ ' : '☐ ')
@@ -65,17 +70,13 @@ export function isTimestampName(name) {
   return /^\d{4}-\d{2}-\d{2}_\d{6}/.test(name)
 }
 
-export function extractCardPreview(markdown) {
-  const preview = { images: 0, codes: 0, firstCode: null }
-  let text = previewText(markdown, preview)
-  const hints = []
-  if (preview.images) hints.push({ type: 'image', count: preview.images })
-  if (preview.codes) {
-    hints.push({ type: 'code', count: preview.codes, lang: preview.firstCode.lang || '' })
-    text ||= preview.firstCode.value.split('\n').map(line => line.trim())
-      .filter(Boolean).slice(0, 3).join('\n').slice(0, 180).trimEnd()
-  }
-  return { text, hints }
+export function extractCardPreview(markdown, locale = 'zh-CN') {
+  const chinese = /^zh(?:-|$)/i.test(locale)
+  const text = previewText(markdown, {
+    imageLabel: chinese ? '[图片]' : '[Image]',
+    codeLabel: chinese ? '[代码块]' : '[Code]',
+  })
+  return { text, hints: [] }
 }
 
 export function formatRelativeTime(modTime, locale = 'zh-CN') {

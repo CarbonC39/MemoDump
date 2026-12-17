@@ -8,9 +8,9 @@
       </button>
     </div>
 
-    <!-- WYSIWYG mode: uses editor-native .milkdown .editor class for font/size/line-height -->
-    <div v-if="previewMode === 'wysiwyg'" class="preview-editor milkdown">
-      <div class="editor">
+    <!-- WYSIWYG typography preview -->
+    <div v-if="previewMode === 'wysiwyg'" class="preview-editor">
+      <div class="md-prose">
         <template v-for="(line, i) in previewLines" :key="i">
           <p v-if="line.type === 'text'">{{ line.content }}</p>
           <p v-else-if="line.type === 'strong'"><strong>{{ line.content }}</strong></p>
@@ -188,8 +188,8 @@ const previewLines = computed(() => {
   color: var(--primary-dark);
 }
 
-/* WYSIWYG preview — uses global .milkdown .editor styles via CSS cascade */
-.preview-editor.milkdown .editor {
+/* WYSIWYG preview */
+.preview-editor .md-prose {
   /* Inherits font-family/size/line-height/color from global style.css */
   padding: 0;
   outline: none;

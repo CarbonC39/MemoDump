@@ -51,20 +51,8 @@
           @mouseleave="$emit('update:hovered-note-path', null)"
           @dragstart.stop
         >
-          <template v-if="cardText(note)">{{ cardText(note) }}</template>
-          <span v-else-if="!note.previewHints?.length" class="card-empty">{{ t('notes.emptyNote') }}</span>
-        </div>
-
-        <div v-if="!trash && note.previewHints?.length" class="card-hints">
-          <span v-for="(hint, hi) in note.previewHints" :key="hi" class="card-hint-chip">
-            <AppIcon :name="hint.type === 'image' ? 'image' : 'code'" :size="13" class="card-hint-icon" />
-            <span v-if="hint.type === 'image'">
-              {{ hint.count > 1 ? t('hints.imageCount', { count: hint.count }) : t('hints.imageSingle') }}
-            </span>
-            <span v-else>
-              {{ hint.lang || t('hints.codeBlock') }}
-            </span>
-          </span>
+          <template v-if="previewFor(note)">{{ previewFor(note) }}</template>
+          <span v-else class="card-empty">{{ t('notes.emptyNote') }}</span>
         </div>
 
         <div
@@ -98,7 +86,7 @@
 import { computed, inject } from 'vue'
 import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
-import { formatRelativeTime } from '../utils'
+import { formatRelativeTime, extractCardPreview } from '../utils'
 
 const props = defineProps({
   draggable: { type: Boolean, default: true },
@@ -132,6 +120,13 @@ const {
 } = layout
 
 const columns = computed(() => splitIntoColumns(props.notes))
+
+function previewFor(note) {
+  if (!props.trash && !expandedCards.value.has(note.path) && note.preview != null) {
+    return extractCardPreview(note.preview, locale.value).text
+  }
+  return cardText(note)
+}
 
 function onCardContextMenu(event, note) {
   if (!props.trash) return
@@ -250,23 +245,6 @@ function onCardClick(note) {
   display: block;
   -webkit-line-clamp: unset;
   line-clamp: unset;
-}
-.card-hints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.card-hint-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border-radius: var(--radius-sm);
-  background: var(--border-light);
-  color: var(--text-muted);
-  font-size: 11px;
-  line-height: 1.4;
 }
 .card-expand-bar {
   display: flex;

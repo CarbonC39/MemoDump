@@ -1,29 +1,6 @@
-/* Markdown prose typography shared by Milkdown editor and read-only .md-prose previews */
-
-/* Milkdown Crepe Theme Overrides */
-.milkdown {
-  --crepe-color-background: var(--bg-card);
-  --crepe-color-on-background: var(--text);
-  --crepe-color-surface: var(--bg-card);
-  --crepe-color-surface-low: var(--bg-sidebar);
-  --crepe-color-on-surface: var(--text);
-  --crepe-color-on-surface-variant: var(--primary-dark);
-  --crepe-color-outline: var(--primary);
-  --crepe-color-primary: var(--primary);
-  --crepe-color-secondary: var(--primary-light);
-  --crepe-color-on-secondary: var(--text);
-  --crepe-color-inverse: var(--text);
-  --crepe-color-on-inverse: var(--bg-card);
-  --crepe-color-hover: var(--border-light);
-  --crepe-color-selected: var(--primary-bg);
-  --crepe-color-inline-area: var(--primary-bg);
-
-  --crepe-font-title: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --crepe-font-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-}
+/* Markdown prose typography shared by Tiptap editor and read-only .md-prose previews */
 
 /* Editor & Prose Base */
-.milkdown .editor,
 .md-prose {
   padding: 16px 0;
   outline: none;
@@ -33,18 +10,28 @@
   font-family: var(--editor-font-proportional);
 }
 
-/* Override Crepe's hardcoded 16px: inherit from .editor */
-.milkdown .ProseMirror p {
-  font-size: inherit;
+.tiptap {
+  outline: none;
+  min-height: 100%;
+  padding-bottom: 45vh;
+  caret-color: var(--primary);
 }
 
-.milkdown .editor ::selection,
 .md-prose ::selection {
   background: #A5C5FC;
 }
 
+/* Tiptap Placeholder */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
 /* Headings — two-tone slate-blue, desaturated to sit with the slate palette */
-.milkdown .editor h1,
 .md-prose h1 {
   display: block;
   font-size: 1.8em;
@@ -54,7 +41,6 @@
   color: var(--md-blue);
 }
 
-.milkdown .editor h2,
 .md-prose h2 {
   display: block;
   font-size: 1.4em;
@@ -64,7 +50,6 @@
   color: var(--md-blue);
 }
 
-.milkdown .editor h3,
 .md-prose h3 {
   display: block;
   font-size: 1.2em;
@@ -74,9 +59,6 @@
   color: var(--md-blue);
 }
 
-.milkdown .editor h4,
-.milkdown .editor h5,
-.milkdown .editor h6,
 .md-prose h4,
 .md-prose h5,
 .md-prose h6 {
@@ -88,14 +70,11 @@
   color: var(--md-blue);
 }
 
-.milkdown .editor p,
 .md-prose p {
   margin: 0.4em 0;
 }
 
 /* Bold — distinctly blue */
-.milkdown .editor strong,
-.milkdown .editor b,
 .md-prose strong,
 .md-prose b {
   color: var(--md-bold);
@@ -103,7 +82,6 @@
 }
 
 /* Links — muted purple */
-.milkdown .editor a,
 .md-prose a {
   color: var(--md-link);
   text-decoration: underline;
@@ -111,14 +89,12 @@
   text-underline-offset: 2px;
 }
 
-.milkdown .editor a:hover,
 .md-prose a:hover {
   color: #6E3D90;
   text-decoration-color: rgba(144, 80, 186, 0.65);
 }
 
 /* Inline code — soft purple chip */
-.milkdown .editor code,
 .md-prose code {
   background: var(--md-code-bg);
   color: var(--md-code-fg);
@@ -129,7 +105,6 @@
 }
 
 /* Fenced / pre code blocks */
-.milkdown .editor pre,
 .md-prose pre {
   background: var(--md-code-bg);
   color: var(--md-code-fg);
@@ -142,7 +117,6 @@
   line-height: 1.6;
 }
 
-.milkdown .editor pre code,
 .md-prose pre code {
   background: none;
   color: inherit;
@@ -151,16 +125,142 @@
   font-size: inherit;
 }
 
+/* PrismJS syntax tokens — calm, low-stimulation palette shared by TiptapEditor and NotePreviewModal */
+.md-prose .token.comment,
+.md-prose .token.prolog,
+.md-prose .token.doctype,
+.md-prose .token.cdata {
+  color: #7C8598;
+  font-style: italic;
+}
+
+.md-prose .token.punctuation {
+  color: #768096;
+}
+
+.md-prose .token.keyword,
+.md-prose .token.atrule {
+  color: #6D54B5;
+}
+
+.md-prose .token.string,
+.md-prose .token.char,
+.md-prose .token.template-punctuation,
+.md-prose .token.attr-value {
+  color: #3B7A75;
+}
+
+.md-prose .token.regex,
+.md-prose .token.important {
+  color: #9E5E4F;
+}
+
+.md-prose .token.number,
+.md-prose .token.boolean,
+.md-prose .token.constant,
+.md-prose .token.variable {
+  color: #4A6FA5;
+}
+
+.md-prose .token.function,
+.md-prose .token.class-name,
+.md-prose .token.builtin {
+  color: #4668B8;
+  font-weight: 600;
+}
+
+.md-prose .token.property,
+.md-prose .token.attr-name,
+.md-prose .token.tag,
+.md-prose .token.operator {
+  color: #5B6D99;
+}
+
+.md-prose .token.interpolation,
+.md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
+}
+
+.md-prose .token.inserted {
+  color: #2F7A5B;
+  background: rgba(47, 122, 91, 0.08);
+}
+
+.md-prose .token.deleted {
+  color: #A8545A;
+  background: rgba(168, 84, 90, 0.08);
+}
+
+[data-theme="dark"] .md-prose .token.comment,
+[data-theme="dark"] .md-prose .token.prolog,
+[data-theme="dark"] .md-prose .token.doctype,
+[data-theme="dark"] .md-prose .token.cdata {
+  color: #8B83A3;
+}
+
+[data-theme="dark"] .md-prose .token.punctuation {
+  color: #969AB0;
+}
+
+[data-theme="dark"] .md-prose .token.keyword,
+[data-theme="dark"] .md-prose .token.atrule {
+  color: #C2A8F0;
+}
+
+[data-theme="dark"] .md-prose .token.string,
+[data-theme="dark"] .md-prose .token.char,
+[data-theme="dark"] .md-prose .token.template-punctuation,
+[data-theme="dark"] .md-prose .token.attr-value {
+  color: #8CC2B8;
+}
+
+[data-theme="dark"] .md-prose .token.regex,
+[data-theme="dark"] .md-prose .token.important {
+  color: #DDA18D;
+}
+
+[data-theme="dark"] .md-prose .token.number,
+[data-theme="dark"] .md-prose .token.boolean,
+[data-theme="dark"] .md-prose .token.constant,
+[data-theme="dark"] .md-prose .token.variable {
+  color: #96B7EE;
+}
+
+[data-theme="dark"] .md-prose .token.function,
+[data-theme="dark"] .md-prose .token.class-name,
+[data-theme="dark"] .md-prose .token.builtin {
+  color: #9ABCED;
+}
+
+[data-theme="dark"] .md-prose .token.property,
+[data-theme="dark"] .md-prose .token.attr-name,
+[data-theme="dark"] .md-prose .token.tag,
+[data-theme="dark"] .md-prose .token.operator {
+  color: #A7B4DC;
+}
+
+[data-theme="dark"] .md-prose .token.interpolation,
+[data-theme="dark"] .md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
+}
+
+[data-theme="dark"] .md-prose .token.inserted {
+  color: #7CC9A3;
+  background: rgba(124, 201, 163, 0.12);
+}
+
+[data-theme="dark"] .md-prose .token.deleted {
+  color: #E0969B;
+  background: rgba(224, 150, 155, 0.12);
+}
+
 /* Strikethrough */
-.milkdown .editor s,
-.milkdown .editor del,
 .md-prose s,
 .md-prose del {
   color: var(--text-muted);
 }
 
 /* Blockquote */
-.milkdown .editor blockquote,
 .md-prose blockquote {
   border-left: 3px solid var(--md-quote-border);
   background: var(--md-quote-bg);
@@ -170,34 +270,85 @@
   margin: 0.6em 0;
 }
 
-.milkdown .editor blockquote p,
 .md-prose blockquote p {
   margin: 0.15em 0;
 }
 
 /* Lists */
-.milkdown .editor ul,
-.milkdown .editor ol,
 .md-prose ul,
 .md-prose ol {
   padding-left: 1.6em;
   margin: 0.4em 0;
 }
 
-.milkdown .editor li,
 .md-prose li {
   padding-left: 0.15em;
   margin-bottom: 0.1em;
   line-height: 1.75;
 }
 
-.milkdown .editor li p,
 .md-prose li p {
   margin: 0;
 }
 
-.milkdown .editor li[data-type="taskItem"],
-.md-prose li[data-type="taskItem"],
+/* Tiptap TaskList */
+.md-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md-prose ul[data-type="taskList"] > li,
+.md-prose li[data-checked],
+.md-prose li[data-type="taskItem"] {
+  list-style: none;
+  padding-left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.md-prose ul[data-type="taskList"] > li > label,
+.md-prose li[data-checked] > label,
+.md-prose li[data-type="taskItem"] > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 1.75em;
+  user-select: none;
+  cursor: pointer;
+}
+
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"],
+.md-prose li[data-checked] > label input[type="checkbox"],
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"] {
+  accent-color: var(--primary);
+  cursor: pointer;
+  margin: 0;
+  width: 15px;
+  height: 15px;
+}
+
+.md-prose ul[data-type="taskList"] > li > div,
+.md-prose li[data-checked] > div,
+.md-prose li[data-type="taskItem"] > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.md-prose ul[data-type="taskList"] > li > div > p,
+.md-prose li[data-checked] > div > p,
+.md-prose li[data-type="taskItem"] > div > p {
+  margin: 0;
+}
+
+.md-prose ul[data-type="taskList"] > li[data-checked="true"] > div,
+.md-prose li[data-checked="true"] > div,
+.md-prose li[data-type="taskItem"][data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Read-only preview TaskList */
 .md-prose li.task-list-item {
   list-style: none;
 }
@@ -225,7 +376,6 @@
 }
 
 /* HR */
-.milkdown .editor hr,
 .md-prose hr {
   margin: 1em 0;
   border: none;
@@ -233,22 +383,39 @@
 }
 
 /* Images */
-.milkdown .editor img,
 .md-prose img {
   max-width: 100%;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
+}
+
+.md-prose img.ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.md-prose img.image-load-failed {
+  border: 1px dashed var(--border);
+  opacity: 0.65;
+  min-height: 36px;
+  padding: 6px;
 }
 
 /* Tables */
-.milkdown .editor table,
+.md-prose .tableWrapper {
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+
 .md-prose table {
   width: 100%;
   border-collapse: collapse;
   margin: 0.6em 0;
 }
 
-.milkdown .editor th,
-.milkdown .editor td,
+.md-prose .tableWrapper table {
+  margin: 0;
+}
+
 .md-prose th,
 .md-prose td {
   border: 1px solid var(--border);
@@ -258,16 +425,12 @@
   line-height: 1.6;
 }
 
-.milkdown .editor th,
 .md-prose th {
   background: var(--primary-bg);
   color: var(--md-blue);
   font-weight: 600;
 }
 
-/* Prevent mobile zoom on Milkdown inline inputs */
-.milkdown input,
-.milkdown textarea,
-.milkdown select {
-  font-size: 16px !important;
+.md-prose .selectedCell {
+  background: var(--primary-bg);
 }

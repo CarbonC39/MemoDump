@@ -27,6 +27,8 @@ api.interceptors.response.use(
 // becomes `path`, and the optimistic-concurrency `revision` is carried through.
 const toLegacyNote = (doc) => ({ ...doc, path: doc.id })
 
+const encodePath = (path) => String(path || '').split('/').map(encodeURIComponent).join('/')
+
 const remoteApi = {
     login(username, password) {
         return api.post('/login', { username, password })
@@ -39,36 +41,36 @@ const remoteApi = {
         return api.get('/notes', { params })
     },
     getNote(path) {
-        return api.get(`/v2/notes/${path}`).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+        return api.get(`/v2/notes/${encodePath(path)}`).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
     createNote(data, options = {}) {
         return api.post('/v2/notes', data, options).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
     updateNote(path, data, options = {}) {
         // v2 requires baseRevision; callers pass it via data.baseRevision.
-        return api.put(`/v2/notes/${path}`, data, options).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+        return api.put(`/v2/notes/${encodePath(path)}`, data, options).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
     deleteNote(path, baseRevision, options = {}) {
         if (baseRevision) {
-            return api.delete(`/v2/notes/${path}`, { ...options, params: { baseRevision } })
+            return api.delete(`/v2/notes/${encodePath(path)}`, { ...options, params: { baseRevision } })
         }
         // Fetch the current revision so every delete is CAS-protected. A note
         // that is already gone counts as deleted.
         return this.getNote(path)
-            .then(doc => api.delete(`/v2/notes/${path}`, { params: { baseRevision: doc.data.revision } }))
+            .then(doc => api.delete(`/v2/notes/${encodePath(path)}`, { params: { baseRevision: doc.data.revision } }))
             .catch(err => {
                 if (err?.response?.status === 404) return { data: { status: 'ok' } }
                 throw err
             })
     },
     moveNote(path, destination) {
-        return api.put(`/v2/move/${path}`, { destination }).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+        return api.put(`/v2/move/${encodePath(path)}`, { destination }).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
     duplicateNote(path) {
-        return api.post(`/v2/duplicate/${path}`).then(res => ({ ...res, data: toLegacyNote(res.data) }))
+        return api.post(`/v2/duplicate/${encodePath(path)}`).then(res => ({ ...res, data: toLegacyNote(res.data) }))
     },
     moveFolder(path, destination) {
-        return api.put(`/move/folder/${path}`, { destination })
+        return api.put(`/move/folder/${encodePath(path)}`, { destination })
     },
     listFolders() {
         return api.get('/folders')
@@ -90,10 +92,10 @@ const remoteApi = {
         return api.post('/folders', { path })
     },
     renameFolder(path, newName) {
-        return api.put(`/folders/${path}`, { newName })
+        return api.put(`/folders/${encodePath(path)}`, { newName })
     },
     deleteFolder(path) {
-        return api.delete(`/folders/${path}`)
+        return api.delete(`/folders/${encodePath(path)}`)
     },
     search(q, tag) {
         const params = {}

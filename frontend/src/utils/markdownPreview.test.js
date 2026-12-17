@@ -14,7 +14,11 @@ describe('renderMarkdownPreview', () => {
     const result = renderMarkdownPreview('# Heading\n\n```js\n<x>\n```\n\n| a |\n|---|\n| b |\n\n![pending](pending.png)',
       src => src === 'pending.png' ? 'blob:https://example.com/example' : src)
     expect(result).toContain('<h1>Heading</h1>')
-    expect(result).toContain('<code class="language-js">&lt;x&gt;')
+    const template = document.createElement('template')
+    template.innerHTML = result
+    const code = template.content.querySelector('code.language-js')
+    expect(code.textContent).toBe('<x>\n')
+    expect(code.querySelector('.token.operator').textContent).toBe('<')
     expect(result).toContain('<table>')
     expect(result).toContain('src="blob:https://example.com/example"')
   })

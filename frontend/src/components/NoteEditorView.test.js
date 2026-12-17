@@ -11,8 +11,8 @@ const render = new Function('Vue', compile(descriptor.template.content, {
   mode: 'function',
 }).code)(Vue)
 
-const LazyMilkdownEditorStub = defineComponent({
-  name: 'LazyMilkdownEditorStub',
+const LazyRichEditorStub = defineComponent({
+  name: 'LazyRichEditorStub',
   emits: ['fallback-raw'],
   render() {
     return h('div', {
@@ -46,7 +46,7 @@ const NoteEditorView = defineComponent({
     'pick-folder',
     'add-tag',
   ],
-  components: { LazyMilkdownEditor: LazyMilkdownEditorStub },
+  components: { LazyRichEditor: LazyRichEditorStub },
   setup(props, { emit }) {
     const richEditorMounted = ref(props.mode === 'wysiwyg')
     const rawEditor = ref(null)

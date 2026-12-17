@@ -51,7 +51,7 @@
 import { shallowRef, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
-import { preloadMilkdownEditor } from './milkdownLoader'
+import { preloadRichEditor } from './richEditorLoader'
 
 defineProps({
   documentVersion: { type: Number, required: true },
@@ -82,7 +82,7 @@ async function loadEditor() {
   loadError.value = null
   startFallbackTimer()
   try {
-    const module = await preloadMilkdownEditor()
+    const module = await preloadRichEditor()
     if (generation === loadGeneration) {
       editorComponent.value = module.default
     }
@@ -98,7 +98,7 @@ function handleInitError(error) {
   clearTimeout(fallbackTimer)
   editorReady.value = false
   editorComponent.value = null
-  loadError.value = error || new Error('Milkdown initialization failed')
+  loadError.value = error || new Error('Rich editor initialization failed')
 }
 
 function handleReady() {

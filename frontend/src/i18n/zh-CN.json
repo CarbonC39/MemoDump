@@ -26,7 +26,25 @@
     "switchToRich": "切换到富文本",
     "newNote": "新建笔记",
     "back": "返回",
-    "allNotes": "全部笔记"
+    "allNotes": "全部笔记",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strike": "删除线",
+    "inlineCode": "行内代码",
+    "link": "链接",
+    "linkPlaceholder": "输入链接地址并回车…",
+    "slash": {
+      "h1": "一级标题",
+      "h2": "二级标题",
+      "h3": "三级标题",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "待办清单",
+      "blockquote": "引用",
+      "codeBlock": "代码块",
+      "table": "表格",
+      "horizontalRule": "分割线"
+    }
   },
   "status": {
     "saved": "已保存",
@@ -239,6 +257,7 @@
   },
   "search": {
     "searchNotes": "搜索笔记",
+    "searchPlaceholder": "搜索内容，或输入 #标签…",
     "searchContent": "搜索内容...",
     "searchTags": "搜索标签...",
     "typeToSearch": "输入关键词搜索...",
@@ -286,7 +305,7 @@
     "fileTypeUnsupported": "仅支持 .md 和 .txt 文件。",
     "importFailed": "导入 \"{name}\" 失败：{msg}"
   },
-  "editorPlaceholder": "输入 / 唤出快捷菜单，或直接开始写作...",
+  "editorPlaceholder": "开始写作…",
   "sync": {
     "syncedVersionChanged": "同步版本已变化；请保存或重新加载以协调。",
     "noteDeletedBySync": "该笔记已被同步删除。"

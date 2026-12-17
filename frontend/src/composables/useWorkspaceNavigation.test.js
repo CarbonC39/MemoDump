@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { reactive, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { useNoteEditor } from './useNoteEditor'
 import { useWorkspaceNavigation } from './useWorkspaceNavigation'
 
@@ -48,6 +49,24 @@ describe('useWorkspaceNavigation', () => {
     const { navigation, editor } = setup({ getDefaultHome: () => home })
     await navigation.restoreFromUrl()
     expect(editor.editingNote.value?.path ?? null).toBe(home === 'new' ? '' : null)
+  })
+
+  it.each(['《中文》中文#1', '100%完成', 'C++ & Go #2'])('roundtrips the note query for %s', async title => {
+    const path = '中文#目录/' + title + '.md'
+    const { navigation, router } = setup()
+    await navigation.openNote({ path })
+
+    const queryRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: {} }],
+    })
+    const target = queryRouter.resolve({ path: '/', ...router.replace.mock.lastCall[0] })
+    expect(target.fullPath).toMatch(/^\/\?note=/)
+    const { query, hash } = queryRouter.resolve(target.fullPath)
+    expect(hash).toBe('')
+    const restored = setup({ query })
+    await restored.navigation.restoreFromUrl()
+    expect(restored.editor.editingNote.value.path).toBe(path)
   })
 
   it('refreshes search after leaving the editor', async () => {

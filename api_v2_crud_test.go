@@ -294,3 +294,77 @@ func TestV2UpdateWithDestinationMovesNote(t *testing.T) {
 		t.Fatalf("source still present (status %d)", rec.Code)
 	}
 }
+
+func TestV2SpecialCharacterTitles(t *testing.T) {
+	const folder = "中文#目录"
+	for _, title := range []string{
+		"《中文》中文#1",
+		"100%完成",
+		"C++ & Go #2",
+		"title with spaces (1)",
+		"note;semi=colon",
+	} {
+		t.Run(title, func(t *testing.T) {
+			apiNoteRepo(t)
+			if err := appstate.Repo.CreateFolder(folder); err != nil {
+				t.Fatal(err)
+			}
+			mux := http.NewServeMux()
+			mux.HandleFunc("POST /api/v2/notes", handleV2CreateNote)
+			mux.HandleFunc("GET /api/v2/notes/{path...}", handleV2GetNote)
+			mux.HandleFunc("PUT /api/v2/notes/{path...}", handleV2UpdateNote)
+			mux.HandleFunc("DELETE /api/v2/notes/{path...}", handleV2DeleteNote)
+			mux.HandleFunc("POST /api/v2/duplicate/{path...}", handleV2DuplicateNote)
+			mux.HandleFunc("PUT /api/v2/move/{path...}", handleV2MoveNote)
+
+			request := func(method, target, body string, status int) *httptest.ResponseRecorder {
+				t.Helper()
+				rec := httptest.NewRecorder()
+				mux.ServeHTTP(rec, httptest.NewRequest(method, target, strings.NewReader(body)))
+				if rec.Code != status {
+					t.Fatalf("%s %s status = %d, want %d; body=%s", method, target, rec.Code, status, rec.Body.String())
+				}
+				return rec
+			}
+			document := func(rec *httptest.ResponseRecorder, id, content string) noteDocumentV2 {
+				t.Helper()
+				var doc noteDocumentV2
+				if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
+					t.Fatal(err)
+				}
+				if doc.ID != id || doc.Content != content || doc.Revision == "" {
+					t.Fatalf("document = %#v, want id %q, content %q, and a revision", doc, id, content)
+				}
+				return doc
+			}
+			escapeSegment := func(segment string) string {
+				return strings.ReplaceAll(url.QueryEscape(segment), "+", "%20")
+			}
+			id := folder + "/" + title + ".md"
+			encoded := escapeSegment(folder) + "/" + escapeSegment(title+".md")
+			noteURL := "/api/v2/notes/" + encoded
+
+			document(request(http.MethodPost, "/api/v2/notes",
+				fmt.Sprintf(`{"name":%q,"folder":%q,"content":"original"}`, title, folder),
+				http.StatusCreated), id, "original")
+			got := document(request(http.MethodGet, noteURL, "", http.StatusOK), id, "original")
+			document(request(http.MethodPut, noteURL,
+				fmt.Sprintf(`{"content":"updated","baseRevision":%q}`, got.Revision),
+				http.StatusOK), id, "updated")
+			document(request(http.MethodPost, "/api/v2/duplicate/"+encoded, "", http.StatusCreated),
+				folder+"/"+title+" (copy).md", "updated")
+
+			movedID := title + ".md"
+			moved := document(request(http.MethodPut, "/api/v2/move/"+encoded,
+				`{"destination":""}`, http.StatusOK), movedID, "updated")
+			if moved.PreviousID != id {
+				t.Fatalf("move previousId = %q, want %q", moved.PreviousID, id)
+			}
+			request(http.MethodGet, noteURL, "", http.StatusNotFound)
+			movedURL := "/api/v2/notes/" + escapeSegment(movedID)
+			document(request(http.MethodGet, movedURL, "", http.StatusOK), movedID, "updated")
+			request(http.MethodDelete, movedURL+"?baseRevision="+url.QueryEscape(moved.Revision), "", http.StatusOK)
+			request(http.MethodGet, movedURL, "", http.StatusNotFound)
+		})
+	}
+}
