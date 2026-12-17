@@ -265,7 +265,7 @@ import { useSyncPolling } from '../composables/useSyncPolling.js'
 import { refreshSyncSettings, setOnSyncChanged } from '../composables/useSyncSettings.js'
 import { cloudSyncAvailable } from '../composables/runtime.js'
 import { startSyncScheduler, stopSyncScheduler, setSchedulerOnAttempt } from '../sync/browserService.js'
-import { preloadMilkdownEditor } from '../components/milkdownLoader.js'
+import { preloadRichEditor } from '../components/richEditorLoader.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -281,9 +281,6 @@ const trashPanel = ref(null)
 const trashState = ref({ count: 0, busy: true })
 const mediaRetrying = ref(false)
 const isInitializing = ref(true)
-// Start fetching the editor chunk as soon as the main view is evaluated. This
-// runs in parallel with note/folder and IndexedDB initialization.
-preloadMilkdownEditor().catch(() => {})
 
 async function retryPendingImages() {
   if (mediaRetrying.value) return
@@ -639,10 +636,20 @@ function handleGlobalKeydown(e) {
   }
 }
 
+let cancelEditorPreload
+
 onMounted(async () => {
+  const preload = () => preloadRichEditor().catch(() => {})
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(preload)
+    cancelEditorPreload = () => window.cancelIdleCallback(id)
+  } else {
+    const id = window.setTimeout(preload, 800)
+    cancelEditorPreload = () => window.clearTimeout(id)
+  }
   window.addEventListener('keydown', handleGlobalKeydown)
   // Hard bootstrap order: image settings and media-outbox hydration must
-  // complete before the editor mounts, so the proxyDomURL mapping exists
+  // complete before the editor mounts, so the object URL mapping exists
   // before any note markdown is rendered.
   await initImageSettings()
   await initMediaOutbox()
@@ -664,6 +671,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  cancelEditorPreload?.()
   window.removeEventListener('keydown', handleGlobalKeydown)
   syncPolling.stop()
   if (isLocalBuild) stopSyncScheduler()

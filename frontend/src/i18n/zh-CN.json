@@ -26,7 +26,13 @@
     "switchToRich": "切换到富文本",
     "newNote": "新建笔记",
     "back": "返回",
-    "allNotes": "全部笔记"
+    "allNotes": "全部笔记",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strike": "删除线",
+    "inlineCode": "行内代码",
+    "link": "链接",
+    "linkPlaceholder": "输入链接地址并回车…"
   },
   "status": {
     "saved": "已保存",
@@ -286,7 +292,7 @@
     "fileTypeUnsupported": "仅支持 .md 和 .txt 文件。",
     "importFailed": "导入 \"{name}\" 失败：{msg}"
   },
-  "editorPlaceholder": "输入 / 唤出快捷菜单，或直接开始写作...",
+  "editorPlaceholder": "开始写作…",
   "sync": {
     "syncedVersionChanged": "同步版本已变化；请保存或重新加载以协调。",
     "noteDeletedBySync": "该笔记已被同步删除。"

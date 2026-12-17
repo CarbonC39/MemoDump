@@ -1,0 +1,354 @@
+<template>
+  <div ref="editorEl" class="tiptap-editor" @keydown="handleKeyScroll">
+    <BubbleMenu
+      v-if="editorInstance && supportsBubbleMenu"
+      :editor="editorInstance"
+      :should-show="shouldShowBubbleMenu"
+      :options="bubbleMenuOptions"
+      class="tiptap-bubble-menu"
+    >
+      <template v-if="linkEditing">
+        <input
+          ref="linkInputEl"
+          v-model="linkUrl"
+          type="url"
+          class="bubble-link-input"
+          :placeholder="t('editor.linkPlaceholder')"
+          @keydown.enter.prevent="applyLink"
+          @keydown.esc.prevent="cancelLink"
+        />
+      </template>
+      <template v-else>
+        <button
+          type="button"
+          class="bubble-btn"
+          :class="{ 'is-active': isMarkActive('bold') }"
+          :title="t('editor.bold')"
+          :aria-label="t('editor.bold')"
+          @mousedown.prevent
+          @click="editorInstance.chain().focus().toggleBold().run()"
+        >
+          <AppIcon name="bold" :size="15" />
+        </button>
+        <button
+          type="button"
+          class="bubble-btn"
+          :class="{ 'is-active': isMarkActive('italic') }"
+          :title="t('editor.italic')"
+          :aria-label="t('editor.italic')"
+          @mousedown.prevent
+          @click="editorInstance.chain().focus().toggleItalic().run()"
+        >
+          <AppIcon name="italic" :size="15" />
+        </button>
+        <button
+          type="button"
+          class="bubble-btn"
+          :class="{ 'is-active': isMarkActive('strike') }"
+          :title="t('editor.strike')"
+          :aria-label="t('editor.strike')"
+          @mousedown.prevent
+          @click="editorInstance.chain().focus().toggleStrike().run()"
+        >
+          <AppIcon name="strikethrough" :size="15" />
+        </button>
+        <button
+          type="button"
+          class="bubble-btn"
+          :class="{ 'is-active': isMarkActive('code') }"
+          :title="t('editor.inlineCode')"
+          :aria-label="t('editor.inlineCode')"
+          @mousedown.prevent
+          @click="editorInstance.chain().focus().toggleCode().run()"
+        >
+          <AppIcon name="code" :size="15" />
+        </button>
+        <button
+          type="button"
+          class="bubble-btn"
+          :class="{ 'is-active': isMarkActive('link') }"
+          :title="t('editor.link')"
+          :aria-label="t('editor.link')"
+          @mousedown.prevent
+          @click="toggleLinkEditor"
+        >
+          <AppIcon name="link" :size="15" />
+        </button>
+      </template>
+    </BubbleMenu>
+  </div>
+</template>
+
+<script setup>
+import { ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { Editor } from '@tiptap/vue-3'
+import { BubbleMenu } from '@tiptap/vue-3/menus'
+import { EditorState, NodeSelection } from '@tiptap/pm/state'
+import { StarterKit } from '@tiptap/starter-kit'
+import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
+import { Placeholder } from '@tiptap/extension-placeholder'
+import { TaskList } from '@tiptap/extension-task-list'
+import { TaskItem } from '@tiptap/extension-task-item'
+import { useI18n } from '../i18n'
+import { stageAndUploadImage, revokeObjectUrls } from '../composables/mediaOutbox'
+import { markdownToTiptapHtml, tiptapJsonToMarkdown } from '../editor/markdownCodec'
+import { TiptapImage } from '../editor/tiptapImage'
+import { lowlight } from '../editor/tiptapCodeLanguages'
+import { imageInsertStillCurrent } from './imageInsertGuard'
+import { createEditorChangeBridge } from './editorChangeBridge'
+import AppIcon from './AppIcon.vue'
+
+const props = defineProps({
+  documentVersion: { type: Number, required: true },
+  initialContent: { type: String, default: '' },
+  active: { type: Boolean, default: true },
+})
+
+const emit = defineEmits(['update', 'document-ready', 'error', 'ready'])
+const { t } = useI18n()
+const editorEl = ref(null)
+const editorInstance = shallowRef(null)
+const supportsBubbleMenu = ref(false)
+const selectionTick = ref(0)
+const linkEditing = ref(false)
+const linkUrl = ref('')
+const linkInputEl = ref(null)
+let editor
+let activeDocumentVersion
+let destroyed = false
+
+const bubbleMenuOptions = {
+  placement: 'top',
+  offset: 8,
+  onHide: () => {
+    linkEditing.value = false
+    linkUrl.value = ''
+  },
+}
+
+function shouldShowBubbleMenu({ editor: currentEditor, state }) {
+  if (destroyed || !props.active || !currentEditor?.isEditable) return false
+  if (state.selection.empty || state.selection instanceof NodeSelection) return false
+  if (currentEditor.isActive('codeBlock') || currentEditor.isActive('image')) return false
+  const { from, to } = state.selection
+  return state.doc.textBetween(from, to, '').length > 0
+}
+
+function isMarkActive(name) {
+  void selectionTick.value
+  return Boolean(editorInstance.value?.isActive(name))
+}
+
+function toggleLinkEditor() {
+  if (!editor) return
+  if (editor.isActive('link')) {
+    editor.chain().focus().unsetLink().run()
+    return
+  }
+  linkUrl.value = ''
+  linkEditing.value = true
+  nextTick(() => linkInputEl.value?.focus())
+}
+
+function applyLink() {
+  const url = linkUrl.value.trim()
+  linkEditing.value = false
+  linkUrl.value = ''
+  if (!editor) return
+  if (url) {
+    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run()
+  } else {
+    editor.commands.focus()
+  }
+}
+
+function cancelLink() {
+  linkEditing.value = false
+  linkUrl.value = ''
+  editor?.commands.focus()
+}
+
+const bridge = createEditorChangeBridge({
+  readMarkdown: () => tiptapJsonToMarkdown(editor.getJSON()),
+  publishUpdate: markdown => emit('update', markdown),
+  publishReady: markdown => emit('document-ready', markdown),
+})
+
+async function insertImageFiles(files, position, documentVersion) {
+  for (const file of files) {
+    const src = await stageAndUploadImage(file)
+    if (!src || !imageInsertStillCurrent({
+      documentVersion,
+      currentDocumentVersion: props.documentVersion,
+      activeDocumentVersion,
+      destroyed,
+      active: props.active,
+    })) return
+
+    const image = { type: 'image', attrs: { src } }
+    if (position == null) {
+      editor.commands.insertContent(image)
+    } else {
+      const target = Math.min(position, editor.state.doc.content.size)
+      editor.commands.insertContentAt(target, image)
+      position = editor.state.selection.to
+    }
+  }
+}
+
+function handleImageFiles(event, files, getPosition = () => null) {
+  const images = Array.from(files || []).filter(file =>
+    file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name),
+  )
+  if (!images.length) return false
+  event.preventDefault()
+  event.stopPropagation()
+  if (props.active) insertImageFiles(images, getPosition(), props.documentVersion).catch(() => {})
+  return true
+}
+
+function handleImagePaste(_view, event) {
+  return handleImageFiles(event, event.clipboardData?.files)
+}
+
+function handleImageDrop(view, event) {
+  return handleImageFiles(event, event.dataTransfer?.files, () =>
+    view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos,
+  )
+}
+
+const NAV_SCROLL_KEYS = new Set([
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown',
+])
+
+function handleKeyScroll(event) {
+  if (!NAV_SCROLL_KEYS.has(event.key)) return
+  const version = activeDocumentVersion
+  requestAnimationFrame(() => {
+    if (destroyed || !props.active || version !== activeDocumentVersion) return
+    const selection = window.getSelection()
+    const container = editorEl.value?.closest('.content-area')
+    if (!container || !selection?.rangeCount || !editorEl.value.contains(selection.anchorNode)) return
+    const rect = selection.getRangeAt(0).getBoundingClientRect()
+    const bounds = container.getBoundingClientRect()
+    const cursorY = rect.top - bounds.top
+    if (rect.height && cursorY > bounds.height * 0.60) {
+      container.scrollBy({ top: cursorY - bounds.height * 0.42, behavior: 'smooth' })
+    }
+  })
+}
+
+function publishDocumentReady() {
+  const container = editorEl.value?.closest('.content-area')
+  if (container) container.scrollTop = 0
+  emit('document-ready', tiptapJsonToMarkdown(editor.getJSON()))
+}
+
+function replaceDocument() {
+  if (!editor || destroyed) return
+  bridge.reset()
+  editor.commands.setContent(markdownToTiptapHtml(props.initialContent), { emitUpdate: false })
+  // Reset undo history and selection when the shared editor switches notes.
+  const { schema, doc, plugins } = editor.state
+  editor.view.updateState(EditorState.create({ schema, doc, plugins }))
+  activeDocumentVersion = props.documentVersion
+  publishDocumentReady()
+}
+
+watch(() => props.documentVersion, replaceDocument)
+
+onMounted(() => {
+  try {
+    editor = new Editor({
+      element: editorEl.value,
+      content: markdownToTiptapHtml(props.initialContent),
+      extensions: [
+        StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
+        CodeBlockLowlight.configure({ lowlight }),
+        TaskList,
+        TaskItem.configure({ nested: true }),
+        TiptapImage.configure({ inline: true, imageLoadFailedTitle: () => t('media.imageLoadFailed') }),
+        Table, TableRow, TableHeader, TableCell,
+        Placeholder.configure({ placeholder: () => t('editorPlaceholder') }),
+      ],
+      editorProps: {
+        attributes: { class: 'md-prose' },
+        handleDOMEvents: { paste: handleImagePaste, drop: handleImageDrop },
+      },
+      onUpdate: () => bridge.changed(true),
+      onSelectionUpdate: () => { selectionTick.value++ },
+      onTransaction: () => { selectionTick.value++ },
+    })
+    editorInstance.value = editor
+    supportsBubbleMenu.value = typeof Range !== 'undefined' && typeof Range.prototype.getClientRects === 'function'
+    activeDocumentVersion = props.documentVersion
+    publishDocumentReady()
+    emit('ready')
+  } catch (error) {
+    emit('error', error)
+  }
+})
+
+onBeforeUnmount(() => {
+  destroyed = true
+  bridge.destroy()
+  editor?.destroy()
+  editorInstance.value = null
+  revokeObjectUrls()
+})
+</script>
+
+<style scoped>
+.tiptap-editor {
+  flex: 1;
+  min-width: 0;
+  min-height: 100%;
+}
+.tiptap-bubble-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-modal);
+  padding: 3px;
+  z-index: 30;
+}
+.bubble-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.bubble-btn:hover {
+  background: var(--border-light);
+  color: var(--text);
+}
+.bubble-btn.is-active {
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+.bubble-link-input {
+  width: 210px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.bubble-link-input:focus {
+  border-color: var(--primary);
+}
+</style>

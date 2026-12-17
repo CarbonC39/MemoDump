@@ -28,7 +28,7 @@
       </div>
     </div>
 
-    <LazyMilkdownEditor
+    <LazyRichEditor
       v-if="richEditorMounted"
       v-show="mode === 'wysiwyg'"
       :document-version="editorKey"
@@ -52,7 +52,7 @@
 <script setup>
 import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
-import LazyMilkdownEditor from './LazyMilkdownEditor.vue'
+import LazyRichEditor from './LazyRichEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
 import { useI18n } from '../i18n'
 

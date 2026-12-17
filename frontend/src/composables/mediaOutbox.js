@@ -231,7 +231,7 @@ function ensureObjectUrl(url) {
   return objectUrl
 }
 
-// resolvePending feeds Crepe's proxyDomURL: pending URLs render from their
+// Pending URLs render from their
 // local blob; everything else passes through untouched.
 export function resolvePending(url) {
   return ensureObjectUrl(url) || url

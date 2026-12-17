@@ -26,7 +26,13 @@
     "switchToRich": "Switch to rich text",
     "newNote": "New note",
     "back": "Back",
-    "allNotes": "All Notes"
+    "allNotes": "All Notes",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strike": "Strikethrough",
+    "inlineCode": "Inline code",
+    "link": "Link",
+    "linkPlaceholder": "Paste or type a URL…"
   },
   "status": {
     "saved": "Saved",
@@ -286,7 +292,7 @@
     "fileTypeUnsupported": "Only .md and .txt files are supported.",
     "importFailed": "Failed to import \"{name}\": {msg}"
   },
-  "editorPlaceholder": "Type / to open the quick menu, or just start typing...",
+  "editorPlaceholder": "Start writing…",
   "sync": {
     "syncedVersionChanged": "The synced version changed; save or reload to reconcile.",
     "noteDeletedBySync": "This note was deleted by sync."
