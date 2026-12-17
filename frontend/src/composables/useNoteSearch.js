@@ -16,7 +16,7 @@ export function useNoteSearch({ api, debounceMs = 300 } = {}) {
     timer = null
   }
 
-  function doSearch() {
+  function doSearch({ immediate = false } = {}) {
     cancelPending()
     if (!searchQuery.value && !searchTag.value) {
       searchResults.value = []
@@ -24,8 +24,7 @@ export function useNoteSearch({ api, debounceMs = 300 } = {}) {
     }
 
     const requestGeneration = generation
-    timer = setTimeout(async () => {
-      timer = null
+    async function request() {
       try {
         const response = await api.searchV2(searchQuery.value, searchTag.value)
         if (requestGeneration !== generation) return
@@ -33,6 +32,12 @@ export function useNoteSearch({ api, debounceMs = 300 } = {}) {
       } catch (_) {
         if (requestGeneration === generation) searchResults.value = []
       }
+    }
+
+    if (immediate) return request()
+    timer = setTimeout(() => {
+      timer = null
+      void request()
     }, debounceMs)
   }
 

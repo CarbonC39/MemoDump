@@ -51,29 +51,21 @@
         :show-settings="showSettings"
         :special-title="trashOpen ? t('trash.title') : ''"
         :editing="Boolean(editingNote)"
+        :scrolled="contentScrolled"
         :search-open="searchOpen"
         :has-prev-page="hasPrevPage"
         :current-folder="currentFolder"
-        :name="editName"
-        :folder="editFolder"
-        :tags="editTags"
-        :tag-input="tagInput"
         :editor-mode="editorMode"
+        :auto-save-enabled="autoSaveEnabled"
+        :save-status="saveStatus"
         :is-saving="manualSaving"
         :can-delete="Boolean(editingNote?.path)"
-        :save-button-class="saveBtnClass"
         :save-button-title="saveBtnTitle"
-        :save-problem="saveStatus === 'error' || saveStatus === 'offline' || saveStatus === 'conflict'"
         :sort-mode="sortMode"
         @toggle-mobile-menu="mobileSidebar = !mobileSidebar"
         @close-settings="showSettings = false"
         @back="goBack"
-        @update:name="editName = $event"
-        @update:tags="editTags = $event"
-        @update:tag-input="tagInput = $event"
-        @dirty="isDirty = true"
         @pick-folder="pickEditFolder"
-        @add-tag="addTag"
         @toggle-mode="toggleEditorMode"
         @save="manualSave"
         @delete="deleteCurrentNote"
@@ -91,7 +83,7 @@
 
       <WorkspaceBanners sync-bar :sync-changed-notice="syncChangedNotice" @dismiss-sync="dismissSyncNotice" />
 
-      <div class="content-area" :class="{ 'is-editing': editingNote }">
+      <div class="content-area" :class="{ 'is-editing': editingNote }" @scroll="contentScrolled = $event.target.scrollTop > 4">
         <!-- Preserve settings drafts and expanded sections between visits. -->
         <KeepAlive>
           <SettingsPanel v-if="showSettings" @close="showSettings = false" />
@@ -122,11 +114,21 @@
           :editor-key="editorKey"
           :initial-content="editingNote?.content || editContent"
           :content="editContent"
+          :name="editName"
+          :folder="editFolder"
+          :tags="editTags"
+          :tag-input="tagInput"
           @update="onEditorUpdate"
           @document-ready="onEditorReady"
           @composition="composing = $event"
           @update:mode="editorMode = $event"
           @update:content="editContent = $event; isDirty = true"
+          @update:name="editName = $event"
+          @update:tags="editTags = $event"
+          @update:tag-input="tagInput = $event"
+          @dirty="isDirty = true"
+          @pick-folder="pickEditFolder"
+          @add-tag="addTag"
         />
 
         <!-- Waterfall notes view -->
@@ -228,6 +230,7 @@ import { useNoteBrowser } from '../composables/useNoteBrowser.js'
 import { useNoteSearch } from '../composables/useNoteSearch.js'
 import { useNotePersistence } from '../composables/useNotePersistence.js'
 import { useFolderActions } from '../composables/useFolderActions.js'
+import { useAppSettings } from '../composables/useAppSettings.js'
 import { useWorkspaceNavigation } from '../composables/useWorkspaceNavigation.js'
 import { useSyncPolling } from '../composables/useSyncPolling.js'
 import { refreshSyncSettings, setOnSyncChanged } from '../composables/useSyncSettings.js'
@@ -243,6 +246,7 @@ const { themeIcon, setTheme } = useTheme()
 const { isWailsApp, isLocalBuild, wailsDataDir, serverNoAuth, mobileSidebar, sidebarCollapsed, toggleSidebarCollapsed, openSections, toggleSection, initWails, changeDataDir, doLogout } = useAppInit()
 
 const showSettings = ref(false)
+const contentScrolled = ref(false)
 const trashOpen = ref(false)
 const trashPanel = ref(null)
 const trashState = ref({ count: 0, busy: true })
@@ -278,6 +282,7 @@ async function toggleSettings() {
   }
   await openImageSettings()
 }
+const { getDefaultHome } = useAppSettings()
 const layout = useCardLayout()
 provide('layout', layout)
 
@@ -337,7 +342,7 @@ const { showDraftRestoredBanner, saveStatus, replayAll, flushBeforeLeave, cancel
   editingNote, isDirty, saveNote, editContent, editName, editTags, editFolder,
   composing, enabled: autoSaveEnabled, active: computed(() => !showSettings.value), isSafelyQueued,
   reload: loadAll, ping: () => apiClient.ping({ background: true }), saveError,
-  api: apiClient, conflict,
+  api: apiClient, conflict, isSaving,
 })
 
 const {
@@ -353,7 +358,8 @@ const {
   specialView: trashOpen,
   openDocument, deleteCurrent, loadAll,
   readOutbox: outboxAll,
-  replayAll, showDraftRestoredBanner, showConfirm, t, flushBeforeLeave,
+  replayAll, showDraftRestoredBanner, confirmDiscard: message => showConfirm({ message, title: t('modals.confirm'), okLabel: t('modals.confirm') }), t, flushBeforeLeave,
+  getDefaultHome, refreshSearch: () => doSearch({ immediate: true }),
 })
 updateUrlHandler = updateUrl
 
@@ -443,12 +449,10 @@ const {
   menuDuplicateNote, menuDeleteNote, menuDownloadNote, menuMoveNote,
 } = useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog })
 
-const saveBtnClass = computed(() => {
-  return saveStatus.value === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'
-})
 const saveBtnTitle = computed(() => {
   switch (saveStatus.value) {
     case 'offline': return t('status.offlineTitle')
+    case 'saving':
     case 'dirty': return t('status.dirtyTitle')
     case 'conflict': return t('status.conflictTitle')
     case 'error': return saveError.value || t('status.errorTitle')

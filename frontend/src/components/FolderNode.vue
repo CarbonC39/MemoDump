@@ -23,6 +23,9 @@
         <button class="fa-btn" @click.stop="$emit('new-folder', folder.path)" :title="t('folder.newSubfolder')">
           <span class="material-icons-outlined">create_new_folder</span>
         </button>
+        <button class="fa-btn" @click.stop="$emit('rename', folder.path)" :title="t('folder.rename')">
+          <span class="material-icons-outlined">edit</span>
+        </button>
         <button class="fa-btn delete" @click.stop="$emit('delete-folder', folder.path)" :title="t('modals.delete')">
           <span class="material-icons-outlined">delete_outline</span>
         </button>
@@ -32,7 +35,7 @@
       <div v-if="folder.loading" class="folder-loading">{{ t('notes.loading') }}</div>
       <div v-if="folder.notes && folder.notes.length">
         <div
-          v-for="note in folder.notes.filter(n => !/^\d{4}-\d{2}-\d{2}_\d{6}/.test(n.name))"
+          v-for="note in folder.notes"
           :key="note.path"
           class="tree-note"
           draggable="true"
@@ -40,7 +43,7 @@
           @click.stop="$emit('open-note', note)"
         >
           <span class="material-icons-outlined">description</span>
-          <span class="note-name">{{ note.name }}</span>
+          <span class="note-name">{{ displayTitle(note) }}</span>
         </div>
       </div>
       <div v-if="folder.children && folder.children.length">
@@ -67,6 +70,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from '../i18n'
+import { isTimestampName } from '../utils'
 
 const { t } = useI18n()
 
@@ -80,6 +84,12 @@ const emit = defineEmits(['select', 'new-folder', 'rename', 'delete-folder', 'op
 const expanded = ref(false)
 const isDragOver = ref(false)
 let dragLeaveTimer = null
+
+function displayTitle(note) {
+  if (note.name && !isTimestampName(note.name)) return note.name
+  const firstLine = (note.content || note.plainPreview || '').split(/\r?\n/).map(line => line.trim()).find(Boolean)
+  return firstLine?.slice(0, 28) || note.name || t('editor.untitled')
+}
 
 function toggleExpand() {
   expanded.value = !expanded.value
@@ -187,6 +197,11 @@ function onDrop(e) {
 }
 .folder-row:hover .folder-actions {
   opacity: 1;
+}
+@media (hover: none) {
+  .folder-actions {
+    opacity: 1;
+  }
 }
 .fa-btn {
   display: flex;

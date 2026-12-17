@@ -29,6 +29,11 @@
     "allNotes": "All Notes"
   },
   "status": {
+    "saved": "Saved",
+    "saving": "Saving…",
+    "offlineShort": "Offline",
+    "conflictShort": "Conflict",
+    "errorShort": "Save failed",
     "offline": "Offline · saved locally",
     "offlineTitle": "You're offline. Edits are saved on this device and sync when reconnected.",
     "syncedTitle": "All changes saved",
@@ -54,10 +59,13 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "language": "Language",
+    "defaultHome": "Default home",
+    "defaultHomeAll": "All Notes",
+    "defaultHomeNew": "New Note",
     "appFontSize": "App Font Size",
     "editorSection": "Editor",
     "autoSave": "Automatic saving",
-    "autoSaveHint": "Save manually once first.",
+    "autoSaveHint": "Non-empty notes (including new notes) auto-save after a short pause.",
     "editorWysiwygFontSize": "Rich Text Font Size",
     "editorRawFontSize": "Raw Editor Font Size",
     "monospaceFont": "Monospace font",
@@ -254,7 +262,8 @@
   },
   "folder": {
     "newNoteHere": "New note here",
-    "newSubfolder": "New subfolder"
+    "newSubfolder": "New subfolder",
+    "rename": "Rename"
   },
   "actions": {
     "edit": "Edit",

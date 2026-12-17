@@ -1,5 +1,5 @@
 <template>
-  <header class="main-header">
+  <header class="main-header" :class="{ scrolled, editing }">
     <button class="btn btn-icon btn-ghost menu-toggle" @click="$emit('toggle-mobile-menu')">
       <span class="material-icons-outlined">menu</span>
     </button>
@@ -21,23 +21,14 @@
     <NoteEditorHeader
       v-else-if="editing"
       :has-prev-page="hasPrevPage"
-      :name="name"
-      :folder="folder"
-      :tags="tags"
-      :tag-input="tagInput"
       :editor-mode="editorMode"
+      :auto-save-enabled="autoSaveEnabled"
+      :save-status="saveStatus"
       :is-saving="isSaving"
       :can-delete="canDelete"
-      :save-button-class="saveButtonClass"
       :save-button-title="saveButtonTitle"
-      :save-problem="saveProblem"
       @back="$emit('back')"
-      @update:name="$emit('update:name', $event)"
-      @update:tags="$emit('update:tags', $event)"
-      @update:tag-input="$emit('update:tag-input', $event)"
-      @dirty="$emit('dirty')"
       @pick-folder="$emit('pick-folder')"
-      @add-tag="$emit('add-tag')"
       @toggle-mode="$emit('toggle-mode')"
       @save="$emit('save')"
       @delete="$emit('delete')"
@@ -79,31 +70,23 @@ defineProps({
   specialTitle: { type: String, default: '' },
   showSettings: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
+  scrolled: { type: Boolean, default: false },
   searchOpen: { type: Boolean, default: false },
   hasPrevPage: { type: Boolean, default: false },
   currentFolder: { type: String, default: '' },
-  name: { type: String, default: '' },
-  folder: { type: String, default: '' },
-  tags: { type: Array, default: () => [] },
-  tagInput: { type: String, default: '' },
   editorMode: { type: String, required: true },
+  autoSaveEnabled: { type: Boolean, default: true },
+  saveStatus: { type: String, default: 'synced' },
   isSaving: { type: Boolean, default: false },
   canDelete: { type: Boolean, default: false },
-  saveButtonClass: { type: String, required: true },
   saveButtonTitle: { type: String, default: '' },
-  saveProblem: { type: Boolean, default: false },
   sortMode: { type: String, required: true },
 })
 defineEmits([
   'toggle-mobile-menu',
   'close-settings',
   'back',
-  'update:name',
-  'update:tags',
-  'update:tag-input',
-  'dirty',
   'pick-folder',
-  'add-tag',
   'toggle-mode',
   'save',
   'delete',
@@ -124,8 +107,16 @@ const { t } = useI18n()
   gap: 8px;
   height: var(--header-height);
   padding: 0 12px 0 8px;
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.main-header.editing {
   background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
+}
+.main-header.scrolled {
+  border-bottom-color: var(--border-subtle);
 }
 .menu-toggle { display: none; }
 .settings-title {

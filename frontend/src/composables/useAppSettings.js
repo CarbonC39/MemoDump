@@ -12,6 +12,7 @@ const FONT_STACKS = {
 // --- Defaults ---
 const DEFAULTS = Object.freeze({
   autoSaveEnabled: true,
+  defaultHome: 'all',
   appFontSize: 14,
   editorWysiwygFontSize: 16,
   editorRawFontSize: 14,
@@ -48,6 +49,16 @@ function deepMerge(defaults, overrides) {
 
 // --- Reactive local state ---
 const local = reactive(loadSettings())
+
+function getDefaultHome() {
+  return local.defaultHome === 'new' ? 'new' : DEFAULTS.defaultHome
+}
+
+function setDefaultHome(value) {
+  if (value !== 'all' && value !== 'new') return
+  local.defaultHome = value
+  saveSettings()
+}
 
 function changeAutoSave(value) {
   setAutoSaveEnabled(value)
@@ -143,6 +154,6 @@ export function initAppSettings() {
 export function useAppSettings() {
   return {
     local, applyCustomCss, saveSettings, onSettingChange, clamp,
-    resetToDefaults, changeAutoSave, onCustomCssInput,
+    resetToDefaults, changeAutoSave, onCustomCssInput, getDefaultHome, setDefaultHome,
   }
 }
