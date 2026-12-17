@@ -23,7 +23,7 @@
           type="button"
           class="bubble-btn"
           :class="{ 'is-active': isMarkActive('bold') }"
-          :title="t('editor.bold')"
+          :title="withShortcut(t('editor.bold'), 'Mod+B')"
           :aria-label="t('editor.bold')"
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleBold().run()"
@@ -34,7 +34,7 @@
           type="button"
           class="bubble-btn"
           :class="{ 'is-active': isMarkActive('italic') }"
-          :title="t('editor.italic')"
+          :title="withShortcut(t('editor.italic'), 'Mod+I')"
           :aria-label="t('editor.italic')"
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleItalic().run()"
@@ -45,7 +45,7 @@
           type="button"
           class="bubble-btn"
           :class="{ 'is-active': isMarkActive('strike') }"
-          :title="t('editor.strike')"
+          :title="withShortcut(t('editor.strike'), 'Mod+Shift+S')"
           :aria-label="t('editor.strike')"
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleStrike().run()"
@@ -56,7 +56,7 @@
           type="button"
           class="bubble-btn"
           :class="{ 'is-active': isMarkActive('code') }"
-          :title="t('editor.inlineCode')"
+          :title="withShortcut(t('editor.inlineCode'), 'Mod+E')"
           :aria-label="t('editor.inlineCode')"
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleCode().run()"
@@ -113,6 +113,7 @@ import { Placeholder } from '@tiptap/extension-placeholder'
 import { TaskList } from '@tiptap/extension-task-list'
 import { TaskItem } from '@tiptap/extension-task-item'
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
 import { stageAndUploadImage, revokeObjectUrls } from '../composables/mediaOutbox'
 import { markdownToTiptapHtml, tiptapJsonToMarkdown } from '../editor/markdownCodec'
 import { TiptapImage } from '../editor/tiptapImage'

@@ -96,7 +96,7 @@
       <div class="content-area" :class="{ 'is-editing': editingNote }" @scroll="contentScrolled = $event.target.scrollTop > 4">
         <!-- Preserve settings drafts and expanded sections between visits. -->
         <KeepAlive>
-          <SettingsPanel v-if="showSettings" @close="showSettings = false" />
+          <SettingsPanel v-if="showSettings" @close="showSettings = false" @open-shortcuts="shortcutsVisible = true" />
         </KeepAlive>
 
         <!-- Normal content: hidden when settings is open -->
@@ -506,8 +506,16 @@ const {
 const activeNotesList = computed(() => (searchOpen.value ? searchResults.value : sortedDisplayNotes.value))
 const allSelected = computed(() => activeNotesList.value.length > 0 && selectedCount.value === activeNotesList.value.length)
 
+const shortcutsVisible = ref(false)
 const previewNote = ref(null)
 const previewVisible = computed(() => Boolean(previewNote.value))
+const hasBlockingDialog = computed(() => (
+  shortcutsVisible.value
+  || promptVisible.value
+  || confirmDialog.visible
+  || folderPicker.visible
+  || copyDialog.visible
+))
 
 function openPreview(note) {
   previewNote.value = note
@@ -572,14 +580,16 @@ watch(trashOpen, (open) => { if (open) exitSelectionMode() })
 watch([editingNote, showSettings, searchOpen, trashOpen], () => { contentScrolled.value = false })
 
 const saveBtnTitle = computed(() => {
+  let label
   switch (saveStatus.value) {
-    case 'offline': return t('status.offlineTitle')
+    case 'offline': label = t('status.offlineTitle'); break
     case 'saving':
-    case 'dirty': return t('status.dirtyTitle')
-    case 'conflict': return t('status.conflictTitle')
-    case 'error': return saveError.value || t('status.errorTitle')
-    default: return t('status.syncedTitle')
+    case 'dirty': label = t('status.dirtyTitle'); break
+    case 'conflict': label = t('status.conflictTitle'); break
+    case 'error': label = saveError.value || t('status.errorTitle'); break
+    default: label = t('status.syncedTitle'); break
   }
+  return withShortcut(label, 'Mod+S')
 })
 
 function manualSave() {
@@ -609,28 +619,36 @@ function toggleTheme() {
   setTheme(isDark ? 'light' : 'dark')
 }
 
+function isEditableTarget(el) {
+  return Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"], .ProseMirror'))
+}
+
 function handleGlobalKeydown(e) {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-    e.preventDefault()
-    if (editingNote.value) {
-      void manualSave()
-    }
-    return
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault()
-    void openSearchPanel()
-    return
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
-    e.preventDefault()
-    void newNote()
-    return
-  }
   if (e.key === 'Escape') {
-    if (contextMenu.visible) {
+    if (e.defaultPrevented) return
+    if (shortcutsVisible.value) {
       e.preventDefault()
-      closeContextMenu()
+      shortcutsVisible.value = false
+      return
+    }
+    if (copyDialog.visible) {
+      e.preventDefault()
+      copyDialog.visible = false
+      return
+    }
+    if (confirmDialog.visible) {
+      e.preventDefault()
+      cancelConfirm()
+      return
+    }
+    if (promptVisible.value) {
+      e.preventDefault()
+      cancelPrompt()
+      return
+    }
+    if (folderPicker.visible) {
+      e.preventDefault()
+      closeFolderPicker()
       return
     }
     if (previewVisible.value) {
@@ -643,10 +661,61 @@ function handleGlobalKeydown(e) {
       showSettings.value = false
       return
     }
+    if (searchOpen.value) {
+      e.preventDefault()
+      searchOpen.value = false
+      return
+    }
     if (selectionMode.value) {
       e.preventDefault()
       exitSelectionMode()
     }
+    return
+  }
+
+  if (hasBlockingDialog.value) return
+
+  const mod = e.ctrlKey || e.metaKey
+  const key = e.key.toLowerCase()
+
+  if (mod && !e.altKey && !e.shiftKey && key === 's') {
+    if (editingNote.value && !previewVisible.value) {
+      e.preventDefault()
+      void manualSave()
+    }
+    return
+  }
+  if (mod && e.shiftKey && !e.altKey && key === 'm') {
+    if (editingNote.value && !previewVisible.value) {
+      e.preventDefault()
+      void toggleEditorMode()
+    }
+    return
+  }
+  if (mod && !e.altKey && !e.shiftKey && key === 'k') {
+    if (!previewVisible.value) {
+      e.preventDefault()
+      void openSearchPanel()
+    }
+    return
+  }
+  if (((mod && !e.altKey && !e.shiftKey) || (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey)) && key === 'n') {
+    if (!previewVisible.value) {
+      e.preventDefault()
+      void newNote()
+    }
+    return
+  }
+  if (!mod && !e.altKey && !e.shiftKey && key === 'e' && !isEditableTarget(e.target)) {
+    if (previewVisible.value && previewNote.value) {
+      e.preventDefault()
+      onPreviewEdit(previewNote.value)
+    }
+    return
+  }
+  if (e.key === '?' && !mod && !e.altKey && !isEditableTarget(e.target) && !previewVisible.value) {
+    e.preventDefault()
+    shortcutsVisible.value = !shortcutsVisible.value
   }
 }
 

@@ -4,6 +4,14 @@
       <SettingsEditor>
         <hr class="settings-divider" />
         <SettingsAppearance />
+        <div class="settings-section">
+          <div class="setting-row">
+            <span class="setting-row-label">{{ t('settings.shortcuts') }}</span>
+            <button type="button" class="btn btn-sm btn-ghost" @click="$emit('open-shortcuts')">
+              {{ t('settings.shortcutsButton') }}
+            </button>
+          </div>
+        </div>
         <hr class="settings-divider" />
       </SettingsEditor>
 
@@ -31,9 +39,12 @@ import SettingsImageHosting from './settings/SettingsImageHosting.vue'
 import SettingsCustomCss from './settings/SettingsCustomCss.vue'
 import SyncPanel from './SyncPanel.vue'
 import TrashSettings from './TrashSettings.vue'
+import { useI18n } from '../i18n'
 import { cloudSyncAvailable } from '../composables/runtime'
 
-defineEmits(['close'])
+const { t } = useI18n()
+
+defineEmits(['close', 'open-shortcuts'])
 </script>
 
 <style scoped>
@@ -67,3 +78,5 @@ defineEmits(['close'])
   display: none;
 }
 </style>
+
+<style scoped src="./settings-controls.css"></style>

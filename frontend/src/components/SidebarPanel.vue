@@ -7,7 +7,8 @@
       <span class="brand">{{ t('login.brand') }}</span>
       <button
         class="btn btn-icon btn-ghost theme-toggle-sidebar"
-        :title="themeIcon === 'light_mode' ? 'Switch to light' : 'Switch to dark'"
+        :title="themeIcon === 'light_mode' ? t('sidebar.switchToLight') : t('sidebar.switchToDark')"
+        :aria-label="themeIcon === 'light_mode' ? t('sidebar.switchToLight') : t('sidebar.switchToDark')"
         @click="$emit('toggle-theme')"
       >
         <AppIcon :name="themeIcon" :size="20" />
@@ -24,13 +25,13 @@
     </div>
 
     <div class="sidebar-scroll">
-      <button class="sidebar-action" :title="t('sidebar.newNote')" @click="$emit('new-note')">
+      <button class="sidebar-action" :title="withShortcut(t('sidebar.newNote'), 'Mod+N')" @click="$emit('new-note')">
         <AppIcon name="edit_note" :size="18" />
         {{ t('sidebar.newNote') }}
       </button>
 
       <div class="sidebar-nav">
-        <div class="nav-item" :title="t('sidebar.search')" @click="$emit('open-search')">
+        <div class="nav-item" :title="withShortcut(t('sidebar.search'), 'Mod+K')" @click="$emit('open-search')">
           <AppIcon name="search" :size="18" />
           <span class="nav-text">{{ t('sidebar.search') }}</span>
         </div>
@@ -58,7 +59,7 @@
             <button
               class="fa-btn-sm"
               :disabled="uploadingFiles"
-              :title="uploadingFiles ? t('notes.importing') : t('notes.importMd')"
+              :title="uploadingFiles ? t('notes.importing') : t('sidebar.importFiles')"
               @click="triggerFileInput"
             >
               <AppIcon name="upload_file" :size="15" />
@@ -142,7 +143,8 @@
       class="sidebar-resizer"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
+      :aria-label="t('sidebar.resizeLabel')"
+      :title="t('sidebar.resizeHint')"
       :aria-valuemin="collapsed ? 52 : minSidebarWidth"
       :aria-valuemax="maxSidebarWidth"
       :aria-valuenow="collapsed ? 52 : Math.round(sidebarWidth)"
@@ -162,6 +164,7 @@
 import { ref } from 'vue'
 import { useI18n } from '../i18n'
 import { useSidebarResize } from '../composables/useSidebarResize'
+import { withShortcut } from '../utils/shortcuts'
 import AppIcon from './AppIcon.vue'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
@@ -436,6 +439,13 @@ function onStorageClick() {
   }
   .storage-nav-item:hover .storage-header-actions,
   .storage-nav-item:focus-within .storage-header-actions { opacity: 1; pointer-events: auto; }
+}
+
+@media (hover: none) {
+  .storage-header-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* ===== Desktop collapsed icon rail ===== */

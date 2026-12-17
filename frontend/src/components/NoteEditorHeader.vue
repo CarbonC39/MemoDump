@@ -1,7 +1,8 @@
 <template>
   <button
     class="btn btn-icon btn-ghost editor-back-btn"
-    :title="hasPrevPage ? t('editor.back') : t('editor.allNotes')"
+    :title="withShortcut(hasPrevPage ? t('editor.back') : t('editor.allNotes'), 'Esc')"
+    :aria-label="hasPrevPage ? t('editor.back') : t('editor.allNotes')"
     @click="$emit('back')"
   >
     <AppIcon :name="hasPrevPage ? 'arrow_back' : 'home'" :size="20" />
@@ -13,7 +14,7 @@
       class="save-status-problem"
       :class="saveStatus === 'offline' ? 'is-offline' : 'is-danger'"
       :disabled="isSaving"
-      :title="saveButtonTitle"
+      :title="saveButtonTitle || withShortcut(problemLabel, 'Mod+S')"
       @click="$emit('save')"
     >
       <AppIcon
@@ -28,7 +29,7 @@
       v-else-if="autoSaveEnabled"
       class="save-status-quiet"
       :disabled="isSaving"
-      :title="saveButtonTitle"
+      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
       @click="$emit('save')"
     >
       {{ saveStatus === 'saving' ? t('status.saving') : t('status.saved') }}
@@ -39,7 +40,7 @@
       class="save-btn"
       :class="saveStatus === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'"
       :disabled="isSaving"
-      :title="saveButtonTitle"
+      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
       @click="$emit('save')"
     >
       {{ t('editor.save') }}
@@ -47,7 +48,8 @@
 
     <button
       class="btn btn-sm btn-icon btn-ghost"
-      :title="editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')"
+      :title="withShortcut(editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich'), 'Mod+Shift+M')"
+      :aria-label="editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')"
       @click="$emit('toggle-mode')"
     >
       <AppIcon
@@ -61,6 +63,7 @@
       v-if="canDelete"
       class="btn btn-sm btn-icon btn-danger-subtle"
       :title="t('editor.deleteNote')"
+      :aria-label="t('editor.deleteNote')"
       @click="$emit('delete')"
     >
       <AppIcon name="delete_outline" :size="18" class="action-icon" />
@@ -71,6 +74,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
 import AppIcon from './AppIcon.vue'
 
 const props = defineProps({

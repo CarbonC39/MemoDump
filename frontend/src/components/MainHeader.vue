@@ -7,14 +7,24 @@
       'editing-floating': editing && !showSettings && !specialTitle && !searchOpen,
     }"
   >
-    <button class="btn btn-icon btn-ghost menu-toggle" @click="$emit('toggle-mobile-menu')">
+    <button
+      class="btn btn-icon btn-ghost menu-toggle"
+      :title="t('actions.menu')"
+      :aria-label="t('actions.menu')"
+      @click="$emit('toggle-mobile-menu')"
+    >
       <AppIcon name="menu" :size="20" />
     </button>
 
     <template v-if="showSettings">
       <h2 class="settings-title">{{ t('settings.title') }}</h2>
       <div class="header-actions">
-        <button class="btn btn-icon btn-ghost" @click="$emit('close-settings')">
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="withShortcut(t('actions.close'), 'Esc')"
+          :aria-label="t('actions.close')"
+          @click="$emit('close-settings')"
+        >
           <AppIcon name="close" :size="20" />
         </button>
       </div>
@@ -35,7 +45,6 @@
       :can-delete="canDelete"
       :save-button-title="saveButtonTitle"
       @back="$emit('back')"
-      @pick-folder="$emit('pick-folder')"
       @toggle-mode="$emit('toggle-mode')"
       @save="$emit('save')"
       @delete="$emit('delete')"
@@ -95,7 +104,12 @@
         <h2 class="mode-title">{{ t('search.searchNotes') }}</h2>
       </div>
       <div class="header-actions">
-        <button class="btn btn-icon btn-ghost" @click="$emit('close-search')">
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="withShortcut(t('actions.close'), 'Esc')"
+          :aria-label="t('actions.close')"
+          @click="$emit('close-search')"
+        >
           <AppIcon name="close" :size="20" />
         </button>
       </div>
@@ -120,6 +134,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
 import AppIcon from './AppIcon.vue'
 import BrowseHeaderActions from './BrowseHeaderActions.vue'
 import NoteEditorHeader from './NoteEditorHeader.vue'
@@ -147,7 +162,6 @@ defineEmits([
   'toggle-mobile-menu',
   'close-settings',
   'back',
-  'pick-folder',
   'toggle-mode',
   'save',
   'delete',
@@ -205,8 +219,10 @@ const { t } = useI18n()
   background: var(--bg-header);
   backdrop-filter: blur(8px);
   border-radius: var(--radius-md);
-  padding: 2px 6px;
   box-shadow: var(--shadow-sm);
+}
+.main-header.editing-floating.scrolled :deep(.header-actions) {
+  padding: 2px 6px;
 }
 .main-header.scrolled:not(.editing-floating) {
   border-bottom-color: var(--border-subtle);
