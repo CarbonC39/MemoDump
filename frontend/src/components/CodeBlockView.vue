@@ -3,7 +3,7 @@
     <select
       class="code-lang-select"
       contenteditable="false"
-      aria-label="Code language"
+      :aria-label="t('editor.codeLanguage')"
       :value="normalizeCodeLanguage(props.node.attrs.language)"
       @change="props.updateAttributes({ language: $event.target.value || null })"
     >
@@ -17,9 +17,11 @@
 
 <script setup>
 import { NodeViewContent, NodeViewWrapper, nodeViewProps } from '@tiptap/vue-3'
+import { useI18n } from '../i18n'
 import { CODE_LANGUAGES, normalizeCodeLanguage } from '../editor/tiptapCodeLanguages'
 
 const props = defineProps(nodeViewProps)
+const { t } = useI18n()
 </script>
 
 <style scoped>

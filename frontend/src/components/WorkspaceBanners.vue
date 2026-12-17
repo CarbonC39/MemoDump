@@ -1,14 +1,26 @@
 <template>
   <div v-if="syncBar && syncChangedNotice" class="sync-changed-notice" role="status">
     <span>{{ syncChangedNotice }}</span>
-    <button type="button" class="btn btn-sm" @click="$emit('dismiss-sync')">✕</button>
+    <button
+      type="button"
+      class="btn btn-sm"
+      :title="t('actions.close')"
+      :aria-label="t('actions.close')"
+      @click="$emit('dismiss-sync')"
+    >✕</button>
   </div>
   <template v-if="!syncBar">
     <!-- Draft Restored Banner -->
     <div v-if="showDraftRestoredBanner" class="draft-banner">
       <AppIcon name="restore" :size="18" />
       <span>{{ t('notes.draftRestored') }}</span>
-      <button class="draft-banner-close" @click="$emit('dismiss-draft')">
+      <button
+        type="button"
+        class="draft-banner-close"
+        :title="t('actions.close')"
+        :aria-label="t('actions.close')"
+        @click="$emit('dismiss-draft')"
+      >
         <AppIcon name="close" :size="16" />
       </button>
     </div>
@@ -16,7 +28,13 @@
     <div v-if="mediaNotice" class="draft-banner media-notice" role="status">
       <AppIcon name="image_not_supported" :size="18" />
       <span>{{ t('media.' + mediaNotice.code) }}</span>
-      <button class="draft-banner-close" @click="$emit('dismiss-media')">
+      <button
+        type="button"
+        class="draft-banner-close"
+        :title="t('actions.close')"
+        :aria-label="t('actions.close')"
+        @click="$emit('dismiss-media')"
+      >
         <AppIcon name="close" :size="16" />
       </button>
     </div>

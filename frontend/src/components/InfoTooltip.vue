@@ -100,13 +100,17 @@ function onDocClick(e) {
 }
 
 function onDocKey(e) {
-  if (e.key === 'Escape') open.value = false
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    open.value = false
+  }
 }
 
 watch(open, async (v) => {
   if (v) {
     document.addEventListener('click', onDocClick)
-    document.addEventListener('keydown', onDocKey)
+    document.addEventListener('keydown', onDocKey, true)
     window.addEventListener('resize', positionPopover)
     window.addEventListener('scroll', positionPopover, true)
     popoverStyle.value = { maxWidth: `${Math.max(0, Math.min(340, window.innerWidth - 24))}px` }
@@ -114,7 +118,7 @@ watch(open, async (v) => {
     positionPopover()
   } else {
     document.removeEventListener('click', onDocClick)
-    document.removeEventListener('keydown', onDocKey)
+    document.removeEventListener('keydown', onDocKey, true)
     window.removeEventListener('resize', positionPopover)
     window.removeEventListener('scroll', positionPopover, true)
   }
@@ -122,7 +126,7 @@ watch(open, async (v) => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
-  document.removeEventListener('keydown', onDocKey)
+  document.removeEventListener('keydown', onDocKey, true)
   window.removeEventListener('resize', positionPopover)
   window.removeEventListener('scroll', positionPopover, true)
   if (leaveTimer) clearTimeout(leaveTimer)

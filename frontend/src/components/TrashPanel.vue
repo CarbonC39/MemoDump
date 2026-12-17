@@ -12,7 +12,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, provide, reactive, ref, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watchEffect } from 'vue'
 import api from '../api'
 import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
@@ -89,8 +89,20 @@ async function remove(entry) {
 async function empty() {
   if (await props.confirm({ title: t('trash.empty'), message: t('trash.permanentWarning'), okLabel: t('trash.empty'), danger: true })) await run(() => api.trashEmpty())
 }
+function onKeydown(e) {
+  if (e.key === 'Escape' && menu.visible && !e.defaultPrevented) {
+    e.preventDefault()
+    closeMenu()
+  }
+}
 defineExpose({ empty })
-onMounted(load)
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKeydown)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>

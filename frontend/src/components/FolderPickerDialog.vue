@@ -51,7 +51,7 @@
           :placeholder="t('modals.folderName')"
           @input="$emit('update:new-folder-name', $event.target.value)"
           @keydown.enter.prevent="$emit('submit-create')"
-          @keydown.esc.prevent="$emit('cancel-create')"
+          @keydown.esc.prevent.stop="$emit('cancel-create')"
         />
         <button class="fa-btn-sm" :title="t('modals.create')" @click="$emit('submit-create')">
           <AppIcon name="check" :size="15" />

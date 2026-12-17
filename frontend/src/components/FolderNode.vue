@@ -71,7 +71,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
 import { isTimestampName } from '../utils'
@@ -115,22 +115,29 @@ function onNoteDragStart(e, note) {
 }
 
 function onDragOver(e) {
-  clearTimeout(dragLeaveTimer)
   isDragOver.value = true
   e.dataTransfer.dropEffect = 'move'
   // Auto-expand folder while hovering so user can drop into sub-folders
-  if (!expanded.value) {
-    dragLeaveTimer = setTimeout(() => { expanded.value = true }, 600)
+  if (!expanded.value && !dragLeaveTimer) {
+    dragLeaveTimer = setTimeout(() => {
+      dragLeaveTimer = null
+      expanded.value = true
+      if (!props.folder.loaded) {
+        emit('expand', props.folder.path)
+      }
+    }, 600)
   }
 }
 
 function onDragLeave() {
   clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
   isDragOver.value = false
 }
 
 function onDrop(e) {
   clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
   isDragOver.value = false
   const type = e.dataTransfer.getData('memodump-type')
   const path = e.dataTransfer.getData('memodump-path')
@@ -143,6 +150,11 @@ function onDrop(e) {
     emit('drop-folder', { folderPath: path, destFolder: props.folder.path })
   }
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
+})
 </script>
 
 <style scoped>
