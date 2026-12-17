@@ -6,16 +6,8 @@
           {{ mode === 'move' ? t('modals.moveToFolder') : t('modals.selectFolder') }}
         </h2>
         <button class="picker-close" :title="t('modals.close')" :aria-label="t('modals.close')" @click="$emit('close')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="18" />
         </button>
-      </div>
-
-      <div class="folder-picker-destination">
-        <span class="material-icons-outlined" aria-hidden="true">near_me</span>
-        <span class="destination-copy">
-          <span class="destination-label">{{ t('modals.destination') }}</span>
-          <strong>{{ selectedPathLabel }}</strong>
-        </span>
       </div>
 
       <div class="folder-picker-list">
@@ -25,32 +17,32 @@
           :class="{ active: selected === '' }"
           @click="$emit('update:selected', '')"
         >
-          <span class="material-icons-outlined folder-picker-icon root-icon">home</span>
+          <AppIcon name="home" :size="17" class="folder-picker-icon" />
           <span class="folder-picker-name">{{ t('notes.root') }}</span>
-          <span v-if="selected === ''" class="material-icons-outlined selected-check">check_circle</span>
+          <AppIcon v-if="selected === ''" name="check" :size="16" class="selected-check" />
         </button>
         <button
           v-for="folder in folders"
           :key="folder.path"
           type="button"
           class="folder-picker-item"
-          :class="[{ active: selected === folder.path }, `folder-tone-${folder.depth % 3}`]"
-          :style="{ paddingLeft: `${14 + folder.depth * 20}px` }"
+          :class="{ active: selected === folder.path }"
+          :style="{ paddingLeft: `${12 + folder.depth * 18}px` }"
           @click="$emit('update:selected', folder.path)"
         >
-          <span class="material-icons-outlined folder-picker-icon">folder</span>
+          <AppIcon name="folder" :size="17" class="folder-picker-icon" />
           <span class="folder-picker-name">{{ folder.name }}</span>
-          <span v-if="selected === folder.path" class="material-icons-outlined selected-check">check_circle</span>
+          <AppIcon v-if="selected === folder.path" name="check" :size="16" class="selected-check" />
         </button>
         <div v-if="folders.length === 0" class="folder-picker-empty">{{ t('notes.noFolders') }}</div>
       </div>
 
       <button v-if="!newFolderActive" type="button" class="btn-new-folder" @click="$emit('start-create')">
-        <span class="material-icons-outlined">create_new_folder</span>
+        <AppIcon name="create_new_folder" :size="18" />
         {{ t('modals.newFolderIn').replace('{folder}', selectedLabel) }}
       </button>
       <div v-else class="folder-picker-new-row">
-        <span class="material-icons-outlined">create_new_folder</span>
+        <AppIcon name="create_new_folder" :size="16" />
         <span class="folder-picker-new-parent">{{ selected ? selected + '/' : '' }}</span>
         <input
           ref="newFolderInput"
@@ -59,13 +51,13 @@
           :placeholder="t('modals.folderName')"
           @input="$emit('update:new-folder-name', $event.target.value)"
           @keydown.enter.prevent="$emit('submit-create')"
-          @keydown.esc.prevent="$emit('cancel-create')"
+          @keydown.esc.prevent.stop="$emit('cancel-create')"
         />
         <button class="fa-btn-sm" :title="t('modals.create')" @click="$emit('submit-create')">
-          <span class="material-icons-outlined">check</span>
+          <AppIcon name="check" :size="15" />
         </button>
         <button class="fa-btn-sm" :title="t('modals.cancel')" @click="$emit('cancel-create')">
-          <span class="material-icons-outlined">close</span>
+          <AppIcon name="close" :size="15" />
         </button>
       </div>
 
@@ -82,6 +74,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -105,10 +98,6 @@ defineEmits([
 const { t } = useI18n()
 const newFolderInput = ref(null)
 const selectedLabel = computed(() => props.selected || t('notes.root'))
-const selectedPathLabel = computed(() => {
-  if (!props.selected) return t('notes.root')
-  return `${t('notes.root')} / ${props.selected.split('/').join(' / ')}`
-})
 const sameDestination = computed(() => props.mode === 'move' && props.selected === props.currentFolder)
 
 watch(() => props.newFolderActive, (active) => {
@@ -124,92 +113,77 @@ watch(() => props.newFolderActive, (active) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(2px);
 }
 .folder-picker-modal {
   display: flex;
   flex-direction: column;
-  width: 420px;
+  width: 380px;
   max-width: calc(100vw - 24px);
-  max-height: min(640px, calc(100vh - 40px));
-  padding: 22px;
+  max-height: min(600px, calc(100vh - 40px));
+  padding: 18px 20px;
   background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: 0 18px 48px rgba(30, 41, 59, 0.18);
+  box-shadow: var(--shadow-modal);
 }
 .folder-picker-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
-.picker-title { margin: 0; color: var(--text); font-size: 20px; }
+.picker-title {
+  margin: 0;
+  color: var(--waterfall-title);
+  font-size: 15px;
+  font-weight: 600;
+}
 .picker-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   color: var(--text-muted);
-  border-radius: 50%;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  transition: color 0.12s, background 0.12s;
 }
 .picker-close:hover { color: var(--text); background: var(--border-light); }
-.picker-close .material-icons-outlined { font-size: 20px; }
-.folder-picker-destination {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding: 10px 12px;
-  color: var(--md-link);
-  background: var(--md-quote-bg);
-  border-radius: var(--radius);
-}
-.folder-picker-destination > .material-icons-outlined { font-size: 19px; }
-.destination-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
-.destination-label { color: var(--text-muted); font-size: 11px; }
-.destination-copy strong {
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .btn-new-folder {
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
   margin-top: 8px;
-  padding: 8px 10px;
-  color: var(--md-link);
-  font-size: 12px;
+  padding: 7px 10px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   background: transparent;
   border: none;
-  border-radius: var(--radius);
-  transition: background 0.12s;
+  border-radius: var(--radius-sm);
+  transition: color 0.12s, background 0.12s;
 }
-.btn-new-folder:hover { background: var(--md-quote-bg); }
-.btn-new-folder .material-icons-outlined {
-  font-size: 18px;
-}
+.btn-new-folder:hover { color: var(--text); background: var(--border-light); }
 .folder-picker-new-row {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  padding: 8px 10px;
-  background: var(--primary-bg);
-  border: 1px dashed var(--primary);
-  border-radius: var(--radius);
+  padding: 7px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
-.folder-picker-new-row .material-icons-outlined {
-  color: var(--primary);
-  font-size: 16px;
+.folder-picker-new-row .app-icon {
+  color: var(--text-secondary);
 }
 .folder-picker-new-parent {
   max-width: 40%;
@@ -243,27 +217,29 @@ watch(() => props.newFolderActive, (active) => {
   border-radius: 4px;
 }
 .fa-btn-sm:hover { background: var(--border); }
-.fa-btn-sm .material-icons-outlined { font-size: 15px; }
 .folder-picker-list {
   flex: 1;
-  min-height: 190px;
-  max-height: 340px;
+  min-height: 160px;
+  max-height: 320px;
+  padding: 4px 0;
   overflow-y: auto;
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .folder-picker-item {
   display: flex;
   width: 100%;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 8px 12px;
+  min-height: 36px;
+  padding: 6px 12px;
   color: var(--text);
   font-size: 13px;
   cursor: pointer;
   text-align: left;
-  border-radius: 7px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
   transition: background 0.1s, color 0.1s;
 }
 .folder-picker-item:hover { background: var(--border-light); }
@@ -274,14 +250,13 @@ watch(() => props.newFolderActive, (active) => {
 }
 .folder-picker-icon {
   flex-shrink: 0;
-  color: var(--primary);
-  font-size: 19px;
+  color: var(--text-secondary);
 }
-.folder-tone-1 .folder-picker-icon { color: var(--md-link); }
-.folder-tone-2 .folder-picker-icon { color: var(--folder-tone-teal); }
-.root-icon { color: var(--folder-tone-orange); }
+.folder-picker-item.active .folder-picker-icon {
+  color: var(--primary);
+}
 .folder-picker-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.selected-check { flex-shrink: 0; color: var(--primary); font-size: 18px; }
+.selected-check { flex-shrink: 0; color: var(--primary); }
 .folder-picker-empty {
   padding: 20px;
   color: var(--text-muted);
@@ -292,7 +267,7 @@ watch(() => props.newFolderActive, (active) => {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 14px;
 }
 .prompt-actions .btn-primary:disabled { cursor: default; opacity: 0.45; }
 

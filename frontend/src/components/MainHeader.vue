@@ -1,14 +1,31 @@
 <template>
-  <header class="main-header">
-    <button class="btn btn-icon btn-ghost menu-toggle" @click="$emit('toggle-mobile-menu')">
-      <span class="material-icons-outlined">menu</span>
+  <header
+    class="main-header"
+    :class="{
+      scrolled,
+      editing,
+      'editing-floating': editing && !showSettings && !specialTitle && !searchOpen,
+    }"
+  >
+    <button
+      class="btn btn-icon btn-ghost menu-toggle"
+      :title="t('actions.menu')"
+      :aria-label="t('actions.menu')"
+      @click="$emit('toggle-mobile-menu')"
+    >
+      <AppIcon name="menu" :size="20" />
     </button>
 
     <template v-if="showSettings">
       <h2 class="settings-title">{{ t('settings.title') }}</h2>
       <div class="header-actions">
-        <button class="btn btn-icon btn-ghost" @click="$emit('close-settings')">
-          <span class="material-icons-outlined">close</span>
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="withShortcut(t('actions.close'), 'Esc')"
+          :aria-label="t('actions.close')"
+          @click="$emit('close-settings')"
+        >
+          <AppIcon name="close" :size="20" />
         </button>
       </div>
     </template>
@@ -21,35 +38,79 @@
     <NoteEditorHeader
       v-else-if="editing"
       :has-prev-page="hasPrevPage"
-      :name="name"
-      :folder="folder"
-      :tags="tags"
-      :tag-input="tagInput"
       :editor-mode="editorMode"
+      :auto-save-enabled="autoSaveEnabled"
+      :save-status="saveStatus"
       :is-saving="isSaving"
       :can-delete="canDelete"
-      :save-button-class="saveButtonClass"
       :save-button-title="saveButtonTitle"
-      :save-problem="saveProblem"
       @back="$emit('back')"
-      @update:name="$emit('update:name', $event)"
-      @update:tags="$emit('update:tags', $event)"
-      @update:tag-input="$emit('update:tag-input', $event)"
-      @dirty="$emit('dirty')"
-      @pick-folder="$emit('pick-folder')"
-      @add-tag="$emit('add-tag')"
       @toggle-mode="$emit('toggle-mode')"
       @save="$emit('save')"
       @delete="$emit('delete')"
     />
+
+    <template v-else-if="selectionMode">
+      <div class="header-left multiselect-left">
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="t('multiSelect.done')"
+          :aria-label="t('multiSelect.done')"
+          @click="$emit('exit-select')"
+        >
+          <AppIcon name="close" :size="20" />
+        </button>
+        <span class="multiselect-count">{{ t('multiSelect.selectedCount', { count: selectedCount }) }}</span>
+        <button
+          class="btn btn-ghost btn-sm multiselect-toggle-all"
+          @click="$emit(allSelected ? 'clear-selection' : 'select-all')"
+        >
+          {{ allSelected ? t('multiSelect.clearSelection') : t('multiSelect.selectAll') }}
+        </button>
+      </div>
+      <div class="header-actions">
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.move')"
+          :aria-label="t('multiSelect.move')"
+          @click="$emit('batch-move')"
+        >
+          <AppIcon name="drive_file_move" :size="20" />
+        </button>
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.addTag')"
+          :aria-label="t('multiSelect.addTag')"
+          @click="$emit('batch-add-tag')"
+        >
+          <AppIcon name="label" :size="20" />
+        </button>
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn multiselect-delete-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.delete')"
+          :aria-label="t('multiSelect.delete')"
+          @click="$emit('batch-delete')"
+        >
+          <AppIcon name="delete_outline" :size="20" />
+        </button>
+      </div>
+    </template>
 
     <template v-else-if="searchOpen">
       <div class="header-left">
         <h2 class="mode-title">{{ t('search.searchNotes') }}</h2>
       </div>
       <div class="header-actions">
-        <button class="btn btn-icon btn-ghost" @click="$emit('close-search')">
-          <span class="material-icons-outlined">close</span>
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="withShortcut(t('actions.close'), 'Esc')"
+          :aria-label="t('actions.close')"
+          @click="$emit('close-search')"
+        >
+          <AppIcon name="close" :size="20" />
         </button>
       </div>
     </template>
@@ -57,7 +118,7 @@
     <template v-else>
       <div class="header-left">
         <span v-if="currentFolder" class="header-folder-display">
-          <span class="material-icons-outlined folder-icon">folder_open</span>
+          <AppIcon name="folder_open" :size="18" class="folder-icon" />
           {{ currentFolder }}
         </span>
       </div>
@@ -65,6 +126,7 @@
         :sort-mode="sortMode"
         @sort="$emit('sort', $event)"
         @new-note="$emit('new-note')"
+        @enter-select="$emit('enter-select')"
       />
     </template>
   </header>
@@ -72,6 +134,8 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
+import AppIcon from './AppIcon.vue'
 import BrowseHeaderActions from './BrowseHeaderActions.vue'
 import NoteEditorHeader from './NoteEditorHeader.vue'
 
@@ -79,37 +143,38 @@ defineProps({
   specialTitle: { type: String, default: '' },
   showSettings: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
+  scrolled: { type: Boolean, default: false },
   searchOpen: { type: Boolean, default: false },
   hasPrevPage: { type: Boolean, default: false },
   currentFolder: { type: String, default: '' },
-  name: { type: String, default: '' },
-  folder: { type: String, default: '' },
-  tags: { type: Array, default: () => [] },
-  tagInput: { type: String, default: '' },
   editorMode: { type: String, required: true },
+  autoSaveEnabled: { type: Boolean, default: true },
+  saveStatus: { type: String, default: 'synced' },
   isSaving: { type: Boolean, default: false },
   canDelete: { type: Boolean, default: false },
-  saveButtonClass: { type: String, required: true },
   saveButtonTitle: { type: String, default: '' },
-  saveProblem: { type: Boolean, default: false },
   sortMode: { type: String, required: true },
+  selectionMode: { type: Boolean, default: false },
+  selectedCount: { type: Number, default: 0 },
+  allSelected: { type: Boolean, default: false },
 })
 defineEmits([
   'toggle-mobile-menu',
   'close-settings',
   'back',
-  'update:name',
-  'update:tags',
-  'update:tag-input',
-  'dirty',
-  'pick-folder',
-  'add-tag',
   'toggle-mode',
   'save',
   'delete',
   'close-search',
   'sort',
   'new-note',
+  'enter-select',
+  'exit-select',
+  'select-all',
+  'clear-selection',
+  'batch-move',
+  'batch-add-tag',
+  'batch-delete',
 ])
 
 const { t } = useI18n()
@@ -124,8 +189,43 @@ const { t } = useI18n()
   gap: 8px;
   height: var(--header-height);
   padding: 0 12px 0 8px;
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.main-header.editing {
   background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
+}
+.main-header.editing-floating {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: none;
+  pointer-events: none;
+  padding: 8px 16px 0;
+}
+.main-header.editing-floating .menu-toggle,
+.main-header.editing-floating :deep(.editor-back-btn),
+.main-header.editing-floating :deep(.header-actions) {
+  pointer-events: auto;
+}
+.main-header.editing-floating.scrolled :deep(.editor-back-btn),
+.main-header.editing-floating.scrolled :deep(.header-actions) {
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.main-header.editing-floating.scrolled :deep(.header-actions) {
+  padding: 2px 6px;
+}
+.main-header.scrolled:not(.editing-floating) {
+  border-bottom-color: var(--border-subtle);
 }
 .menu-toggle { display: none; }
 .settings-title {
@@ -159,6 +259,35 @@ const { t } = useI18n()
 .folder-icon {
   font-size: 16px;
   opacity: 0.6;
+}
+.multiselect-left {
+  gap: 8px;
+}
+.multiselect-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+.multiselect-toggle-all {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+}
+.multiselect-action-btn {
+  color: var(--text-secondary);
+}
+.multiselect-action-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--border-light);
+}
+.multiselect-delete-btn:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-light);
+}
+.multiselect-action-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 @media (max-width: 768px) {

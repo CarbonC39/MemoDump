@@ -1,11 +1,14 @@
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, watch, onMounted, onBeforeUnmount } from 'vue'
 import apiClient from '../api'
-import { stripMarkdown } from '../utils'
+import { useI18n } from '../i18n'
+import { extractCardPreview, extractCardPreviewSegments } from '../utils'
 
 export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {}) {
+  const { locale } = useI18n()
   // Card Expansion State
   const expandedCards = ref(new Set())
-  const fullContentCache = reactive({})
+  const fullContentCache = reactive(Object.create(null))
+  const fullSegmentsCache = reactive(Object.create(null))
 
   // Resolve the text shown in a waterfall card (expanded full content when
   // available, otherwise the preview). Empty string → empty-note placeholder.
@@ -14,6 +17,20 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
       return fullContentCache[note.path]
     }
     return note.plainPreview
+  }
+
+  // Resolve normalized inline preview segments (text, image, code) for a card.
+  function cardSegments(note) {
+    if (expandedCards.value.has(note.path) && fullSegmentsCache[note.path]) {
+      return fullSegmentsCache[note.path]
+    }
+    if (note.preview) {
+      return extractCardPreviewSegments(note.preview)
+    }
+    if (note.plainPreview) {
+      return [{ type: 'text', value: note.plainPreview }]
+    }
+    return []
   }
 
   const overlongStates = reactive({})
@@ -57,7 +74,30 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
     }
   }
 
-  const cardHeights = reactive({})
+  const cardHeights = reactive(Object.create(null))
+  const pendingContent = new Map()
+
+  function clearObjectKeys(obj) {
+    for (const key of Object.keys(obj)) delete obj[key]
+  }
+
+  function invalidateCardCache(path) {
+    if (path !== undefined) {
+      delete fullContentCache[path]
+      delete fullSegmentsCache[path]
+      delete cardHeights[path]
+      pendingContent.delete(path)
+      return
+    }
+    clearObjectKeys(fullContentCache)
+    clearObjectKeys(fullSegmentsCache)
+    clearObjectKeys(cardHeights)
+    pendingContent.clear()
+  }
+
+  watch(locale, () => {
+    clearObjectKeys(fullContentCache)
+  }, { flush: 'sync' })
 
   // Measures each waterfall card's rendered height so splitIntoColumns can
   // balance columns by actual height instead of just round-robin count. Skips
@@ -79,22 +119,23 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
   }
 
   async function toggleExpand(path) {
-    const newSet = new Set(expandedCards.value)
-    if (newSet.has(path)) {
-      newSet.delete(path)
-    } else {
-      newSet.add(path)
-      // Fetch full content if not cached
-      if (!fullContentCache[path]) {
-        try {
-          const res = await loadNote(path)
-          fullContentCache[path] = stripMarkdown(res.data.content || '')
-        } catch (e) {
-          console.error('Failed to fetch full content', e)
-        }
+    if (expandedCards.value.delete(path)) return
+    expandedCards.value.add(path)
+    if (Object.hasOwn(fullContentCache, path) || pendingContent.has(path)) return
+    const request = Symbol()
+    pendingContent.set(path, request)
+    try {
+      const res = await loadNote(path)
+      if (pendingContent.get(path) === request) {
+        const content = res.data.content || ''
+        fullContentCache[path] = extractCardPreview(content, locale.value).text
+        fullSegmentsCache[path] = extractCardPreviewSegments(content)
       }
+    } catch (e) {
+      console.error('Failed to fetch full content', e)
+    } finally {
+      if (pendingContent.get(path) === request) pendingContent.delete(path)
     }
-    expandedCards.value = newSet
   }
 
   // Distribute notes into N columns, greedily assigning each note to the
@@ -141,6 +182,8 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
   return {
     expandedCards,
     fullContentCache,
+    fullSegmentsCache,
+    invalidateCardCache,
     overlongStates,
     cardHeights,
     columnCount,
@@ -153,5 +196,6 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
     vCheckOverflow,
     vMeasureCard,
     cardText,
+    cardSegments,
   }
 }

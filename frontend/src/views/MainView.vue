@@ -51,52 +51,53 @@
         :show-settings="showSettings"
         :special-title="trashOpen ? t('trash.title') : ''"
         :editing="Boolean(editingNote)"
+        :scrolled="contentScrolled"
         :search-open="searchOpen"
         :has-prev-page="hasPrevPage"
         :current-folder="currentFolder"
-        :name="editName"
-        :folder="editFolder"
-        :tags="editTags"
-        :tag-input="tagInput"
         :editor-mode="editorMode"
+        :auto-save-enabled="autoSaveEnabled"
+        :save-status="saveStatus"
         :is-saving="manualSaving"
         :can-delete="Boolean(editingNote?.path)"
-        :save-button-class="saveBtnClass"
         :save-button-title="saveBtnTitle"
-        :save-problem="saveStatus === 'error' || saveStatus === 'offline' || saveStatus === 'conflict'"
         :sort-mode="sortMode"
+        :selection-mode="selectionMode && !showSettings && !trashOpen && !editingNote"
+        :selected-count="selectedCount"
+        :all-selected="allSelected"
         @toggle-mobile-menu="mobileSidebar = !mobileSidebar"
         @close-settings="showSettings = false"
         @back="goBack"
-        @update:name="editName = $event"
-        @update:tags="editTags = $event"
-        @update:tag-input="tagInput = $event"
-        @dirty="isDirty = true"
         @pick-folder="pickEditFolder"
-        @add-tag="addTag"
         @toggle-mode="toggleEditorMode"
         @save="manualSave"
         @delete="deleteCurrentNote"
         @close-search="searchOpen = false"
         @sort="setSort"
         @new-note="createNewNoteIn(currentFolder)"
+        @enter-select="enterSelectionMode"
+        @exit-select="exitSelectionMode"
+        @select-all="selectAll(activeNotesList)"
+        @clear-selection="clearSelection"
+        @batch-move="batchMove()"
+        @batch-add-tag="batchAddTag()"
+        @batch-delete="batchDelete()"
       >
         <template #special-actions>
           <button v-if="trashOpen" class="btn btn-sm btn-outline btn-danger trash-empty-button" :disabled="trashState.busy || !trashState.count" @click="trashPanel?.empty()">
-            <span class="material-icons-outlined" aria-hidden="true">delete_sweep</span>
+            <AppIcon name="delete_sweep" :size="16" />
             {{ t('trash.empty') }}
           </button>
         </template>
       </MainHeader>
 
-      <div v-if="syncChangedNotice" class="sync-changed-notice" role="status">
-        <span>{{ syncChangedNotice }}</span>
-        <button type="button" class="btn btn-sm" @click="dismissSyncNotice">✕</button>
-      </div>
+      <WorkspaceBanners sync-bar :sync-changed-notice="syncChangedNotice" @dismiss-sync="dismissSyncNotice" />
 
-      <div class="content-area" :class="{ 'is-editing': editingNote }">
-        <!-- Settings page (v-show: editor stays mounted behind) -->
-        <SettingsPanel v-show="showSettings" @close="showSettings = false" />
+      <div class="content-area" :class="{ 'is-editing': editingNote }" @scroll="contentScrolled = $event.target.scrollTop > 4">
+        <!-- Preserve settings drafts and expanded sections between visits. -->
+        <KeepAlive>
+          <SettingsPanel v-if="showSettings" @close="showSettings = false" @open-shortcuts="shortcutsVisible = true" />
+        </KeepAlive>
 
         <!-- Normal content: hidden when settings is open -->
         <div v-show="!showSettings" class="content-inner">
@@ -110,9 +111,14 @@
             v-model:tag="searchTag"
             v-model:hovered-note-path="hoveredNotePath"
             :notes="searchResults"
+            :available-tags="allTags"
+            :selection-mode="selectionMode"
+            :selected-paths="selectedPaths"
             @search="doSearch"
             @dragstart="onNoteDragStart"
-            @contextmenu="openContextMenuBtn"
+            @open-preview="openPreview"
+            @toggle-select="toggleSelect"
+            @tag-click="onTagClick"
           />
 
         <!-- Editor -->
@@ -123,100 +129,91 @@
           :editor-key="editorKey"
           :initial-content="editingNote?.content || editContent"
           :content="editContent"
+          :name="editName"
+          :folder="editFolder"
+          :tags="editTags"
+          :tag-input="tagInput"
           @update="onEditorUpdate"
           @document-ready="onEditorReady"
           @composition="composing = $event"
           @update:mode="editorMode = $event"
           @update:content="editContent = $event; isDirty = true"
+          @update:name="editName = $event"
+          @update:tags="editTags = $event"
+          @update:tag-input="tagInput = $event"
+          @dirty="isDirty = true"
+          @pick-folder="pickEditFolder"
+          @add-tag="addTag"
         />
 
         <!-- Waterfall notes view -->
         <BrowseNotesView
-            v-if="!isInitializing && !searchOpen && !editingNote && !trashOpen"
+          v-if="!isInitializing && !searchOpen && !editingNote && !trashOpen"
           v-model:hovered-note-path="hoveredNotePath"
           :notes="sortedDisplayNotes"
           :has-more="Boolean(nextNotesCursor)"
           :loading-more="loadingMoreNotes"
+          :selection-mode="selectionMode"
+          :selected-paths="selectedPaths"
           @load-more="loadMoreNotes"
           @dragstart="onNoteDragStart"
-          @contextmenu="openContextMenuBtn"
+          @open-preview="openPreview"
+          @toggle-select="toggleSelect"
+          @tag-click="onTagClick"
         />
         </div>
       </div>
 
-      <!-- File drop overlay -->
-      <div v-if="isFileDragOver" class="file-drop-overlay">
-        <div class="file-drop-inner">
-          <span class="material-icons-outlined">upload_file</span>
-          <p>{{ t('notes.dropToImport') }}</p>
-        </div>
-      </div>
+      <WorkspaceOverlays file-drop-only :is-file-drag-over="isFileDragOver" />
     </main>
 
-    <!-- Draft Restored Banner -->
-    <div v-if="showDraftRestoredBanner" class="draft-banner">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">restore</span>
-      <span>{{ t('notes.draftRestored') }}</span>
-      <button class="draft-banner-close" @click="showDraftRestoredBanner = false">
-        <span class="material-icons-outlined">close</span>
-      </button>
-    </div>
-
-    <div v-if="mediaNotice" class="draft-banner media-notice" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">image_not_supported</span>
-      <span>{{ t('media.' + mediaNotice.code) }}</span>
-      <button class="draft-banner-close" @click="mediaNotice = null">
-        <span class="material-icons-outlined">close</span>
-      </button>
-    </div>
-
-    <div v-if="pendingImageCount > 0" class="draft-banner media-pending" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">cloud_upload</span>
-      <span>{{ pendingImageCount }} {{ t('media.pendingImages') }}</span>
-      <button class="draft-banner-action" :disabled="mediaRetrying" @click="retryPendingImages">
-        {{ mediaRetrying ? t('media.retrying') : t('media.retry') }}
-      </button>
-      <button class="draft-banner-action" @click="openImageSettings">
-        {{ t('media.openSettings') }}
-      </button>
-    </div>
-
-    <FolderPickerDialog
-      :visible="folderPicker.visible"
-      :selected="folderPicker.selected"
-      :new-folder-active="folderPicker.newFolderActive"
-      :new-folder-name="folderPicker.newFolderName"
-      :folders="flatFoldersForPicker"
-      :mode="folderPicker.mode"
-      :current-folder="folderPicker.currentFolder"
-      @update:selected="folderPicker.selected = $event"
-      @update:new-folder-name="folderPicker.newFolderName = $event"
-      @close="closeFolderPicker"
-      @confirm="confirmFolderPicker"
-      @start-create="startCreateFolderInPicker"
-      @cancel-create="cancelNewFolderInPicker"
-      @submit-create="submitNewFolderInPicker"
+    <WorkspaceBanners
+      :show-draft-restored-banner="showDraftRestoredBanner"
+      :media-notice="mediaNotice"
+      :pending-image-count="pendingImageCount"
+      :media-retrying="mediaRetrying"
+      @dismiss-draft="showDraftRestoredBanner = false"
+      @dismiss-media="mediaNotice = null"
+      @retry-pending-images="retryPendingImages"
+      @open-image-settings="openImageSettings"
     />
 
-    <BasicDialogs
+    <WorkspaceOverlays
+      :folder-picker="folderPicker"
+      :flat-folders-for-picker="flatFoldersForPicker"
       :prompt-visible="promptVisible"
       :prompt-title="promptTitle"
       :prompt-value="promptValue"
       :confirm-dialog="confirmDialog"
       :copy-dialog="copyDialog"
+      :preview-visible="previewVisible"
+      :preview-note="previewNote"
+      :has-overlay-above-preview="hasBlockingDialog"
+      :shortcuts-visible="shortcutsVisible"
+      @update:selected="folderPicker.selected = $event"
+      @update:new-folder-name="folderPicker.newFolderName = $event"
+      @close-folder-picker="closeFolderPicker"
+      @confirm="confirmFolderPicker"
+      @start-create="startCreateFolderInPicker"
+      @cancel-create="cancelNewFolderInPicker"
+      @submit-create="submitNewFolderInPicker"
       @update:prompt-value="promptValue = $event"
       @submit-prompt="submitPrompt"
       @cancel-prompt="cancelPrompt"
       @accept-confirm="acceptConfirm"
       @cancel-confirm="cancelConfirm"
       @close-copy="copyDialog.visible = false"
-      @copy="copyFromDialog"
+      @copy-dialog-text="copyFromDialog"
+      @close-preview="closePreview"
+      @preview-edit="onPreviewEdit"
+      @preview-copy="onPreviewCopy"
+      @preview-duplicate="onPreviewDuplicate"
+      @preview-download="onPreviewDownload"
+      @preview-move="onPreviewMove"
+      @preview-delete="onPreviewDelete"
+      @preview-updated="onPreviewUpdated"
+      @close-shortcuts="shortcutsVisible = false"
     />
-
-    <!-- Context Menu -->
-    <ContextMenu v-if="contextMenu.visible" :visible="contextMenu.visible" :x="contextMenu.x" :y="contextMenu.y"
-      @edit="menuEditNote" @copy="menuCopyContent" @duplicate="menuDuplicateNote"
-      @download="menuDownloadNote" @move="menuMoveNote" @delete="menuDeleteNote" @close="closeContextMenu" />
 
   </div>
 </template>
@@ -226,15 +223,15 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, provide } from 'vue'
 import { useRouter, useRoute, onBeforeRouteLeave } from 'vue-router'
 import apiClient from '../api'
 import NoteEditorView from '../components/NoteEditorView.vue'
+import AppIcon from '../components/AppIcon.vue'
 import MainHeader from '../components/MainHeader.vue'
 import BrowseNotesView from '../components/BrowseNotesView.vue'
 import SearchNotesView from '../components/SearchNotesView.vue'
 import SidebarPanel from '../components/SidebarPanel.vue'
-import BasicDialogs from '../components/BasicDialogs.vue'
-import FolderPickerDialog from '../components/FolderPickerDialog.vue'
+import WorkspaceBanners from '../components/WorkspaceBanners.vue'
+import WorkspaceOverlays from '../components/WorkspaceOverlays.vue'
 import SettingsPanel from '../components/SettingsPanel.vue'
 import TrashPanel from '../components/TrashPanel.vue'
-import ContextMenu from '../components/ContextMenu.vue'
 import { useI18n } from '../i18n'
 import { useAppInit } from '../composables/useAppInit'
 import { useCardLayout } from '../composables/useCardLayout'
@@ -242,7 +239,10 @@ import { useDialogs } from '../composables/useDialogs'
 import { useAutosave } from '../composables/useAutosave'
 import { autoSaveEnabled } from '../composables/useEditorSettings'
 import { useFileImport } from '../composables/useFileImport'
-import { useContextMenu } from '../composables/useContextMenu'
+import { useMultiSelect } from '../composables/useMultiSelect'
+import { showToast } from '../composables/useToast'
+import { trashUndoOptions } from '../composables/trashUndo'
+import { withShortcut } from '../utils/shortcuts'
 import { initImageSettings, refreshImageSettings } from '../composables/useImageSettings'
 import {
   initMediaOutbox,
@@ -258,12 +258,13 @@ import { useNoteBrowser } from '../composables/useNoteBrowser.js'
 import { useNoteSearch } from '../composables/useNoteSearch.js'
 import { useNotePersistence } from '../composables/useNotePersistence.js'
 import { useFolderActions } from '../composables/useFolderActions.js'
+import { useAppSettings } from '../composables/useAppSettings.js'
 import { useWorkspaceNavigation } from '../composables/useWorkspaceNavigation.js'
 import { useSyncPolling } from '../composables/useSyncPolling.js'
 import { refreshSyncSettings, setOnSyncChanged } from '../composables/useSyncSettings.js'
 import { cloudSyncAvailable } from '../composables/runtime.js'
 import { startSyncScheduler, stopSyncScheduler, setSchedulerOnAttempt } from '../sync/browserService.js'
-import { preloadMilkdownEditor } from '../components/milkdownLoader.js'
+import { preloadRichEditor } from '../components/richEditorLoader.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -273,14 +274,12 @@ const { themeIcon, setTheme } = useTheme()
 const { isWailsApp, isLocalBuild, wailsDataDir, serverNoAuth, mobileSidebar, sidebarCollapsed, toggleSidebarCollapsed, openSections, toggleSection, initWails, changeDataDir, doLogout } = useAppInit()
 
 const showSettings = ref(false)
+const contentScrolled = ref(false)
 const trashOpen = ref(false)
 const trashPanel = ref(null)
 const trashState = ref({ count: 0, busy: true })
 const mediaRetrying = ref(false)
 const isInitializing = ref(true)
-// Start fetching the editor chunk as soon as the main view is evaluated. This
-// runs in parallel with note/folder and IndexedDB initialization.
-preloadMilkdownEditor().catch(() => {})
 
 async function retryPendingImages() {
   if (mediaRetrying.value) return
@@ -308,6 +307,7 @@ async function toggleSettings() {
   }
   await openImageSettings()
 }
+const { getDefaultHome } = useAppSettings()
 const layout = useCardLayout()
 provide('layout', layout)
 
@@ -317,12 +317,33 @@ const {
 } = useNoteSearch({ api: apiClient })
 
 const {
-  folders, currentFolder,
+  allNotes, folders, currentFolder,
   nextNotesCursor, loadingMoreNotes, sortMode,
   sortedDisplayNotes, flatFoldersForPicker,
   setSort, loadFolderNode, loadMoreNotes,
-  loadAll, refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
+  refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
 } = noteBrowser
+
+const allTags = computed(() => {
+  const counts = new Map()
+  for (const note of allNotes.value) {
+    for (const tag of note.tags || []) {
+      counts.set(tag, (counts.get(tag) || 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag]) => tag)
+})
+
+async function loadAll(...args) {
+  try {
+    return await noteBrowser.loadAll(...args)
+  } finally {
+    layout.invalidateCardCache()
+  }
+}
+
 
 const {
   confirmDialog, showConfirm, acceptConfirm, cancelConfirm,
@@ -357,6 +378,7 @@ const {
   api: apiClient,
   editor: noteEditor,
   onSaved: (savedNote, { background = false, current = true } = {}) => {
+    layout.invalidateCardCache(savedNote.path)
     if (current) updateUrlHandler(savedNote)
     if (!background) void refreshAfterSave(savedNote)
   },
@@ -367,7 +389,7 @@ const { showDraftRestoredBanner, saveStatus, replayAll, flushBeforeLeave, cancel
   editingNote, isDirty, saveNote, editContent, editName, editTags, editFolder,
   composing, enabled: autoSaveEnabled, active: computed(() => !showSettings.value), isSafelyQueued,
   reload: loadAll, ping: () => apiClient.ping({ background: true }), saveError,
-  api: apiClient, conflict,
+  api: apiClient, conflict, isSaving,
 })
 
 const {
@@ -383,7 +405,8 @@ const {
   specialView: trashOpen,
   openDocument, deleteCurrent, loadAll,
   readOutbox: outboxAll,
-  replayAll, showDraftRestoredBanner, showConfirm, t, flushBeforeLeave,
+  replayAll, showDraftRestoredBanner, confirmDiscard: message => showConfirm({ message, title: t('modals.confirm'), okLabel: t('modals.confirm') }), t, flushBeforeLeave,
+  getDefaultHome, refreshSearch: () => doSearch({ immediate: true }),
 })
 updateUrlHandler = updateUrl
 
@@ -469,21 +492,177 @@ const {
 })
 
 const {
-  contextMenu, openContextMenuBtn, closeContextMenu, menuEditNote, menuCopyContent,
-  menuDuplicateNote, menuDeleteNote, menuDownloadNote, menuMoveNote,
-} = useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog })
+  selectionMode, selectedPaths, selectedCount, enterSelectionMode, exitSelectionMode,
+  toggleSelect, selectAll, clearSelection, batchMove, batchAddTag, batchDelete,
+} = useMultiSelect({ api: apiClient, loadAll, showFolderPicker, showPrompt, t })
 
-const saveBtnClass = computed(() => {
-  return saveStatus.value === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'
-})
-const saveBtnTitle = computed(() => {
-  switch (saveStatus.value) {
-    case 'offline': return t('status.offlineTitle')
-    case 'dirty': return t('status.dirtyTitle')
-    case 'conflict': return t('status.conflictTitle')
-    case 'error': return saveError.value || t('status.errorTitle')
-    default: return t('status.syncedTitle')
+const activeNotesList = computed(() => (searchOpen.value ? searchResults.value : sortedDisplayNotes.value))
+const allSelected = computed(() => activeNotesList.value.length > 0 && selectedCount.value === activeNotesList.value.length)
+
+const shortcutsVisible = ref(false)
+const previewNote = ref(null)
+const previewVisible = computed(() => Boolean(previewNote.value))
+const hasBlockingDialog = computed(() => (
+  shortcutsVisible.value
+  || promptVisible.value
+  || confirmDialog.visible
+  || folderPicker.visible
+  || copyDialog.visible
+))
+
+function openPreview(note) {
+  previewNote.value = note
+}
+
+function closePreview() {
+  previewNote.value = null
+}
+
+function onPreviewEdit(note) {
+  closePreview()
+  if (note) void openNote(note)
+}
+
+async function copyTextWithFallback(content) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(content)
+      showToast(t('toast.copied'))
+      return
+    } catch (_) {}
   }
+
+  const ta = document.createElement('textarea')
+  ta.value = content
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:none;outline:none;font-size:16px;opacity:0.01;'
+  document.body.appendChild(ta)
+  ta.focus({ preventScroll: true })
+  ta.setSelectionRange(0, content.length)
+  const ok = document.execCommand('copy')
+  document.body.removeChild(ta)
+  if (ok) {
+    showToast(t('toast.copied'))
+    return
+  }
+
+  copyDialog.content = content
+  copyDialog.visible = true
+}
+
+async function onPreviewCopy(note, preloadedContent) {
+  if (!note) return
+  try {
+    const content = typeof preloadedContent === 'string'
+      ? preloadedContent
+      : (await apiClient.getNote(note.path)).data.content || ''
+    await copyTextWithFallback(content)
+  } catch (e) {
+    showToast(t('errors.copyFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDownload(note, preloadedContent) {
+  if (!note) return
+  try {
+    const content = typeof preloadedContent === 'string'
+      ? preloadedContent
+      : (await apiClient.getNote(note.path)).data.content || ''
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = (note.name || 'note') + '.md'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    showToast(t('errors.downloadFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDuplicate(note) {
+  closePreview()
+  if (!note) return
+  try {
+    await apiClient.duplicateNote(note.path)
+    await loadAll()
+    showToast(t('toast.duplicated'))
+  } catch {
+    showToast(t('toast.duplicateFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewMove(note) {
+  closePreview()
+  if (!note) return
+  const noteParts = note.path.split('/')
+  const curFolder = noteParts.length > 1 ? noteParts.slice(0, -1).join('/') : ''
+  const dest = await showFolderPicker(curFolder, { mode: 'move', currentFolder: curFolder })
+  if (dest === null) return
+  try {
+    await apiClient.moveNote(note.path, dest)
+    await loadAll()
+    if (editingNote.value && editingNote.value.path === note.path) {
+      const newPath = dest ? dest + '/' + note.path.split('/').pop() : note.path.split('/').pop()
+      openNote({ path: newPath })
+    }
+    showToast(t('toast.moved'))
+  } catch (e) {
+    showToast(t('errors.moveFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDelete(note) {
+  closePreview()
+  if (!note) return
+  try {
+    const result = await apiClient.deleteNote(note.path)
+    const id = result?.data?.trashId
+    showToast(t('toast.movedToTrash'), trashUndoOptions({
+      api: apiClient, ids: id ? [id] : [], loadAll, showToast, t,
+    }))
+    await loadAll()
+    if (editingNote.value && editingNote.value.path === note.path) _forceNewNote()
+  } catch (e) {
+    showToast(t('errors.deleteFailed'), { variant: 'error' })
+  }
+}
+
+function onPreviewUpdated(note) {
+  layout.invalidateCardCache(note?.path)
+  void loadAll()
+}
+
+function onTagClick(tag) {
+  searchTag.value = tag
+  searchQuery.value = ''
+  void openSearchPanel()
+  void doSearch({ immediate: true })
+}
+
+watch(currentFolder, () => exitSelectionMode())
+watch(editingNote, (note) => {
+  if (note) {
+    exitSelectionMode()
+    closePreview()
+  }
+})
+watch(showSettings, (open) => { if (open) exitSelectionMode() })
+watch(trashOpen, (open) => { if (open) exitSelectionMode() })
+watch([editingNote, showSettings, searchOpen, trashOpen], () => { contentScrolled.value = false })
+
+const saveBtnTitle = computed(() => {
+  let label
+  switch (saveStatus.value) {
+    case 'offline': label = t('status.offlineTitle'); break
+    case 'saving':
+    case 'dirty': label = t('status.dirtyTitle'); break
+    case 'conflict': label = t('status.conflictTitle'); break
+    case 'error': label = saveError.value || t('status.errorTitle'); break
+    default: label = t('status.syncedTitle'); break
+  }
+  return withShortcut(label, 'Mod+S')
 })
 
 function manualSave() {
@@ -513,22 +692,120 @@ function toggleTheme() {
   setTheme(isDark ? 'light' : 'dark')
 }
 
+function isEditableTarget(el) {
+  return Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"], .ProseMirror'))
+}
+
 function handleGlobalKeydown(e) {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-    e.preventDefault()
-    if (editingNote.value) {
+  if (e.key === 'Escape') {
+    if (e.defaultPrevented) return
+    if (shortcutsVisible.value) {
+      e.preventDefault()
+      shortcutsVisible.value = false
+      return
+    }
+    if (copyDialog.visible) {
+      e.preventDefault()
+      copyDialog.visible = false
+      return
+    }
+    if (confirmDialog.visible) {
+      e.preventDefault()
+      cancelConfirm()
+      return
+    }
+    if (promptVisible.value) {
+      e.preventDefault()
+      cancelPrompt()
+      return
+    }
+    if (folderPicker.visible) {
+      e.preventDefault()
+      closeFolderPicker()
+      return
+    }
+    if (previewVisible.value) {
+      e.preventDefault()
+      closePreview()
+      return
+    }
+    if (showSettings.value) {
+      e.preventDefault()
+      showSettings.value = false
+      return
+    }
+    if (searchOpen.value) {
+      e.preventDefault()
+      searchOpen.value = false
+      return
+    }
+    if (selectionMode.value) {
+      e.preventDefault()
+      exitSelectionMode()
+    }
+    return
+  }
+
+  if (hasBlockingDialog.value) return
+
+  const mod = e.ctrlKey || e.metaKey
+  const key = e.key.toLowerCase()
+
+  if (mod && !e.altKey && !e.shiftKey && key === 's') {
+    if (editingNote.value && !previewVisible.value) {
+      e.preventDefault()
       void manualSave()
     }
+    return
   }
-  if (e.key === 'Escape') {
-    closeContextMenu()
+  if (mod && e.shiftKey && !e.altKey && key === 'm') {
+    if (editingNote.value && !previewVisible.value) {
+      e.preventDefault()
+      void toggleEditorMode()
+    }
+    return
+  }
+  if (mod && !e.altKey && !e.shiftKey && key === 'k') {
+    if (!previewVisible.value) {
+      e.preventDefault()
+      void openSearchPanel()
+    }
+    return
+  }
+  if (((mod && !e.altKey && !e.shiftKey) || (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey)) && key === 'n') {
+    if (!previewVisible.value) {
+      e.preventDefault()
+      void newNote()
+    }
+    return
+  }
+  if (!mod && !e.altKey && !e.shiftKey && key === 'e' && !isEditableTarget(e.target)) {
+    if (previewVisible.value && previewNote.value) {
+      e.preventDefault()
+      onPreviewEdit(previewNote.value)
+    }
+    return
+  }
+  if (e.key === '?' && !mod && !e.altKey && !isEditableTarget(e.target) && !previewVisible.value) {
+    e.preventDefault()
+    shortcutsVisible.value = !shortcutsVisible.value
   }
 }
 
+let cancelEditorPreload
+
 onMounted(async () => {
+  const preload = () => preloadRichEditor().catch(() => {})
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(preload)
+    cancelEditorPreload = () => window.cancelIdleCallback(id)
+  } else {
+    const id = window.setTimeout(preload, 800)
+    cancelEditorPreload = () => window.clearTimeout(id)
+  }
   window.addEventListener('keydown', handleGlobalKeydown)
   // Hard bootstrap order: image settings and media-outbox hydration must
-  // complete before the editor mounts, so the proxyDomURL mapping exists
+  // complete before the editor mounts, so the object URL mapping exists
   // before any note markdown is rendered.
   await initImageSettings()
   await initMediaOutbox()
@@ -550,6 +827,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  cancelEditorPreload?.()
   window.removeEventListener('keydown', handleGlobalKeydown)
   syncPolling.stop()
   if (isLocalBuild) stopSyncScheduler()
@@ -585,6 +863,7 @@ provide('dnd', dnd)
 
 /* ======= MAIN CONTENT ======= */
 .main-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -592,17 +871,6 @@ provide('dnd', dnd)
   min-width: 0;
 }
 /* ======= CONTENT AREA ======= */
-.sync-changed-notice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
-  padding: 8px 16px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-secondary);
-}
 .content-area {
   flex: 1;
   overflow-y: auto;
@@ -625,53 +893,6 @@ provide('dnd', dnd)
   background: var(--bg);
 }
 
-/* Draft Restored Banner */
-.draft-banner {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--primary-dark, #3a6bc4);
-  color: var(--on-accent);
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 13px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-  z-index: 2000;
-  max-width: calc(100vw - 32px);
-}
-.draft-banner-close {
-  background: none;
-  border: none;
-  color: var(--on-accent);
-  cursor: pointer;
-  padding: 0;
-  margin-left: 4px;
-  display: flex;
-  align-items: center;
-  opacity: 0.8;
-}
-.draft-banner-close:hover { opacity: 1; }
-
-.media-notice { bottom: 64px; }
-.media-pending { bottom: 64px; }
-.media-notice + .media-pending { bottom: 116px; }
-.draft-banner-action {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 4px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.draft-banner-action:disabled { cursor: default; opacity: 0.6; }
-
 @media (max-width: 768px) {
   /* Prevent iOS zoom on input focus by ensuring font-size >= 16px */
   .input,
@@ -682,34 +903,4 @@ provide('dnd', dnd)
   /* 2-col handled by JS columnCount, CSS just ensures gap stays */
 }
 
-/* ===== FILE DROP OVERLAY ===== */
-.file-drop-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: rgba(100, 149, 237, 0.10);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.file-drop-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  background: var(--bg-card);
-  border: 2px dashed var(--primary);
-  border-radius: var(--radius-lg);
-  padding: 48px 64px;
-  color: var(--primary-dark);
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
-}
-.file-drop-inner .material-icons-outlined {
-  font-size: 48px;
-  color: var(--primary);
-}
 </style>

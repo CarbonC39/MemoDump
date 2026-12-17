@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="frontend/public/memodump.svg" alt="MemoDump logo" width=150/>
+  <img src="frontend/public/memodump.svg" alt="MemoDump logo" width="120" />
 </p>
 
 <p align="center">
@@ -14,408 +14,188 @@
   <img alt="PWA" src="https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white" />
   <img alt="Wails" src="https://img.shields.io/badge/Desktop-Wails-red?logo=go" />
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white" />
+  <img alt="Nix Flake" src="https://img.shields.io/badge/Nix-Flake-5277C3?logo=nixos&logoColor=white" />
 </p>
 
 <p align="center">
   <a href="https://memodump.carbonc.cc/">Website</a> ·
-  <a href="https://memo.lomia.uk/">Online</a>
+  <a href="https://memo.lomia.uk/">Online</a> ·
   <a href="https://ko-fi.com/carbonc">Donate</a>
 </p>
 
-A simple, clean, easy-to-use, neurodiversity-friendly Markdown notes app. Run it as a self-hosted web server, a native desktop application (via [Wails](https://wails.io/)), or a Docker container. There's even a ready-to-use [online version](https://memo.lomia.uk/)!
+A simple, low-noise, neurodivergent-friendly Markdown notes app. Run it as a self-hosted web server, as a native desktop app (based on [Wails](https://wails.io/)), or deploy it directly with Docker. There's even an [online version](https://memo.lomia.uk/) you can use right away!
 
-> The [online version](https://memo.lomia.uk/) stores data in the browser when sync is not enabled. Clearing browser data may result in lost notes.
+<p align="center">
+  <img src="images/demo.png" alt="MemoDump walkthrough" width="100%" />
+</p>
+
+<p align="center">
+  <img src="images/waterfall-view.avif" alt="Waterfall notes view" width="49%" />
+  <img src="images/md-editor.avif" alt="Markdown editor view" width="49%" />
+</p>
 
 ---
 
 ## Why MemoDump?
 
-Lost in formatting and organising, we end up focusing less on the content itself. MemoDump just wants you to start writing quickly and stay focused on your thoughts, so it keeps the design deliberately low-friction.
+Lost in formatting polish and structural organization, we end up focusing less on the content itself. MemoDump just wants you to start recording quickly and stay focused on your thoughts, so it keeps the design as burden-free as possible.
 
-- No need for complex databases or nested structures — you don't even have to name a note. Everything beyond the content is optional.
-- MemoDump works hard to make information stand out: waterfall card view for notes, and no secondary menus unless necessary — friendly to your working memory.
-
----
-
-## Features
-
-- **Write in Markdown** — Use a rich editor or edit the Markdown directly.
-- **Capture thoughts quickly** — Start writing without having to name every note.
-- **Keep notes organised** — Group notes in folders and find them with search.
-- **Add images as you write** — Paste or drop images into a note.
-- **Browse visually** — Scan notes in a waterfall card view.
-- **Adjust the sidebar** — Drag its edge to make room for your notes.
-- **Recover deleted notes** — Restore them from Trash, with optional automatic emptying.
-- **Sync across devices** — Use S3, WebDAV, or Dropbox for your notes.
-- **Save as you go** — Changes to existing notes are saved automatically.
-- **Adjust the appearance** — Choose fonts, adjust text size, and add custom CSS.
-- **Work offline in the PWA** — Keep writing without a connection.
-- **Web, desktop, and PWA** — Use the online version, host your own, or install the app.
-
-<p align="center">
-  <img src="images/md-editor.avif" alt="Markdown editor view"/>
-  <img src="images/waterfall-view.avif" alt="Waterfall notes view"/>
-</p>
+- No complex databases or nesting required — you don't even need to name your notes; everything beyond content is supplementary.
+- MemoDump strives to keep information out in the open: notes in a waterfall layout, no second-level menus unless necessary — friendly to working memory.
 
 ---
 
-## CLI Server
+## Core Features
 
-### Quick start
+- **WYSIWYG Markdown editor** — Built on Vue 3, Tiptap, and PrismJS syntax highlighting; easy to use even if you can't remember Markdown syntax!
+- **Waterfall cards & reading popup** — Overwhelmed by a pile of `.md` files? The waterfall lets you skim every note's content at a glance; click to open the full text.
+- **Image hosting & cloud sync** — Paste or drop images into a local vault, S3-compatible storage, or WebDAV; sync across devices via **S3, WebDAV, or Dropbox** (experimental).
+- **Customizable styling** — Eye-friendly light/dark themes, detailed font presets and sizes, and custom CSS.
+- **PWA offline use** — Notes are stored in your current browser and keep working offline; on mobile it feels just like a native app.
+
+There's much more — **auto-save**, **global search**, **Trash**… waiting for you to explore!
+
+---
+
+## Quick Start
+
+| Mode | How to start | Notes |
+|------|--------------|-------|
+| **Online PWA** | Open [memo.lomia.uk](https://memo.lomia.uk/) | Offline-ready in IndexedDB; enable Cloud Sync or back up before clearing site data. |
+| **CLI Server** | `memodump --data ./notes` | Opens on `http://localhost:8080`. Add `--user` and `--pass` when exposing to a network. |
+| **Docker** | `docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest` | Headless CLI server (`linux/amd64`, `linux/arm64`). Tags: `latest`, `vX.Y.Z`, `vX.Y`. |
+| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | Runs directly on Linux & macOS. |
+| **Desktop App** | Download from [Releases](https://github.com/carbonc39/memodump/releases) | Native Wails window for Windows, macOS, and Linux. |
+
+---
+
+## Nix / NixOS
+
+Run directly or enter the development shell:
 
 ```sh
-# No authentication (personal / trusted-network use)
-memodump --data ./notes
+# Run directly without installing
+nix run github:carbonc39/memodump -- --data ./notes
 
-# With credentials
-memodump --data ./notes --user alice --pass secret
-
-# Custom port
-memodump --data ./notes --user alice --pass secret --port 9090
+# Enter the development shell
+nix develop
 ```
 
-Open `http://localhost:8080` in your browser (or the custom port).
+Run as a systemd service:
 
-### Flags
+```nix
+# flake.nix
+{
+  inputs.memodump.url = "github:carbonc39/memodump";
+}
+```
 
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--data` | Path to notes directory (required) | — |
-| `--user` | Login username | — |
-| `--pass` | Login password | — |
-| `--port` | HTTP port | `8080` |
-| `--css` | Custom CSS file injected into the UI | — |
+```nix
+# configuration.nix
+{ inputs, ... }: {
+  imports = [ inputs.memodump.nixosModules.default ];
 
-### Configuration sources
+  services.memodump = {
+    enable = true;
+    port = 8080;
+    dataDir = "/var/lib/memodump";
+    environmentFile = "/run/secrets/memodump.env"; # optional: MEMODUMP_USER / MEMODUMP_PASS / S3
+  };
+}
+```
 
-Settings can be supplied three ways, in priority order:
+---
 
-| Priority | Source | Notes |
-|----------|--------|-------|
-| 1 (highest) | CLI flags | `--user alice --pass secret` |
-| 2 | Environment variables | `MEMODUMP_DATA`, `MEMODUMP_USER`, `MEMODUMP_PASS`, `MEMODUMP_PORT`, `MEMODUMP_CSS` |
-| 3 (lowest) | `.env` file in working directory | `DATA=`, `USER=`, `PASS=`, `PORT=`, `CSS=` |
+## Configuration
 
-**.env file example**
+### CLI Flags & Precedence
+
+Settings resolve in order: **CLI flags** > **Environment variables** > **`.env` file** in the working directory.
+
+| Flag | Env Var | `.env` Key | Description | Default |
+|------|---------|------------|-------------|---------|
+| `--data` | `MEMODUMP_DATA` | `DATA` | Path to notes directory *(required)* | — |
+| `--user` | `MEMODUMP_USER` | `USER` | Login username *(no-auth if omitted)* | — |
+| `--pass` | `MEMODUMP_PASS` | `PASS` | Login password | — |
+| `--port` | `MEMODUMP_PORT` | `PORT` | HTTP listen port | `8080` |
+| `--css` | `MEMODUMP_CSS` | `CSS` | Custom CSS file injected into the UI | — |
 
 ```env
+# .env example
 DATA=./notes
 USER=alice
 PASS=secret
 PORT=9090
-CSS=./custom.css
 ```
 
-Cloud sync has no CLI surface: the CLI Web server does not sync (see
-[Cloud sync](#cloud-sync-experimental)); the Wails desktop build reads its sync
-state from the OS application-data directory.
+> **Desktop App (Wails):** Automatically uses `DATA=` from `.env` or creates `./data` on first launch, then remembers your choice in the OS config directory. Use **Data Folder** in the sidebar to switch vaults.
 
-Lines starting with `#` and blank lines are ignored. Values are not quote-stripped.
+### Image Hosting & Cloud Sync
 
-### No-auth mode
+- **Images:** Web and Wails store pasted/dropped images in `<dataDir>/.images/` by default; all builds (including the PWA) can upload to an **S3-compatible** bucket or **WebDAV** via **Settings → Images**. Optional periodic cleanup removes unreferenced images after a 7-day grace period.
+- **Cloud Sync (experimental):** Keeps notes synced across Wails desktop and PWA using **S3**, **WebDAV**, or **Dropbox** (**Settings → Cloud Sync**). Sync is eventual (not real-time) and not end-to-end encrypted — use a private bucket/folder and avoid overlapping with other file-sync tools (iCloud, OneDrive, Dropbox desktop) on the same vault.
 
-If no credentials are configured from any source, the server starts in **no-auth mode** — all API endpoints are accessible without a session cookie.
+<details>
+<summary>Environment variables for Image S3 & Cloud Sync</summary>
 
-```sh
-memodump --data ./notes
-# WARNING: No credentials configured — running in no-auth mode (all requests allowed)
-```
+#### Image S3 (`MEMODUMP_IMAGE_S3_*`)
+
+Overrides the Images settings panel (which becomes read-only):
+
+- `MEMODUMP_IMAGE_S3_ENDPOINT`, `MEMODUMP_IMAGE_S3_REGION`, `MEMODUMP_IMAGE_S3_BUCKET`
+- `MEMODUMP_IMAGE_S3_PREFIX`, `MEMODUMP_IMAGE_S3_PUBLIC_URL`
+- `MEMODUMP_IMAGE_S3_ACCESS_KEY`, `MEMODUMP_IMAGE_S3_SECRET_KEY`, `MEMODUMP_IMAGE_S3_FORCE_PATH_STYLE`
+
+#### Cloud Sync (`MEMODUMP_SYNC_*`)
+
+Overrides the Cloud Sync settings panel for Wails:
+
+| Variable | Description |
+|----------|-------------|
+| `MEMODUMP_SYNC_PROVIDER` | `s3`, `webdav`, or `dropbox` |
+| `MEMODUMP_SYNC_ENDPOINT` | S3 or WebDAV endpoint URL |
+| `MEMODUMP_SYNC_BUCKET` / `MEMODUMP_SYNC_PREFIX` | Private S3 bucket and optional object prefix |
+| `MEMODUMP_SYNC_REGION` | S3 region (default `us-east-1`) |
+| `MEMODUMP_SYNC_ACCESS_KEY` / `MEMODUMP_SYNC_SECRET_KEY` | S3 credentials |
+| `MEMODUMP_SYNC_FORCE_PATH_STYLE` | Set `1` for path-style S3 (MinIO, R2, LocalStack) |
+| `MEMODUMP_SYNC_USERNAME` / `MEMODUMP_SYNC_PASSWORD` / `MEMODUMP_SYNC_ROOT_PATH` | WebDAV credentials and root path |
+| `MEMODUMP_SYNC_ACCOUNT_ID` / `MEMODUMP_SYNC_ACCESS_TOKEN` / `MEMODUMP_SYNC_APP_KEY` / `MEMODUMP_SYNC_REFRESH_TOKEN` | Dropbox credentials |
+
+</details>
 
 ---
 
-## Desktop App (Wails)
+## Building from Source
 
-The Wails build wraps the same backend in a native window.
-
-- On first launch the data directory is resolved automatically (no dialog):
-  1. `DATA=` key in a `.env` file next to the binary / in the working directory
-  2. `./data` subfolder of the working directory (auto-created if absent)
-- The chosen path is saved to the OS user-config directory and reused on subsequent launches.
-- Use the **Data Folder** button in the sidebar to pick a different folder (restart required to apply).
-- Always runs in no-auth mode (credentials are not applicable).
-
-**Config file location**
-
-| OS | Path |
-|----|------|
-| Windows | `%APPDATA%\memodump\config.json` |
-| macOS | `~/Library/Application Support/memodump/config.json` |
-| Linux | `~/.config/memodump/config.json` |
-
----
-
-## Docker
-
-Pre-built images are published to GitHub Container Registry on every tagged release: `ghcr.io/carbonc39/memodump`. The image runs the headless CLI server only.
+Requires **Go 1.25+** and **Node 20+**. The frontend is built with **Vue 3 + Tiptap + PrismJS** and embedded into the Go binary.
 
 ```sh
-# No authentication
-docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest
-
-# With credentials and a custom port
-docker run -d -p 9090:9090 -v ./notes:/data \
-  -e MEMODUMP_USER=alice -e MEMODUMP_PASS=secret -e MEMODUMP_PORT=9090 \
-  ghcr.io/carbonc39/memodump:latest
-```
-
-The data volume mounts to `/data` (set via `MEMODUMP_DATA=/data` inside the image). Available tags: `latest`, `vX.Y.Z`, `vX.Y`. All [CLI environment variables](#configuration-sources) work the same way inside the container. Cloud sync does not run in the container: the image is the headless CLI server, whose browser clients share one server vault (see [Cloud sync](#cloud-sync-experimental)).
-
-Build the image locally with `docker build -t memodump .` (see `Dockerfile`).
-
----
-
-## Building
-
-### Prerequisites
-
-- Go 1.25+
-- Node 20+ with npm
-
-Before preparing a release, complete the [manual testing checklist](docs/manual-testing.md).
-
-### CLI server
-
-```sh
-# Build frontend
+# 1. CLI server
 cd frontend && npm install && npm run build && cd ..
-
-# Build for current platform
 go build -o memodump .
 
-# Cross-compile example (Linux arm64)
-GOOS=linux GOARCH=arm64 go build -o memodump-linux-arm64 .
-```
-
-### Desktop app (Wails)
-
-```sh
-# Install Wails CLI (once)
+# 2. Desktop app (Wails)
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
+wails build                          # production build -> build/bin/
+wails dev                            # hot-reload dev mode
 
-# Production build
-wails build
-
-# Development (hot-reload)
-wails dev
+# 3. Pure frontend / PWA (IndexedDB + browser sync; requires HTTPS or localhost)
+cd frontend && npm run build:local   # static bundle in frontend/dist
 ```
 
-Output is placed in `build/bin/`.
+> **Linux Wails note:** On Debian 13 / Ubuntu ≥ 24.04 (`webkit2gtk-4.0` was replaced by `4.1`), install `libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-bin` and build with `wails build -tags "webkit2_41"`.
 
-> **Note:** `wails dev` opens a terminal window for its hot-reload proxy — this is expected. Production builds (`wails build`) use `-H windowsgui` on Windows and produce a GUI-only binary with no console.
-
-**Linux system dependencies.** Wails links against GTK 3 and WebKitGTK. On Debian
-12 / Ubuntu ≤ 23.10 install `libgtk-3-dev libwebkit2gtk-4.0-dev` (plus
-`libayatana-appindicator3-dev` and `librsvg2-bin` for the tray/icon tooling). On
-Debian 13 / Ubuntu ≥ 24.04, `webkit2gtk-4.0` no longer exists — only
-`webkit2gtk-4.1` — so install `libgtk-3-dev libwebkit2gtk-4.1-dev` and build
-with the `webkit2_41` tag:
-
-```sh
-sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-bin
-wails build -tags "webkit2_41"
-```
-
-Without the tag, `wails build` fails at bindings generation with
-`webkit2gtk-4.0 was not found`.
-
-### Pure frontend / PWA
-
-A browser-only build with no Go server: notes live in IndexedDB and cloud sync
-runs in the browser (see [Cloud sync](#cloud-sync-experimental)). Build it with
-`VITE_LOCAL=1` and serve the static `dist` directory, or run the local dev
-server with `npm run dev:local` (Vite serves it directly and proxies `/api` to
-a local server for non-sync features):
-
-```sh
-cd frontend && npm run build:local           # production build (verified local mode)
-cd frontend && npm run dev:local            # hot-reload dev server
-```
-
-`frontend/vercel.json` makes Vercel use this local build and serves `dist` as
-a Vite SPA. After deployment, `/build-mode.json` must return `{"mode":"local"}`;
-if it does not, the Vercel project's Root Directory is not `frontend` or a
-dashboard build-command override is taking precedence over the repository.
-
-The browser build must run in a **secure context**: serve it over HTTPS (or
-`http://localhost` during development). Web Locks, `crypto.subtle`, and secure
-IndexedDB rely on it, and a second device must not be pointed at a plain LAN
-HTTP address.
-
-### Build tags reference
+<details>
+<summary>Go build tags reference</summary>
 
 | Tag | Used by | Entry point |
 |-----|---------|-------------|
 | *(none)* | `go build .` | `main_cli.go` |
 | `production` | `wails build` | `main_wails.go` |
 | `dev` | `wails dev` | `main_wails.go` |
-| `bindings` | Wails JS-binding generation (internal) | `main_wails.go` |
+| `bindings` | Wails JS binding generation | `main_wails.go` |
 
----
-
-## Image support
-
-Image storage across the three builds:
-
-| Build | Default | Configurable |
-|-------|---------|--------------|
-| Web server | Local vault (`<dataDir>/.images/`) | S3-compatible (settings panel or environment) |
-| Wails desktop | Local vault (`<dataDir>/.images/`) | S3-compatible (settings panel) |
-| Pure frontend / PWA | Off (image links only) | S3-compatible (settings panel, browser-direct) |
-
-- Paste or drop image files in the editor to insert them. The local vault stores
-  images under the data dir and the markdown keeps a relative URL
-  (`/api/images/<key>`) that resolves only inside the app origin — the
-  portability tradeoff of self-hosted images.
-- **S3 mode requires the bucket to be publicly readable** (otherwise images
-  show 403). The pure-frontend build additionally needs bucket CORS configured
-  (allow the app origin, `PUT/POST/GET/HEAD`, `Content-Type` and `x-amz-*`
-  headers, and expose `ETag` for multipart uploads).
-- **Privacy notice**: in S3 mode images are publicly readable by anyone with
-  the link; the content hash is not access control, and identical files
-  produce identical links. Do not upload images that must stay private.
-- Images pasted offline are kept in browser IndexedDB and upload automatically
-  once connectivity returns; an entry is removed only after the image is
-  uploaded and verified readable (a few orphan objects may remain, which is
-  accepted).
-- **Optional periodic cleanup** (settings → Images): when enabled, the server
-  periodically deletes images no note references (local vault and S3, with a
-  7-day grace period; in S3 mode deletion is remote and permanent), and the
-  web/Wails build additionally removes permanently-failed pending entries after
-  30 days. Use a dedicated bucket/prefix for MemoDump so other files are never
-  affected. Cleanup is off by default.
-- Security: image keys are `sha256(content) + canonical extension` (JPEG is
-  always `.jpg`); the server validates the content hash, magic bytes and the
-  extension match. Only png/jpg/gif/webp/avif are accepted — **no SVG**
-  (same-origin stored-XSS risk).
-
-The web server can also be configured via environment:
-`MEMODUMP_IMAGE_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_PREFIX`, `_PUBLIC_URL`,
-`_ACCESS_KEY`, `_SECRET_KEY`, `_FORCE_PATH_STYLE` (higher priority than the
-settings panel, which becomes read-only).
-
----
-
-## Cloud sync (experimental)
-
-Cloud sync keeps two or more MemoDump installations' Markdown notes in sync
-through an S3-compatible bucket; enable it from settings in the online version
-and the Wails desktop app. It is eventual, not real-time, synchronization: a
-change on device A is uploaded on A's next run and downloaded on B's next run,
-so normal latency is about two intervals.
-
-Configure note sync from **Settings → Cloud sync** — the panel persists endpoint,
-region, bucket, prefix, access/secret key, and path style in the OS user-config
-directory (`<user-config>/memodump/sync-config.json`). The secretKey is stored
-server-side and never returned to the UI; leaving it blank when reconnecting
-keeps the current secret. The panel refuses to change the provider while sync is
-connected (Disconnect first, then edit). The panel combines saving and the
-provider capability check into one **Connect** action.
-
-- The PWA keeps its own S3 configuration in browser localStorage. The bucket
-  must allow signed traffic from the app origin. Sync runs only while the page
-  or PWA is open — closing it stops sync, and no background work happens
-  afterwards. The PWA vault, sync identity, snapshot, and recovery copies live
-  in IndexedDB: clearing site data, or using a private browsing window, discards
-  or isolates them, so local unsynced changes and recovery copies are lost.
-- The Wails desktop keeps its sync device state — the Device ID and path→Replica
-  registry, the connection record, one disposable snapshot, and the recovery
-  copies — in the OS application-data directory, outside the vault. Do not
-  delete it while a vault is connected or the replica will re-onboard
-  conservatively.
-
-The provider can also be supplied entirely with environment variables — they
-take precedence over the saved file and make the panel read-only:
-
-| Variable | Meaning |
-|----------|---------|
-| `MEMODUMP_SYNC_ENDPOINT` | S3-compatible endpoint URL (e.g. `https://s3.region.amazonaws.com`). Plain HTTP is allowed only for `localhost`/loopback development. The endpoint must not carry a path. |
-| `MEMODUMP_SYNC_BUCKET` | A **private** bucket. |
-| `MEMODUMP_SYNC_PREFIX` | Optional object prefix (e.g. `memo/vault-a`). |
-| `MEMODUMP_SYNC_REGION` | Region (default `us-east-1`). |
-| `MEMODUMP_SYNC_ACCESS_KEY` / `MEMODUMP_SYNC_SECRET_KEY` | Credentials. |
-| `MEMODUMP_SYNC_FORCE_PATH_STYLE` | `1` for path-style addressing (MinIO, R2, LocalStack). |
-
-A connected replica (you clicked **Connect** once) runs automatically while its
-runtime is open: once after a **10-second startup delay**, then every **five
-minutes**, plus immediately after a successful connection. **Sync now** in the
-settings panel still forces an immediate run. The schedule is identical for the
-Wails desktop (while the app is open) and the PWA (while the page is open), and
-no sync runs after a runtime closes. A transient provider failure retries with
-in-memory backoff (`1m, 2m, 5m, 10m, 30m`, honoring a larger provider
-`Retry-After`, reset by success; restart forgets it). An
-auth/permission/quota/mismatch failure **pauses automatic sync** for the rest of
-the runtime — the status shows the paused reason — while **Sync now** still works;
-a successful manual run or reconnect clears the pause.
-
-The settings panel shows connection state, the last successful sync, actionable
-errors, and recovery copies. **Disconnect** stops automatic runs and keeps your
-identity and provider configuration, so **Reconnect** resumes cleanly.
-
-Notes:
-
-- **Sync is not end-to-end encrypted.** Use a private bucket and restrict its
-  credentials.
-- **Deletes propagate to every device.** The durable **recovery copies** the app
-  writes before a pulled deletion can be inspected and restored from the
-  settings panel.
-- **Do not combine with another filesystem sync tool.** Do not place the same
-  vault under Dropbox/iCloud/OneDrive, git automation, or another file-sync tool
-  while cloud sync is enabled — the two tools would race on the same Markdown
-  files.
-- **Connect different storage** discards this replica's snapshot and connection
-  pin so you can deliberately switch providers or recreate a lost repository. A
-  normal run never re-creates a lost repository on its own.
-
----
-
-## Project structure
-
-```
-memodump/
-├── main_cli.go       # CLI entry point (build tag: !production && !dev && !bindings)
-├── main_wails.go     # Wails entry point (build tag: production || dev || bindings)
-├── app_wails.go      # Wails App struct — startup, data-dir config, change-folder dialog
-├── server.go         # Shared: package vars + buildAPIMux()
-├── api.go            # Note & folder API handlers
-├── auth.go           # Session auth middleware and login/logout handlers
-├── wails.json        # Wails project config
-├── frontend/         # Vue 3 + Milkdown frontend (built into binary via embed)
-│   └── src/
-│       ├── views/MainView.vue
-│       └── style.css
-├── Dockerfile        # Headless CLI server image (multi-stage: frontend → go build → distroless)
-└── .github/workflows/build.yml   # CI/CD (primary) — see below
-```
-
----
-
-## CI / CD
-
-CI runs on **GitHub Actions** (`.github/workflows/build.yml`), triggered on every push/PR to `public` and on `v*` tags.
-
-### `build-cli` — CLI cross-compilation
-
-| Target | Output |
-|--------|--------|
-| Linux amd64 | `memodump-server-linux-amd64` |
-| Linux arm64 | `memodump-server-linux-arm64` |
-| Linux arm | `memodump-server-linux-arm` |
-| Windows amd64 | `memodump-server-windows-amd64.exe` |
-| Windows 386 | `memodump-server-windows-386.exe` |
-| macOS amd64 | `memodump-server-darwin-amd64` |
-| macOS arm64 | `memodump-server-darwin-arm64` |
-
-### `build-desktop` — Wails desktop builds
-
-Gated to `v*` tags / manual dispatch (native macOS/Windows/Linux runners bill more, so they don't run on every push): Windows amd64, macOS universal, Linux amd64.
-
-### `docker` — Docker image
-
-Also gated to `v*` tags / manual dispatch. Builds `linux/amd64` + `linux/arm64` and pushes to `ghcr.io/carbonc39/memodump`, tagged `latest`, `vX.Y.Z`, and `vX.Y`.
-
-### `release` — GitHub Release
-
-Triggered only on `v*` tags. Collects every build artifact onto a GitHub Release.
+</details>
 
 ---
 

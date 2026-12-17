@@ -39,6 +39,17 @@ describe('note CRUD', () => {
     expect(got.tags).toEqual(['x', 'y'])
   })
 
+  it.each(['《中文》中文#1', '100%完成', 'C++ & Go #2'])('roundtrips the local title %s', async name => {
+    const folder = '中文#目录'
+    await localApi.createFolder(folder)
+    const { data: created } = await localApi.createNote({ name, folder, content: 'original' })
+    const path = folder + '/' + name + '.md'
+    expect(created.path).toBe(path)
+    await localApi.updateNote(path, { content: 'updated', baseRevision: created.revision })
+    const { data: note } = await localApi.getNote(path)
+    expect(note).toMatchObject({ name, path, content: 'updated' })
+  })
+
   it('auto-names with a timestamp when no name given', async () => {
     const created = (await localApi.createNote({ content: 'x' })).data
     expect(created.path).toMatch(/^\d{4}-\d{2}-\d{2}_\d{6}\.md$/)

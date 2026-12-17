@@ -3,18 +3,19 @@
     <p v-if="error" class="trash-error" role="alert">{{ error }}</p>
     <p v-else-if="loading" class="trash-muted" role="status">{{ t('trash.loading') }}</p>
     <div v-else-if="!items.length" class="trash-empty-state">
-      <span class="material-icons-outlined trash-empty-icon" aria-hidden="true">delete_outline</span>
+      <AppIcon name="delete_outline" :size="56" class="trash-empty-icon" />
       <p>{{ t('trash.noItems') }}</p>
     </div>
-    <NoteWaterfall v-if="cards.length" v-model:hovered-note-path="hoveredNotePath" :notes="cards" :draggable="false" @contextmenu="openMenu" />
+    <NoteWaterfall v-if="cards.length" v-model:hovered-note-path="hoveredNotePath" :notes="cards" :draggable="false" :trash="true" @contextmenu="openMenu" />
     <ContextMenu :visible="menu.visible" :x="menu.x" :y="menu.y" trash @restore="menuRestore" @delete="menuRemove" @close="closeMenu" />
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, provide, reactive, ref, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watchEffect } from 'vue'
 import api from '../api'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import NoteWaterfall from './NoteWaterfall.vue'
 import ContextMenu from './ContextMenu.vue'
 import { useCardLayout } from '../composables/useCardLayout'
@@ -88,8 +89,20 @@ async function remove(entry) {
 async function empty() {
   if (await props.confirm({ title: t('trash.empty'), message: t('trash.permanentWarning'), okLabel: t('trash.empty'), danger: true })) await run(() => api.trashEmpty())
 }
+function onKeydown(e) {
+  if (e.key === 'Escape' && menu.visible && !e.defaultPrevented) {
+    e.preventDefault()
+    closeMenu()
+  }
+}
 defineExpose({ empty })
-onMounted(load)
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onKeydown)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>
@@ -99,6 +112,6 @@ onMounted(load)
 .trash-error { color: var(--danger); }
 .trash-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 80px 20px; color: var(--text-muted); }
 .trash-empty-state p { font-size: 14px; }
-.trash-empty-icon { color: var(--border); font-size: 56px; }
+.trash-empty-icon { color: var(--border); }
 @media (max-width: 768px) { .trash-page { padding: 10px 12px; } }
 </style>

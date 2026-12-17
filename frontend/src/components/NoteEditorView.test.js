@@ -11,8 +11,8 @@ const render = new Function('Vue', compile(descriptor.template.content, {
   mode: 'function',
 }).code)(Vue)
 
-const LazyMilkdownEditorStub = defineComponent({
-  name: 'LazyMilkdownEditorStub',
+const LazyRichEditorStub = defineComponent({
+  name: 'LazyRichEditorStub',
   emits: ['fallback-raw'],
   render() {
     return h('div', {
@@ -28,10 +28,26 @@ const NoteEditorView = defineComponent({
     editorKey: { type: Number, required: true },
     initialContent: { type: String, default: '' },
     content: { type: String, default: '' },
+    name: { type: String, default: '' },
+    folder: { type: String, default: '' },
+    tags: { type: Array, default: () => [] },
+    tagInput: { type: String, default: '' },
   },
-  emits: ['update', 'document-ready', 'update:mode', 'update:content', 'composition'],
-  components: { LazyMilkdownEditor: LazyMilkdownEditorStub },
-  setup(props) {
+  emits: [
+    'update',
+    'document-ready',
+    'update:mode',
+    'update:content',
+    'composition',
+    'update:name',
+    'update:tags',
+    'update:tag-input',
+    'dirty',
+    'pick-folder',
+    'add-tag',
+  ],
+  components: { LazyRichEditor: LazyRichEditorStub },
+  setup(props, { emit }) {
     const richEditorMounted = ref(props.mode === 'wysiwyg')
     const rawEditor = ref(null)
     watch(() => props.mode, mode => {
@@ -41,6 +57,19 @@ const NoteEditorView = defineComponent({
       richEditorMounted,
       rawEditor,
       handleRawInput: () => {},
+      updateName: event => {
+        emit('update:name', event.target.value)
+        emit('dirty')
+      },
+      removeTag: index => {
+        emit('update:tags', props.tags.filter((_, itemIndex) => itemIndex !== index))
+        emit('dirty')
+      },
+      onTagInput: event => {
+        const value = event.target.value
+        emit('update:tag-input', value)
+        if (/[,，]/.test(value)) emit('add-tag')
+      },
       t: key => key,
     }
   },
@@ -111,9 +140,10 @@ function findByClass(node, className) {
   return null
 }
 
-function mountEditor(initialMode = 'wysiwyg') {
+function mountEditor(initialMode = 'wysiwyg', extraProps = {}) {
   const mode = ref(initialMode)
   const compositions = []
+  const events = { name: [], tags: [], tagInput: [], dirty: 0, pickFolder: 0, addTag: 0 }
   const root = createHostNode('root')
   const app = renderer.createApp(defineComponent({
     setup() {
@@ -122,13 +152,20 @@ function mountEditor(initialMode = 'wysiwyg') {
         editorKey: 1,
         initialContent: 'hello',
         content: 'hello',
+        ...extraProps,
         'onUpdate:mode': value => { mode.value = value },
         onComposition: value => compositions.push(value),
+        'onUpdate:name': value => events.name.push(value),
+        'onUpdate:tags': value => events.tags.push(value),
+        'onUpdate:tagInput': value => events.tagInput.push(value),
+        onDirty: () => { events.dirty++ },
+        onPickFolder: () => { events.pickFolder++ },
+        onAddTag: () => { events.addTag++ },
       })
     },
   }))
   app.mount(root)
-  return { mode, root, compositions }
+  return { mode, root, compositions, events }
 }
 
 describe('NoteEditorView', () => {
@@ -190,5 +227,40 @@ describe('NoteEditorView', () => {
 
       expect(compositions).toEqual([true, false])
     }
+  })
+
+  it('renders paper meta controls and commits tags on enter, blur, and comma', async () => {
+    const { root, events } = mountEditor('wysiwyg', {
+      name: 'My Note',
+      folder: 'Work',
+      tags: ['alpha', 'beta'],
+      tagInput: 'gamma',
+    })
+
+    const titleInput = findByClass(root, 'editor-title-input')
+    const folderBtn = findByClass(root, 'note-folder-btn')
+    const tagInput = findByClass(root, 'tag-inline-input')
+    const removeBtn = findByClass(root, 'remove')
+
+    expect(titleInput.props.value).toBe('My Note')
+    expect(folderBtn).not.toBeNull()
+    expect(tagInput.props.value).toBe('gamma')
+
+    titleInput.props.onInput({ target: { value: 'Renamed' } })
+    expect(events.name).toEqual(['Renamed'])
+    expect(events.dirty).toBe(1)
+
+    folderBtn.props.onClick()
+    expect(events.pickFolder).toBe(1)
+
+    removeBtn.props.onClick()
+    expect(events.tags).toEqual([['beta']])
+    expect(events.dirty).toBe(2)
+
+    tagInput.props.onKeydown({ key: 'Enter', preventDefault() {} })
+    tagInput.props.onBlur()
+    tagInput.props.onInput({ target: { value: 'delta,' } })
+    tagInput.props.onInput({ target: { value: 'epsilon，' } })
+    expect(events.addTag).toBe(4)
   })
 })

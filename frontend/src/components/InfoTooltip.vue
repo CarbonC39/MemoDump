@@ -12,7 +12,7 @@
       @focus="openNow"
       @blur="scheduleClose"
     >
-      <span class="material-icons-outlined">{{ icon }}</span>
+      <AppIcon :name="icon" :size="iconSize" />
     </button>
     <transition name="info-tooltip">
       <div
@@ -33,12 +33,14 @@
 
 <script setup>
 import { nextTick, ref, watch, onBeforeUnmount } from 'vue'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   text: { type: String, default: '' },
   label: { type: String, default: '' },
   align: { type: String, default: 'left' }, // 'left' | 'right' — popover edge alignment
   icon: { type: String, default: 'help_outline' },
+  iconSize: { type: [Number, String], default: 16 },
   placement: { type: String, default: 'bottom' }, // 'top' | 'bottom'
 })
 
@@ -98,13 +100,17 @@ function onDocClick(e) {
 }
 
 function onDocKey(e) {
-  if (e.key === 'Escape') open.value = false
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    open.value = false
+  }
 }
 
 watch(open, async (v) => {
   if (v) {
     document.addEventListener('click', onDocClick)
-    document.addEventListener('keydown', onDocKey)
+    document.addEventListener('keydown', onDocKey, true)
     window.addEventListener('resize', positionPopover)
     window.addEventListener('scroll', positionPopover, true)
     popoverStyle.value = { maxWidth: `${Math.max(0, Math.min(340, window.innerWidth - 24))}px` }
@@ -112,7 +118,7 @@ watch(open, async (v) => {
     positionPopover()
   } else {
     document.removeEventListener('click', onDocClick)
-    document.removeEventListener('keydown', onDocKey)
+    document.removeEventListener('keydown', onDocKey, true)
     window.removeEventListener('resize', positionPopover)
     window.removeEventListener('scroll', positionPopover, true)
   }
@@ -120,7 +126,7 @@ watch(open, async (v) => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
-  document.removeEventListener('keydown', onDocKey)
+  document.removeEventListener('keydown', onDocKey, true)
   window.removeEventListener('resize', positionPopover)
   window.removeEventListener('scroll', positionPopover, true)
   if (leaveTimer) clearTimeout(leaveTimer)
@@ -152,9 +158,6 @@ onBeforeUnmount(() => {
 .info-tooltip-trigger:focus-visible {
   color: var(--primary-dark);
   background: var(--primary-bg);
-}
-.info-tooltip-trigger .material-icons-outlined {
-  font-size: 16px;
 }
 
 .info-tooltip-pop {

@@ -78,10 +78,12 @@ export function useNoteEditor() {
   }
 
   function addTag() {
-    const value = tagInput.value.trim()
-    if (value && !editTags.value.includes(value)) {
-      editTags.value.push(value)
-      isDirty.value = true
+    for (const part of tagInput.value.split(/[,，]/)) {
+      const tag = part.trim()
+      if (tag && !editTags.value.includes(tag)) {
+        editTags.value.push(tag)
+        isDirty.value = true
+      }
     }
     tagInput.value = ''
   }

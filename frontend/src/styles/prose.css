@@ -1,0 +1,498 @@
+/* Markdown prose typography shared by Tiptap editor and read-only .md-prose previews */
+
+/* Editor & Prose Base */
+.md-prose {
+  padding: 16px 0;
+  outline: none;
+  font-size: var(--editor-wysiwyg-font-size);
+  line-height: 1.75;
+  color: var(--text);
+  font-family: var(--editor-font-proportional);
+}
+
+.tiptap {
+  outline: none;
+  min-height: 100%;
+  padding-bottom: 45vh;
+  caret-color: var(--primary);
+}
+
+.md-prose ::selection {
+  background: var(--md-selection-bg);
+}
+
+/* Tiptap Placeholder */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* Headings — two-tone slate-blue, desaturated to sit with the slate palette */
+.md-prose h1 {
+  display: block;
+  font-size: 1.8em;
+  font-weight: 800;
+  margin: 1em 0 0.5em;
+  line-height: 1.3;
+  color: var(--md-blue);
+}
+
+.md-prose h2 {
+  display: block;
+  font-size: 1.4em;
+  font-weight: 700;
+  margin: 0.8em 0 0.4em;
+  line-height: 1.35;
+  color: var(--md-blue);
+}
+
+.md-prose h3 {
+  display: block;
+  font-size: 1.2em;
+  font-weight: 700;
+  margin: 0.6em 0 0.3em;
+  line-height: 1.4;
+  color: var(--md-blue);
+}
+
+.md-prose h4,
+.md-prose h5,
+.md-prose h6 {
+  display: block;
+  font-size: 1em;
+  font-weight: 600;
+  margin: 0.5em 0 0.25em;
+  line-height: 1.5;
+  color: var(--md-blue);
+}
+
+.md-prose p {
+  margin: 0.4em 0;
+}
+
+/* Bold — distinctly blue */
+.md-prose strong,
+.md-prose b {
+  color: var(--md-bold);
+  font-weight: 700;
+}
+
+/* Links — muted purple */
+.md-prose a {
+  color: var(--md-link);
+  text-decoration: underline;
+  text-decoration-color: var(--md-link-underline);
+  text-underline-offset: 2px;
+}
+
+.md-prose a:hover {
+  color: var(--md-link-hover);
+  text-decoration-color: var(--md-link-underline-hover);
+}
+
+/* Inline code — soft purple chip */
+.md-prose code {
+  background: var(--md-code-bg);
+  color: var(--md-code-fg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: var(--editor-font-monospace);
+}
+
+/* Fenced / pre code blocks */
+.md-prose pre {
+  background: var(--md-code-bg);
+  color: var(--md-code-fg);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  margin: 0.6em 0;
+  font-family: var(--editor-font-monospace);
+  font-size: 0.9em;
+  line-height: 1.6;
+}
+
+.md-prose pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+/* PrismJS syntax tokens — calm, low-stimulation palette shared by TiptapEditor and NotePreviewModal */
+.md-prose .token.comment,
+.md-prose .token.prolog,
+.md-prose .token.doctype,
+.md-prose .token.cdata {
+  color: #7C8598;
+  font-style: italic;
+}
+
+.md-prose .token.punctuation {
+  color: #768096;
+}
+
+.md-prose .token.keyword,
+.md-prose .token.atrule {
+  color: #6D54B5;
+}
+
+.md-prose .token.string,
+.md-prose .token.char,
+.md-prose .token.template-punctuation,
+.md-prose .token.attr-value {
+  color: #3B7A75;
+}
+
+.md-prose .token.regex,
+.md-prose .token.important {
+  color: #9E5E4F;
+}
+
+.md-prose .token.number,
+.md-prose .token.boolean,
+.md-prose .token.constant,
+.md-prose .token.variable {
+  color: #4A6FA5;
+}
+
+.md-prose .token.function,
+.md-prose .token.class-name,
+.md-prose .token.builtin {
+  color: #4668B8;
+  font-weight: 600;
+}
+
+.md-prose .token.property,
+.md-prose .token.attr-name,
+.md-prose .token.tag,
+.md-prose .token.operator {
+  color: #5B6D99;
+}
+
+.md-prose .token.interpolation,
+.md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
+}
+
+.md-prose .token.inserted {
+  color: #2F7A5B;
+  background: rgba(47, 122, 91, 0.08);
+}
+
+.md-prose .token.deleted {
+  color: #A8545A;
+  background: rgba(168, 84, 90, 0.08);
+}
+
+[data-theme="dark"] .md-prose .token.comment,
+[data-theme="dark"] .md-prose .token.prolog,
+[data-theme="dark"] .md-prose .token.doctype,
+[data-theme="dark"] .md-prose .token.cdata {
+  color: #8B83A3;
+}
+
+[data-theme="dark"] .md-prose .token.punctuation {
+  color: #969AB0;
+}
+
+[data-theme="dark"] .md-prose .token.keyword,
+[data-theme="dark"] .md-prose .token.atrule {
+  color: #C2A8F0;
+}
+
+[data-theme="dark"] .md-prose .token.string,
+[data-theme="dark"] .md-prose .token.char,
+[data-theme="dark"] .md-prose .token.template-punctuation,
+[data-theme="dark"] .md-prose .token.attr-value {
+  color: #8CC2B8;
+}
+
+[data-theme="dark"] .md-prose .token.regex,
+[data-theme="dark"] .md-prose .token.important {
+  color: #DDA18D;
+}
+
+[data-theme="dark"] .md-prose .token.number,
+[data-theme="dark"] .md-prose .token.boolean,
+[data-theme="dark"] .md-prose .token.constant,
+[data-theme="dark"] .md-prose .token.variable {
+  color: #96B7EE;
+}
+
+[data-theme="dark"] .md-prose .token.function,
+[data-theme="dark"] .md-prose .token.class-name,
+[data-theme="dark"] .md-prose .token.builtin {
+  color: #9ABCED;
+}
+
+[data-theme="dark"] .md-prose .token.property,
+[data-theme="dark"] .md-prose .token.attr-name,
+[data-theme="dark"] .md-prose .token.tag,
+[data-theme="dark"] .md-prose .token.operator {
+  color: #A7B4DC;
+}
+
+[data-theme="dark"] .md-prose .token.interpolation,
+[data-theme="dark"] .md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
+}
+
+[data-theme="dark"] .md-prose .token.inserted {
+  color: #7CC9A3;
+  background: rgba(124, 201, 163, 0.12);
+}
+
+[data-theme="dark"] .md-prose .token.deleted {
+  color: #E0969B;
+  background: rgba(224, 150, 155, 0.12);
+}
+
+/* Strikethrough */
+.md-prose s,
+.md-prose del {
+  color: var(--text-muted);
+}
+
+/* Blockquote */
+.md-prose blockquote {
+  border-left: 3px solid var(--md-quote-border);
+  background: var(--md-quote-bg);
+  padding: 0.4em 0.8em 0.4em 1em;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text-secondary);
+  margin: 0.6em 0;
+}
+
+.md-prose blockquote p {
+  margin: 0.15em 0;
+}
+
+/* Lists */
+.md-prose ul,
+.md-prose ol {
+  padding-left: 1.6em;
+  margin: 0.4em 0;
+}
+
+.md-prose ul {
+  list-style-type: disc;
+}
+
+.md-prose ul ul {
+  list-style-type: circle;
+}
+
+.md-prose ul ul ul {
+  list-style-type: square;
+}
+
+.md-prose ol {
+  list-style-type: decimal;
+}
+
+.md-prose ol ol {
+  list-style-type: lower-alpha;
+}
+
+.md-prose ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.md-prose li {
+  padding-left: 0.15em;
+  margin-bottom: 0.1em;
+  line-height: 1.75;
+}
+
+.md-prose li > ul,
+.md-prose li > ol,
+.md-prose li > div > ul,
+.md-prose li > div > ol {
+  margin: 0.15em 0;
+}
+
+.md-prose ul > li::marker {
+  color: var(--md-list-marker);
+}
+
+.md-prose ol > li::marker {
+  color: var(--md-ol-marker);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-prose li p {
+  margin: 0;
+}
+
+/* Task lists — unified across Tiptap editor and read-only .md-prose previews */
+.md-prose ul[data-type="taskList"],
+.md-prose ul:has(> li.task-list-item),
+.md-prose ol:has(> li.task-list-item) {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md-prose li ul[data-type="taskList"],
+.md-prose li ul:has(> li.task-list-item),
+.md-prose li ol:has(> li.task-list-item) {
+  padding-left: 1.5em;
+  margin: 0.15em 0;
+}
+
+.md-prose li[data-type="taskItem"],
+.md-prose li.task-list-item {
+  list-style: none;
+  padding-left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.md-prose li[data-type="taskItem"] > label,
+.md-prose li.task-list-item > label {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 1.75em;
+  user-select: none;
+  cursor: pointer;
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"],
+.md-prose li.task-list-item > label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--primary);
+  background: var(--bg-card);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"]:hover,
+.md-prose li.task-list-item > label input[type="checkbox"]:hover {
+  background: var(--primary-bg);
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"]:focus-visible,
+.md-prose li.task-list-item > label input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--primary-light);
+  outline-offset: 2px;
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked,
+.md-prose li.task-list-item > label input[type="checkbox"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked:hover,
+.md-prose li.task-list-item > label input[type="checkbox"]:checked:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked::after,
+.md-prose li.task-list-item > label input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.md-prose li[data-type="taskItem"] > div,
+.md-prose li.task-list-item > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.md-prose li[data-type="taskItem"] > div > p,
+.md-prose li.task-list-item > div > p {
+  margin: 0;
+}
+
+.md-prose li[data-type="taskItem"][data-checked="true"] > div > p,
+.md-prose li[data-type="taskItem"]:has(> label > input[type="checkbox"]:checked) > div > p,
+.md-prose li.task-list-item:has(> label > input[type="checkbox"]:checked) > div > p {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* HR */
+.md-prose hr {
+  margin: 1em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* Images */
+.md-prose img {
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.md-prose img.ProseMirror-selectednode {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.md-prose img.image-load-failed {
+  border: 1px dashed var(--border);
+  opacity: 0.65;
+  min-height: 36px;
+  padding: 6px;
+}
+
+/* Tables */
+.md-prose .tableWrapper {
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6em 0;
+}
+
+.md-prose .tableWrapper table {
+  margin: 0;
+}
+
+.md-prose th,
+.md-prose td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+}
+
+.md-prose th {
+  background: var(--primary-bg);
+  color: var(--md-blue);
+  font-weight: 600;
+}
+
+.md-prose .selectedCell {
+  background: var(--primary-bg);
+}

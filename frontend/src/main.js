@@ -3,13 +3,7 @@ import App from './App.vue'
 import router from './router'
 import { useI18n } from './i18n'
 import { initTheme } from './composables/useTheme.js'
-import 'material-icons/iconfont/outlined.css'
-// Crepe's default theme must load before MemoDump's theme and user CSS.
-// Keeping these imports inside the async editor chunk appends its stylesheet
-// after custom.css at runtime, causing frame.css to reset dark-mode variables
-// and toolbar customizations whenever the editor is first opened.
-import '@milkdown/crepe/theme/common/style.css'
-import '@milkdown/crepe/theme/frame.css'
+import { initAppSettings } from './composables/useAppSettings.js'
 import './style.css'
 
 // Initialize locale before mounting
@@ -40,9 +34,6 @@ app.use(router)
 // app-custom (in-app editor) > custom.css (server --css seed) > app-settings.
 // #app-settings is therefore inserted BEFORE the static custom.css link;
 // #app-custom is appended last.
-// Created BEFORE app.mount: SettingsPanel mounts at init (v-show-toggled) and
-// its onMounted -> applySettings() writes into #app-settings; the element must
-// already exist or first-load application silently no-ops.
 function ensureStyle(id, before) {
   let el = document.getElementById(id)
   if (!el) {
@@ -55,6 +46,7 @@ function ensureStyle(id, before) {
 const customCssLink = document.querySelector('link[rel="stylesheet"][href="/custom.css"]')
 ensureStyle('app-settings', customCssLink)
 ensureStyle('app-custom')
+initAppSettings()
 document.body.dataset.build = (typeof window.go !== 'undefined') ? 'desktop' : 'server'
 
 // Apply persisted theme (FOUC prevention handled in index.html inline script)

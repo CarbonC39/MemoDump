@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { reactive, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { useNoteEditor } from './useNoteEditor'
 import { useWorkspaceNavigation } from './useWorkspaceNavigation'
 
-function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeave } = {}) {
+function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeave, getDefaultHome } = {}) {
   const editor = useNoteEditor()
   const deleteCurrent = vi.fn().mockResolvedValue(undefined)
   const loadAll = vi.fn().mockResolvedValue(undefined)
@@ -14,13 +15,15 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     allNotes: ref([]),
     loadFolderPage: vi.fn().mockResolvedValue(undefined),
   }
+  const searchOpen = ref(false)
+  const refreshSearch = vi.fn()
   const router = { replace: vi.fn() }
   const navigation = useWorkspaceNavigation({
     router,
     route: { query },
     editor,
     browser,
-    searchOpen: ref(false),
+    searchOpen, refreshSearch, getDefaultHome,
     showSettings: ref(false),
     mobileSidebar: ref(false),
     openSections: reactive({ storage: false }),
@@ -38,10 +41,44 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     flushBeforeLeave,
     notify: vi.fn(),
   })
-  return { navigation, editor, browser, router, deleteCurrent, loadAll, showConfirm }
+  return { searchOpen, refreshSearch, navigation, editor, browser, router, deleteCurrent, loadAll, showConfirm }
 }
 
 describe('useWorkspaceNavigation', () => {
+  it.each(['all', 'new'])('restores the %s default home for an empty URL', async home => {
+    const { navigation, editor } = setup({ getDefaultHome: () => home })
+    await navigation.restoreFromUrl()
+    expect(editor.editingNote.value?.path ?? null).toBe(home === 'new' ? '' : null)
+  })
+
+  it.each(['《中文》中文#1', '100%完成', 'C++ & Go #2'])('roundtrips the note query for %s', async title => {
+    const path = '中文#目录/' + title + '.md'
+    const { navigation, router } = setup()
+    await navigation.openNote({ path })
+
+    const queryRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: {} }],
+    })
+    const target = queryRouter.resolve({ path: '/', ...router.replace.mock.lastCall[0] })
+    expect(target.fullPath).toMatch(/^\/\?note=/)
+    const { query, hash } = queryRouter.resolve(target.fullPath)
+    expect(hash).toBe('')
+    const restored = setup({ query })
+    await restored.navigation.restoreFromUrl()
+    expect(restored.editor.editingNote.value.path).toBe(path)
+  })
+
+  it('refreshes search after leaving the editor', async () => {
+    const { navigation, searchOpen, refreshSearch } = setup()
+    await navigation.openSearchPanel()
+    await navigation.openNote({ path: 'a.md' })
+    expect(searchOpen.value).toBe(false)
+    await navigation.goBack()
+    expect(searchOpen.value).toBe(true)
+    expect(refreshSearch).toHaveBeenCalledOnce()
+  })
+
   it.each(['newNote', 'openSearchPanel', 'goBack', 'handleAllClick'])('flushes before leaving through %s', async action => {
     let finish
     const flushBeforeLeave = vi.fn(() => new Promise(resolve => { finish = resolve }))

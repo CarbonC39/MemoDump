@@ -19,17 +19,17 @@
         :aria-label="t('editor.openRaw')"
         @click="$emit('fallback-raw')"
       >
-        <span class="material-icons-outlined">code</span>
+        <AppIcon name="code" />
       </button>
     </div>
   </div>
   <div v-else-if="loadError" class="editor-load-state editor-load-error" role="alert">
-    <span class="material-icons-outlined">error_outline</span>
+    <AppIcon name="error_outline" :size="32" />
     <p>{{ t('editor.richEditorLoadFailed') }}</p>
     <div class="editor-load-actions">
       <button class="btn btn-primary" @click="loadEditor">{{ t('editor.retry') }}</button>
       <button class="btn btn-icon btn-ghost" :title="t('editor.openRaw')" :aria-label="t('editor.openRaw')" @click="$emit('fallback-raw')">
-        <span class="material-icons-outlined">code</span>
+        <AppIcon name="code" />
       </button>
     </div>
   </div>
@@ -42,7 +42,7 @@
       :aria-label="t('editor.openRaw')"
       @click="$emit('fallback-raw')"
     >
-      <span class="material-icons-outlined">code</span>
+      <AppIcon name="code" />
     </button>
   </div>
 </template>
@@ -50,7 +50,8 @@
 <script setup>
 import { shallowRef, ref, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from '../i18n'
-import { preloadMilkdownEditor } from './milkdownLoader'
+import AppIcon from './AppIcon.vue'
+import { preloadRichEditor } from './richEditorLoader'
 
 defineProps({
   documentVersion: { type: Number, required: true },
@@ -81,7 +82,7 @@ async function loadEditor() {
   loadError.value = null
   startFallbackTimer()
   try {
-    const module = await preloadMilkdownEditor()
+    const module = await preloadRichEditor()
     if (generation === loadGeneration) {
       editorComponent.value = module.default
     }
@@ -97,7 +98,7 @@ function handleInitError(error) {
   clearTimeout(fallbackTimer)
   editorReady.value = false
   editorComponent.value = null
-  loadError.value = error || new Error('Milkdown initialization failed')
+  loadError.value = error || new Error('Rich editor initialization failed')
 }
 
 function handleReady() {
@@ -134,8 +135,7 @@ onBeforeUnmount(() => clearTimeout(fallbackTimer))
   min-height: 0;
   background: var(--bg-card);
 }
-.editor-load-error .material-icons-outlined {
-  font-size: 32px;
+.editor-load-error .app-icon {
   color: var(--danger);
 }
 .editor-load-actions {

@@ -1,232 +1,115 @@
 <template>
   <button
     class="btn btn-icon btn-ghost editor-back-btn"
-    :title="hasPrevPage ? t('editor.back') : t('editor.allNotes')"
+    :title="withShortcut(hasPrevPage ? t('editor.back') : t('editor.allNotes'), 'Esc')"
+    :aria-label="hasPrevPage ? t('editor.back') : t('editor.allNotes')"
     @click="$emit('back')"
   >
-    <span class="material-icons-outlined">{{ hasPrevPage ? 'arrow_back' : 'home' }}</span>
+    <AppIcon :name="hasPrevPage ? 'arrow_back' : 'home'" :size="20" />
   </button>
-
-  <div class="header-meta-scroll">
-    <input
-      class="header-title-input"
-      :value="name"
-      :style="{ width: titleInputWidth + 'px' }"
-      :placeholder="t('editor.untitled')"
-      @input="updateName"
-    />
-    <span ref="titleMirrorRef" class="header-title-mirror" aria-hidden="true">
-      {{ name || t('editor.untitled') }}
-    </span>
-    <span class="header-meta-sep">·</span>
-    <button class="note-folder-btn" @click="$emit('pick-folder')">
-      <span class="material-icons-outlined">{{ folder ? 'folder' : 'home' }}</span>
-      <span class="note-folder-label">{{ folder || t('notes.root') }}</span>
-    </button>
-    <span class="header-meta-sep">·</span>
-    <div class="note-tags-inline">
-      <span v-for="(item, index) in tags" :key="`${item}-${index}`" class="tag">
-        {{ item }}<span class="remove" @click="removeTag(index)">×</span>
-      </span>
-      <input
-        class="tag-inline-input"
-        :value="tagInput"
-        :placeholder="t('notes.tagPlaceholder')"
-        @input="$emit('update:tag-input', $event.target.value)"
-        @keydown.enter.prevent="$emit('add-tag')"
-      />
-    </div>
-  </div>
 
   <div class="header-actions">
     <button
-      class="btn btn-sm btn-icon btn-ghost"
-      :title="editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')"
-      @click="$emit('toggle-mode')"
-    >
-      <span class="material-icons-outlined action-icon">
-        {{ editorMode === 'wysiwyg' ? 'code' : 'visibility' }}
-      </span>
-    </button>
-    <button
-      class="save-btn"
-      :class="saveButtonClass"
+      v-if="isProblem"
+      class="save-status-problem"
+      :class="saveStatus === 'offline' ? 'is-offline' : 'is-danger'"
       :disabled="isSaving"
-      :title="saveButtonTitle"
+      :title="saveButtonTitle || withShortcut(problemLabel, 'Mod+S')"
       @click="$emit('save')"
     >
-      <span v-if="saveProblem" class="material-icons-outlined save-btn-icon">cloud_off</span>
+      <AppIcon
+        :name="saveStatus === 'offline' ? 'cloud_off' : 'error_outline'"
+        :size="14"
+        class="save-btn-icon"
+      />
+      <span>{{ problemLabel }}</span>
+    </button>
+
+    <button
+      v-else-if="autoSaveEnabled"
+      class="save-status-quiet"
+      :disabled="isSaving"
+      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
+      @click="$emit('save')"
+    >
+      {{ saveStatus === 'saving' ? t('status.saving') : t('status.saved') }}
+    </button>
+
+    <button
+      v-else
+      class="save-btn"
+      :class="saveStatus === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'"
+      :disabled="isSaving"
+      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
+      @click="$emit('save')"
+    >
       {{ t('editor.save') }}
     </button>
+
+    <button
+      class="btn btn-sm btn-icon btn-ghost"
+      :title="withShortcut(editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich'), 'Mod+Shift+M')"
+      :aria-label="editorMode === 'wysiwyg' ? t('editor.switchToRaw') : t('editor.switchToRich')"
+      @click="$emit('toggle-mode')"
+    >
+      <AppIcon
+        :name="editorMode === 'wysiwyg' ? 'code' : 'visibility'"
+        :size="18"
+        class="action-icon"
+      />
+    </button>
+
     <button
       v-if="canDelete"
       class="btn btn-sm btn-icon btn-danger-subtle"
       :title="t('editor.deleteNote')"
+      :aria-label="t('editor.deleteNote')"
       @click="$emit('delete')"
     >
-      <span class="material-icons-outlined action-icon">delete_outline</span>
+      <AppIcon name="delete_outline" :size="18" class="action-icon" />
     </button>
   </div>
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
+import AppIcon from './AppIcon.vue'
 
 const props = defineProps({
   hasPrevPage: { type: Boolean, default: false },
-  name: { type: String, default: '' },
-  folder: { type: String, default: '' },
-  tags: { type: Array, default: () => [] },
-  tagInput: { type: String, default: '' },
   editorMode: { type: String, required: true },
+  autoSaveEnabled: { type: Boolean, default: true },
+  saveStatus: { type: String, default: 'synced' },
   isSaving: { type: Boolean, default: false },
   canDelete: { type: Boolean, default: false },
-  saveButtonClass: { type: String, required: true },
   saveButtonTitle: { type: String, default: '' },
-  saveProblem: { type: Boolean, default: false },
 })
-const emit = defineEmits([
+defineEmits([
   'back',
-  'update:name',
-  'update:tags',
-  'update:tag-input',
-  'dirty',
-  'pick-folder',
-  'add-tag',
   'toggle-mode',
   'save',
   'delete',
 ])
 
 const { t } = useI18n()
-const titleMirrorRef = ref(null)
-const titleInputWidth = ref(80)
 
-function updateTitleInputWidth() {
-  if (!titleMirrorRef.value) return
-  titleInputWidth.value = Math.max(60, titleMirrorRef.value.scrollWidth + 12)
-}
+const isProblem = computed(() =>
+  props.saveStatus === 'offline' || props.saveStatus === 'error' || props.saveStatus === 'conflict',
+)
 
-function updateName(event) {
-  emit('update:name', event.target.value)
-  emit('dirty')
-}
-
-function removeTag(index) {
-  emit('update:tags', props.tags.filter((_, itemIndex) => itemIndex !== index))
-  emit('dirty')
-}
-
-watch(() => props.name, () => nextTick(updateTitleInputWidth), { immediate: true })
+const problemLabel = computed(() => {
+  if (props.saveStatus === 'offline') return t('status.offlineShort')
+  if (props.saveStatus === 'conflict') return t('status.conflictShort')
+  return t('status.errorShort')
+})
 </script>
 
 <style scoped>
 .editor-back-btn {
   display: flex;
   flex-shrink: 0;
-}
-.header-meta-scroll {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.header-meta-scroll::-webkit-scrollbar { display: none; }
-.header-title-input {
-  flex-shrink: 0;
-  min-width: 60px;
-  padding: 4px;
-  color: var(--text);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  caret-color: var(--primary);
-  background: transparent;
-  border: none;
-  outline: none;
-  transition: width 0.1s ease;
-}
-.header-title-mirror {
-  position: absolute;
-  visibility: hidden;
-  padding: 4px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: pre;
-  pointer-events: none;
-}
-.header-title-input::placeholder { color: var(--text-muted); }
-.header-meta-sep {
-  flex-shrink: 0;
-  margin: 0 6px;
-  color: var(--border);
-  font-size: 14px;
-  user-select: none;
-}
-.note-folder-btn {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 4px;
-  padding: 2px 8px 2px 4px;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  border-radius: 5px;
-  transition: background 0.12s, color 0.12s;
-}
-.note-folder-btn:hover {
-  color: var(--primary-dark);
-  background: var(--primary-bg);
-}
-.note-folder-btn .material-icons-outlined {
-  color: var(--primary);
-  font-size: 14px;
-}
-.note-folder-label {
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.note-tags-inline {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-  gap: 4px;
-}
-.note-tags-inline .tag { font-size: 13px; }
-.tag-inline-input {
-  flex-shrink: 0;
-  width: 48px;
-  padding: 2px 4px;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  background: transparent;
-  border: none;
-  outline: none;
-  transition: color 0.12s, width 0.15s;
-}
-.tag-inline-input::placeholder {
-  color: var(--text-muted);
-  opacity: 0.6;
-}
-.tag-inline-input:focus {
-  width: 72px;
-  color: var(--primary-dark);
 }
 .header-actions {
   display: flex;
@@ -240,16 +123,67 @@ watch(() => props.name, () => nextTick(updateTitleInputWidth), { immediate: true
   color: var(--danger);
   background: var(--danger-light);
 }
-.save-btn {
+.save-status-quiet {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+.save-status-quiet:hover {
+  color: var(--text-secondary);
+  background: var(--border-light);
+}
+.save-status-quiet:disabled {
+  cursor: wait;
+}
+.save-status-problem {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
   gap: 4px;
-  padding: 5px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
   border-radius: 100px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.save-status-problem.is-offline {
+  color: var(--text-secondary);
+  background: var(--border-light);
+  border-color: var(--border);
+}
+.save-status-problem.is-danger {
+  color: var(--danger);
+  background: var(--danger-light);
+}
+.save-status-problem:hover { opacity: 0.85; }
+.save-status-problem:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .save-btn:disabled {
@@ -257,24 +191,30 @@ watch(() => props.name, () => nextTick(updateTitleInputWidth), { immediate: true
   opacity: 0.65;
 }
 .save-btn-clean {
-  color: var(--primary-dark);
+  color: var(--text-muted);
   background: transparent;
-  border: 1.5px solid var(--primary);
+  border: 1px solid transparent;
 }
-.save-btn-clean:hover { background: var(--primary-bg); }
+.save-btn-clean:hover {
+  color: var(--text-secondary);
+  background: var(--border-light);
+}
 .save-btn-dirty {
-  color: var(--on-accent);
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+  border: 1px solid var(--border-subtle);
+}
+.save-btn-dirty::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--primary);
-  border: 1.5px solid var(--primary);
+  flex-shrink: 0;
 }
 .save-btn-dirty:hover {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background: var(--primary-bg);
+  border-color: var(--border);
 }
 .save-btn-icon { font-size: 14px; }
-
-@media (max-width: 768px) {
-  .header-title-input,
-  .tag-inline-input { font-size: 16px !important; }
-}
 </style>

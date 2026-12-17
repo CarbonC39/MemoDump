@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="frontend/public/memodump.svg" alt="MemoDump logo" width=150/>
+  <img src="frontend/public/memodump.svg" alt="MemoDump logo" width="120" />
 </p>
 
 <p align="center">
@@ -14,17 +14,25 @@
   <img alt="PWA" src="https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white" />
   <img alt="Wails" src="https://img.shields.io/badge/Desktop-Wails-red?logo=go" />
   <img alt="Docker" src="https://img.shields.io/badge/Docker-ghcr.io-2496ED?logo=docker&logoColor=white" />
+  <img alt="Nix Flake" src="https://img.shields.io/badge/Nix-Flake-5277C3?logo=nixos&logoColor=white" />
 </p>
 
 <p align="center">
   <a href="https://memodump.carbonc.cc/">官网</a> ·
-  <a href="https://memo.lomia.uk/">在线版</a>
-  <a href="https://ko-fi.com/carbonc">捐款</a> 
+  <a href="https://memo.lomia.uk/">在线版</a> ·
+  <a href="https://ko-fi.com/carbonc">捐赠</a>
 </p>
 
-一个简单利落、易于使用、神经多样友好的Markdown笔记应用。可以作为自托管的Web服务器运行，也可以作为原生桌面应用（基于 [Wails](https://wails.io/)）运行，或者直接用Docker容器部署。甚至，它还有一个可以直接使用的[在线版](https://memo.lomia.uk/) ！
+一个简单、低噪音、神经多样友好的Markdown笔记应用。可以作为自托管的Web服务器运行，也可以作为原生桌面应用（基于 [Wails](https://wails.io/)）运行，或者直接用Docker容器部署。甚至，它还有一个可以直接使用的[在线版](https://memo.lomia.uk/) ！
 
-> [在线版](https://memo.lomia.uk/) 在不启用同步的情况下，数据储存在浏览器内。清理浏览器数据可能导致笔记丢失。
+<p align="center">
+  <img src="images/demo.png" alt="MemoDump 功能演示" width="100%" />
+</p>
+
+<p align="center">
+  <img src="images/waterfall-view.avif" alt="瀑布流笔记视图" width="49%" />
+  <img src="images/md-editor.avif" alt="Markdown 编辑器视图" width="49%" />
+</p>
 
 ---
 
@@ -37,306 +45,157 @@
 
 ---
 
-## 特性
+## 核心特性
 
-- **Markdown 写作** —— 使用富文本编辑器，也可以直接编辑 Markdown。
-- **快速记录想法** —— 无需先给每篇笔记命名，打开就能写。
-- **轻松整理笔记** —— 用文件夹分类，并通过搜索快速找到内容。
-- **随手添加图片** —— 将图片粘贴或拖入笔记即可插入。
-- **瀑布流浏览** —— 以卡片形式直观浏览笔记。
-- **可调整侧栏** —— 拖动侧栏边缘，为笔记留出合适的空间。
-- **回收站** —— 删除后仍可恢复，也可选择自动清空。
-- **多设备同步** —— 可使用 S3、WebDAV 或 Dropbox 同步笔记。
-- **自动保存** —— 已保存笔记的后续修改会自动保存。
-- **自定义编辑体验** —— 调整字体和字号，也可添加自定义样式。
-- **PWA 离线使用** —— 笔记保存在当前浏览器中，离线时也可继续使用。
-- **多种使用方式** —— 可使用在线版、自行部署、安装为 PWA，或使用桌面应用。
+- **实时渲染的Markdown编辑器** —— 基于 Vue 3、Tiptap 与 PrismJS 代码高亮，记不住Markdown语法也可以轻松使用！
+- **瀑布流卡片和阅读弹窗** —— 还在担心对一堆`.md`发懵吗？瀑布流让你可以速览文件内容，点击即可打开全文。
+- **图床与云同步** —— 粘贴或拖入图片即可存入本地图库、S3 兼容存储或 WebDAV；支持通过 **S3、WebDAV 或 Dropbox** 进行多端同步（实验性）。
+- **样式可定制** —— 浅色/深色主题护眼、字体预设与字号调节详细、能够自定义css。
+- **PWA 离线使用** —— 笔记保存在当前浏览器中，离线时也可正常使用，亦可以在移动端像APP一样使用。
 
-<p align="center">
-  <img src="images/md-editor.avif" alt="Markdown 编辑器视图"/>
-  <img src="images/waterfall-view.avif" alt="瀑布流笔记视图"/>
-</p>
+还有其他种种，例如**自动保存**、**全局搜索**、**回收站**……等待您来探索！
 
 ---
 
-## CLI 服务器
+## 快速开始
 
-### 快速开始
+| 运行方式 | 启动命令 / 入口 | 说明 |
+|----------|-----------------|------|
+| **在线 PWA** | 打开 [memo.lomia.uk](https://memo.lomia.uk/) | 离线可用，数据存于浏览器 IndexedDB；清理站点数据前请启用云同步或备份。 |
+| **CLI 服务器** | `memodump --data ./notes` | 默认监听 `http://localhost:8080`；暴露到公网或局域网时请加上 `--user` 与 `--pass`。 |
+| **Docker** | `docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest` | 无界面 CLI 服务器（`linux/amd64`、`linux/arm64`）。镜像标签：`latest`、`vX.Y.Z`、`vX.Y`。 |
+| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | 支持 Linux 与 macOS 直接运行。 |
+| **桌面应用** | 前往 [Releases](https://github.com/carbonc39/memodump/releases) 下载 | 基于 Wails 的原生窗口应用，支持 Windows、macOS 与 Linux。 |
+
+---
+
+## Nix / NixOS
+
+直接运行或进入开发环境：
 
 ```sh
-# 无认证（个人/可信网络环境使用）
-memodump --data ./notes
+# 无需安装直接运行
+nix run github:carbonc39/memodump -- --data ./notes
 
-# 带账号密码
-memodump --data ./notes --user alice --pass secret
-
-# 自定义端口
-memodump --data ./notes --user alice --pass secret --port 9090
+# 进入开发 shell
+nix develop
 ```
 
-在浏览器中打开 `http://localhost:8080`（或自定义端口）。
+作为 systemd 服务运行：
 
-### 参数
+```nix
+# flake.nix
+{
+  inputs.memodump.url = "github:carbonc39/memodump";
+}
+```
 
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `--data` | 笔记数据目录路径（必填） | — |
-| `--user` | 登录用户名 | — |
-| `--pass` | 登录密码 | — |
-| `--port` | HTTP 端口 | `8080` |
-| `--css` | 注入到界面中的自定义 CSS 文件 | — |
+```nix
+# configuration.nix
+{ inputs, ... }: {
+  imports = [ inputs.memodump.nixosModules.default ];
 
-### 配置来源
+  services.memodump = {
+    enable = true;
+    port = 8080;
+    dataDir = "/var/lib/memodump";
+    environmentFile = "/run/secrets/memodump.env"; # 可选：MEMODUMP_USER / MEMODUMP_PASS / S3 配置
+  };
+}
+```
 
-配置可以通过三种方式提供，按优先级从高到低：
+---
 
-| 优先级 | 来源 | 说明 |
-|--------|------|------|
-| 1（最高） | 命令行参数 | `--user alice --pass secret` |
-| 2 | 环境变量 | `MEMODUMP_DATA`、`MEMODUMP_USER`、`MEMODUMP_PASS`、`MEMODUMP_PORT`、`MEMODUMP_CSS` |
-| 3（最低） | 工作目录下的 `.env` 文件 | `DATA=`、`USER=`、`PASS=`、`PORT=`、`CSS=` |
+## 配置说明
 
-**.env 文件示例**
+### CLI 参数与优先级
+
+配置按以下优先级生效：**命令行参数** > **环境变量** > 工作目录下的 **`.env` 文件**。
+
+| 参数 | 环境变量 | `.env` 键名 | 说明 | 默认值 |
+|------|----------|-------------|------|--------|
+| `--data` | `MEMODUMP_DATA` | `DATA` | 笔记目录路径 *（必填）* | — |
+| `--user` | `MEMODUMP_USER` | `USER` | 登录用户名 *（不填则无认证启动）* | — |
+| `--pass` | `MEMODUMP_PASS` | `PASS` | 登录密码 | — |
+| `--port` | `MEMODUMP_PORT` | `PORT` | HTTP 监听端口 | `8080` |
+| `--css` | `MEMODUMP_CSS` | `CSS` | 注入界面的自定义 CSS 文件 | — |
 
 ```env
+# .env 示例
 DATA=./notes
 USER=alice
 PASS=secret
 PORT=9090
-CSS=./custom.css
 ```
 
-以 `#` 开头的行和空行会被忽略。值不会做引号去除处理。
+> **桌面应用（Wails）：** 首次启动自动读取 `.env` 中的 `DATA=` 或创建 `./data`，并将路径保存至系统配置目录。可通过侧边栏的**数据文件夹**随时切换仓库。
 
-云同步没有 CLI 表面：CLI Web 服务器不参与同步（见[云同步](#云同步实验性)）；Wails 桌面构建从操作系统应用数据目录读取其同步状态。
+### 图床与云同步
 
+- **图片托管：** Web 与 Wails 桌面版默认将粘贴/拖入的图片保存在 `<dataDir>/.images/`；所有构建（含 PWA）均可在 **设置 → 图片** 中配置 **S3 兼容存储** 或 **WebDAV**。可选定期清理会在 7 天宽限期后移除未被任何笔记引用的图片。
+- **云同步（实验性）：** 桌面端与 PWA 可通过 **S3**、**WebDAV** 或 **Dropbox** 同步笔记（**设置 → 云同步**）。同步为最终一致且暂无端到端加密，请使用私有存储桶/目录，并避免将同一仓库同时放进其他文件同步工具（如 iCloud、OneDrive、Dropbox 桌面端）。
 
+<details>
+<summary>图床 S3 与云同步环境变量参考</summary>
 
-### 无认证模式
+#### 图床 S3（`MEMODUMP_IMAGE_S3_*`）
 
-如果所有来源都没有配置账号密码，服务器会以**无认证模式**启动——所有 API 接口无需会话 Cookie 即可访问。
+设置后优先级高于界面配置（设置面板变为只读）：
 
-```sh
-memodump --data ./notes
-# WARNING: No credentials configured — running in no-auth mode (all requests allowed)
-```
+- `MEMODUMP_IMAGE_S3_ENDPOINT`、`MEMODUMP_IMAGE_S3_REGION`、`MEMODUMP_IMAGE_S3_BUCKET`
+- `MEMODUMP_IMAGE_S3_PREFIX`、`MEMODUMP_IMAGE_S3_PUBLIC_URL`
+- `MEMODUMP_IMAGE_S3_ACCESS_KEY`、`MEMODUMP_IMAGE_S3_SECRET_KEY`、`MEMODUMP_IMAGE_S3_FORCE_PATH_STYLE`
+
+#### 云同步（`MEMODUMP_SYNC_*`）
+
+用于 Wails 桌面端的环境变量覆盖：
+
+| 变量名 | 说明 |
+|--------|------|
+| `MEMODUMP_SYNC_PROVIDER` | `s3`、`webdav` 或 `dropbox` |
+| `MEMODUMP_SYNC_ENDPOINT` | S3 或 WebDAV 服务端点 URL |
+| `MEMODUMP_SYNC_BUCKET` / `MEMODUMP_SYNC_PREFIX` | 私有 S3 存储桶与可选对象前缀 |
+| `MEMODUMP_SYNC_REGION` | S3 区域（默认 `us-east-1`） |
+| `MEMODUMP_SYNC_ACCESS_KEY` / `MEMODUMP_SYNC_SECRET_KEY` | S3 密钥凭据 |
+| `MEMODUMP_SYNC_FORCE_PATH_STYLE` | 路径风格寻址设为 `1`（如 MinIO、R2、LocalStack） |
+| `MEMODUMP_SYNC_USERNAME` / `MEMODUMP_SYNC_PASSWORD` / `MEMODUMP_SYNC_ROOT_PATH` | WebDAV 账号与根目录 |
+| `MEMODUMP_SYNC_ACCOUNT_ID` / `MEMODUMP_SYNC_ACCESS_TOKEN` / `MEMODUMP_SYNC_APP_KEY` / `MEMODUMP_SYNC_REFRESH_TOKEN` | Dropbox 认证凭据 |
+
+</details>
 
 ---
 
-## 桌面应用（Wails）
+## 从源码构建
 
-Wails 构建版本将同一套后端包装进原生窗口。
-
-- 首次启动时会自动解析数据目录（不会弹窗询问）：
-  1. 二进制文件同目录或工作目录下 `.env` 文件中的 `DATA=` 键
-  2. 工作目录下的 `./data` 子目录（不存在则自动创建）
-- 选定的路径会保存到操作系统的用户配置目录，后续启动时复用。
-- 可通过侧边栏的**数据文件夹**按钮选择其他目录（需要重启生效）。
-- 始终运行在无认证模式下（账号密码在此模式下不适用）。
-
-**配置文件位置**
-
-| 操作系统 | 路径 |
-|----------|------|
-| Windows | `%APPDATA%\memodump\config.json` |
-| macOS | `~/Library/Application Support/memodump/config.json` |
-| Linux | `~/.config/memodump/config.json` |
-
----
-
-## Docker
-
-每次打 tag 发布时，预构建镜像都会发布到 GitHub Container Registry：`ghcr.io/carbonc39/memodump`。该镜像只包含无界面的 CLI 服务器。
+需要 **Go 1.25+** 与 **Node 20+**。前端基于 **Vue 3 + Tiptap + PrismJS** 构建并内嵌进 Go 二进制文件中。
 
 ```sh
-# 无认证
-docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest
-
-# 带账号密码和自定义端口
-docker run -d -p 9090:9090 -v ./notes:/data \
-  -e MEMODUMP_USER=alice -e MEMODUMP_PASS=secret -e MEMODUMP_PORT=9090 \
-  ghcr.io/carbonc39/memodump:latest
-```
-
-数据卷挂载到镜像内的 `/data`（镜像内已设置 `MEMODUMP_DATA=/data`）。可用标签：`latest`、`vX.Y.Z`、`vX.Y`。所有 [CLI 环境变量](#配置来源) 在容器内同样适用。云同步不在容器内运行：镜像是无界面的 CLI 服务器，其浏览器客户端共享同一个服务器仓库（见[云同步](#云同步实验性)）。
-
-本地构建镜像：`docker build -t memodump .`（参见 `Dockerfile`）。
-
----
-
-## 构建
-
-### 前置依赖
-
-- Go 1.25+
-- Node 20+（含 npm）
-
-### CLI 服务器
-
-```sh
-# 构建前端
+# 1. CLI 服务器
 cd frontend && npm install && npm run build && cd ..
-
-# 构建当前平台版本
 go build -o memodump .
 
-# 交叉编译示例（Linux arm64）
-GOOS=linux GOARCH=arm64 go build -o memodump-linux-arm64 .
-```
-
-### 桌面应用（Wails）
-
-```sh
-# 安装 Wails CLI（仅需一次）
+# 2. 桌面应用（Wails）
 go install github.com/wailsapp/wails/v2/cmd/wails@latest
+wails build                          # 生产构建 -> build/bin/
+wails dev                            # 热重载开发模式
 
-# 生产构建
-wails build
-
-# 开发模式（热重载）
-wails dev
+# 3. 纯前端 / PWA（使用 IndexedDB 与浏览器端同步；需 HTTPS 或 localhost）
+cd frontend && npm run build:local   # 静态产物输出至 frontend/dist
 ```
 
-输出位于 `build/bin/`。
+> **Linux Wails 提示：** 在 Debian 13 / Ubuntu ≥ 24.04 上（`webkit2gtk-4.0` 已替换为 `4.1`），请安装 `libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-bin`，并使用 `wails build -tags "webkit2_41"` 构建。
 
-> **注意：** `wails dev` 会打开一个用于热重载代理的终端窗口，这是正常现象。生产构建（`wails build`）在 Windows 上使用 `-H windowsgui`，生成无控制台窗口的纯 GUI 二进制文件。
-
-**Linux 系统依赖。** Wails 链接 GTK 3 与 WebKitGTK。在 Debian 12 / Ubuntu ≤ 23.10 安装 `libgtk-3-dev libwebkit2gtk-4.0-dev`（另加托盘/图标工具所需的 `libayatana-appindicator3-dev` 与 `librsvg2-bin`）。在 Debian 13 / Ubuntu ≥ 24.04，`webkit2gtk-4.0` 已不存在，只有 `webkit2gtk-4.1`——请安装 `libgtk-3-dev libwebkit2gtk-4.1-dev` 并用 `webkit2_41` 标签构建：
-
-```sh
-sudo apt install libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-bin
-wails build -tags "webkit2_41"
-```
-
-不加该标签时，`wails build` 会在 bindings 生成阶段报 `webkit2gtk-4.0 was not found`。
-
-### 纯前端 / PWA
-
-无 Go 服务器的纯浏览器构建：笔记存于 IndexedDB，云同步在浏览器内运行（见[云同步](#云同步实验性)）。使用 `VITE_LOCAL=1` 构建并托管静态 `dist` 目录，或运行 `npm run dev:local` 本地开发服务器（Vite 直接托管，并将 `/api` 代理到本地服务器以提供非同步功能）：
-
-```sh
-cd frontend && npm run build:local   # 生产构建（自动校验 local 模式）
-cd frontend && npm run dev:local     # 热重载开发服务器
-```
-
-`frontend/vercel.json` 会让 Vercel 使用该 local 构建，并把 `dist` 作为
-Vite SPA 托管。部署后的 `/build-mode.json` 必须返回 `{"mode":"local"}`；
-否则说明 Vercel 项目的 Root Directory 不是 `frontend`，或控制台中的构建命令覆盖了仓库配置。
-
-浏览器构建必须在**安全上下文**中运行：通过 HTTPS 托管（开发时可用 `http://localhost`）。Web Locks、`crypto.subtle` 与安全的 IndexedDB 都依赖它，第二台设备绝不能指向普通的局域网 HTTP 地址。
-
-### 构建标签参考
+<details>
+<summary>Go 构建标签参考</summary>
 
 | 标签 | 使用场景 | 入口文件 |
 |------|----------|----------|
 | *(无)* | `go build .` | `main_cli.go` |
 | `production` | `wails build` | `main_wails.go` |
 | `dev` | `wails dev` | `main_wails.go` |
-| `bindings` | Wails JS 绑定生成（内部使用） | `main_wails.go` |
+| `bindings` | Wails JS 绑定生成 | `main_wails.go` |
 
----
-
-## 图片支持
-
-三种形态的图片存储方式：
-
-| 形态 | 默认 | 可配置 |
-|------|------|--------|
-| Web 服务器 | 本地图库（`<dataDir>/.images/`） | S3 兼容（设置面板或环境变量） |
-| Wails 桌面 | 本地图库（`<dataDir>/.images/`） | S3 兼容（设置面板） |
-| 纯前端 / PWA | 关闭（仅图片链接） | S3 兼容（设置面板，浏览器直传） |
-
-- 在编辑器中粘贴或拖拽图片文件即可插入。默认存到本地图库，markdown 里保存相对 URL（`/api/images/<key>`），只在应用自身源内可解析——这是自托管图片的可移植性取舍。
-- **S3 模式要求 bucket 对公网可读**（否则图片会显示 403），纯前端直传还需配置 bucket 的 CORS（允许应用域名、`PUT/POST/GET/HEAD`、`Content-Type` 与 `x-amz-*` 请求头，并暴露 `ETag` 以支持分片上传）。
-- **隐私提示**：S3 模式下图片可通过链接公开访问；内容哈希不是访问控制，相同文件会生成相同的链接。请勿上传需要私密保存的图片。
-- 离线粘贴的图片会先保存在浏览器 IndexedDB 中，联网后自动上传；图片只有在上传且公开可读后才从队列移除（少量孤儿对象可能残留，属预期行为）。
-- **可选的定期清理**（设置 → 图片）：开启后，服务器会定期删除未被任何笔记引用的图片（本地图库与 S3，带 7 天宽限期；S3 模式下删除为远程且不可恢复），Web/Wails 构建还会在 30 天后清除永久失败的上传记录。建议为 MemoDump 使用独立的 bucket/prefix，避免影响其他文件。默认关闭。
-- 安全：图片 key 为 `sha256(内容) + 规范扩展名`（JPEG 统一 `.jpg`），服务端校验内容哈希、文件头（magic bytes）与扩展名一致性；仅接受 png/jpg/gif/webp/avif，**不含 SVG**（同源存储型 XSS 风险）。
-
-Web 服务器也可以通过环境变量配置 S3：`MEMODUMP_IMAGE_S3_ENDPOINT`、`_REGION`、`_BUCKET`、`_PREFIX`、`_PUBLIC_URL`、`_ACCESS_KEY`、`_SECRET_KEY`、`_FORCE_PATH_STYLE`（优先级高于设置面板，此时面板只读）。
-
----
-
-## 云同步（实验性）
-
-云同步通过 S3 兼容存储桶让多个 MemoDump 安装的 Markdown 笔记保持同步，在线版和Wails桌面版可以在设置中启用此功能。它是**最终一致**而非实时同步：A 设备的改动在 A 的下一次运行上传，在 B 的下一次运行下载，正常延迟约为两个周期。
-
-在**设置 → 云同步**面板中配置便签同步——面板会把端点、区域、存储桶、前缀、访问/密钥与路径风格持久化到操作系统用户配置目录（`<user-config>/memodump/sync-config.json`）。secretKey 保存在服务器侧，绝不回传界面；连接时留空表示保持当前密钥。同步已连接时面板拒绝更改提供方（请先断开连接再修改）。面板把保存配置与提供方能力检查合并为一次**连接**操作。
-
-- PWA 在浏览器 localStorage 中保存自己的 S3 配置。存储桶必须允许来自应用来源的签名流量。同步仅在页面或 PWA 打开期间运行——关闭即停止，之后不会在后台工作。PWA 的仓库、同步身份、快照与恢复副本存放在 IndexedDB 中：清除站点数据或使用无痕窗口会丢弃或隔离它们，本地的未同步修改与恢复副本会丢失。
-- Wails 桌面把同步设备状态——设备 ID 与 路径→副本 注册表、连接记录、一份一次性快照、以及恢复副本——存放在操作系统应用数据目录中，位于**仓库之外**。仓库已连接时请勿删除，否则副本将保守地重新接入。
-
-可以用环境变量配置提供方——它们优先于保存的文件，且会使面板变为只读：
-
-| 变量 | 含义 |
-|------|------|
-| `MEMODUMP_SYNC_ENDPOINT` | S3 兼容端点 URL（例如 `https://s3.region.amazonaws.com`）。仅 `localhost`/回环开发允许明文 HTTP，端点不能携带路径。 |
-| `MEMODUMP_SYNC_BUCKET` | **私有**存储桶。 |
-| `MEMODUMP_SYNC_PREFIX` | 可选对象前缀（例如 `memo/vault-a`）。 |
-| `MEMODUMP_SYNC_REGION` | 区域（默认 `us-east-1`）。 |
-| `MEMODUMP_SYNC_ACCESS_KEY` / `MEMODUMP_SYNC_SECRET_KEY` | 凭据。|
-| `MEMODUMP_SYNC_FORCE_PATH_STYLE` | 路径风格寻址（MinIO、R2、LocalStack）时设为 `1`。 |
-
-已连接的副本（点击过一次**连接**）在其运行时打开期间自动运行：**启动延迟 10 秒**后运行一次，之后每**五分钟**运行一次，并在成功连接后立即额外运行一次。设置面板中的**立即同步**仍然可以强制运行。调度对 Wails 桌面（应用打开期间）与 PWA（页面打开期间）相同；运行时关闭后不再进行任何同步。瞬时提供方故障使用内存退避重试（`1m, 2m, 5m, 10m, 30m`，遵循提供方更大的 `Retry-After`，成功后重置；重启即遗忘）。认证/权限/配额/不匹配失败会让自动同步**暂停**直到运行时结束——状态会显示暂停原因——而**立即同步**仍然可用；成功的手动运行或重新连接会解除暂停。
-
-设置面板显示连接状态、最近一次成功同步、可处理的错误与恢复副本。**断开连接**会停止自动运行并保留身份与提供方配置，因此**重新连接**即可继续。
-
-注意：
-- **同步无端到端加密。**请使用私有存储桶并限制其凭据。
-- **删除会传播到所有设备。**应用在拉取删除前写入的持久化**恢复副本**可在设置面板中查看并恢复。
-- **请勿与其它文件系统同步工具混用。**启用云同步时，不要把同一仓库放进 Dropbox/iCloud/OneDrive、git 自动化或其它文件同步工具。
-- **改用其他存储**会丢弃本副本的快照与连接指纹，以便切换提供方或重建丢失的仓库。普通运行绝不会自行重建丢失的仓库。
-
----
-
-## 项目结构
-
-```
-memodump/
-├── main_cli.go       # CLI 入口（构建标签：!production && !dev && !bindings）
-├── main_wails.go     # Wails 入口（构建标签：production || dev || bindings）
-├── app_wails.go      # Wails App 结构体——启动、数据目录配置、切换文件夹对话框
-├── server.go         # 共享：包级变量 + buildAPIMux()
-├── api.go            # 笔记与文件夹 API 处理器
-├── auth.go           # 会话认证中间件与登录/登出处理器
-├── wails.json         # Wails 项目配置
-├── frontend/         # Vue 3 + Milkdown 前端（通过 embed 内嵌进二进制文件）
-│   └── src/
-│       ├── views/MainView.vue
-│       └── style.css
-├── Dockerfile        # 无界面 CLI 服务器镜像（多阶段构建：前端 → go build → distroless）
-└── .github/workflows/build.yml   # CI/CD（主要流程）——见下文
-```
-
----
-
-## CI / CD
-
-CI 运行在 **GitHub Actions**（`.github/workflows/build.yml`），在每次推送/PR 到 `public` 分支以及打 `v*` tag 时触发。
-
-### `build-cli` —— CLI 交叉编译
-
-| 目标平台 | 输出文件 |
-|----------|----------|
-| Linux amd64 | `memodump-server-linux-amd64` |
-| Linux arm64 | `memodump-server-linux-arm64` |
-| Linux arm | `memodump-server-linux-arm` |
-| Windows amd64 | `memodump-server-windows-amd64.exe` |
-| Windows 386 | `memodump-server-windows-386.exe` |
-| macOS amd64 | `memodump-server-darwin-amd64` |
-| macOS arm64 | `memodump-server-darwin-arm64` |
-
-### `build-desktop` —— Wails 桌面构建
-
-仅在打 `v*` tag 或手动触发时运行（原生 macOS/Windows/Linux runner 计费更高，因此不会在每次推送时运行）：Windows amd64、macOS universal、Linux amd64。
-
-### `docker` —— Docker 镜像
-
-同样仅在打 `v*` tag 或手动触发时运行。构建 `linux/amd64` + `linux/arm64`，推送到 `ghcr.io/carbonc39/memodump`，标签为 `latest`、`vX.Y.Z` 和 `vX.Y`。
-
-### `release` —— GitHub Release
-
-仅在打 `v*` tag 时触发。将所有构建产物收集到一个 GitHub Release 中。
+</details>
 
 ---
 

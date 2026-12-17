@@ -17,6 +17,8 @@ export function useWorkspaceNavigation({
   replayAll,
   showDraftRestoredBanner,
   t,
+  getDefaultHome = () => 'new',
+  refreshSearch = () => {},
   flushBeforeLeave = async () => false,
   confirmDiscard = message => globalThis.confirm(message),
   notify = message => globalThis.alert(message),
@@ -97,14 +99,18 @@ export function useWorkspaceNavigation({
     updateUrl()
   }
 
-  async function handleAllClick() {
-    if (!(await confirmLeave())) return
+  function showAllNotes() {
     specialView.value = false
     showSettings.value = false
     editingNote.value = null
     isDirty.value = false
     searchOpen.value = false
     currentFolder.value = ''
+  }
+
+  async function handleAllClick() {
+    if (!(await confirmLeave())) return
+    showAllNotes()
     updateUrl()
     await loadAll()
   }
@@ -127,6 +133,7 @@ export function useWorkspaceNavigation({
       searchOpen.value = true
       currentFolder.value = ''
       updateUrl()
+      await refreshSearch()
     } else if (prevView.folder) {
       await selectFolder(prevView.folder)
     } else {
@@ -166,7 +173,8 @@ export function useWorkspaceNavigation({
       }
       return
     }
-    forceNewNote()
+    if (!note && getDefaultHome() === 'all') showAllNotes()
+    else forceNewNote()
   }
 
   async function initialize({ onReady = () => {} } = {}) {

@@ -2,35 +2,54 @@
   <div class="header-actions">
     <div class="sort-control">
       <button
+        type="button"
         class="btn btn-icon header-sort-btn"
         :class="{ active: sortMenuOpen }"
         :title="t('notes.sortOrder')"
+        :aria-label="t('notes.sortOrder')"
         @click.stop="sortMenuOpen = !sortMenuOpen"
       >
-        <span class="material-icons-outlined">sort</span>
+        <AppIcon name="sort" :size="20" />
       </button>
       <div v-if="sortMenuOpen" class="sort-overlay" @click="sortMenuOpen = false"></div>
       <div v-if="sortMenuOpen" class="sort-menu">
-        <div
+        <button
+          type="button"
           class="sort-menu-item"
           :class="{ active: sortMode === 'modified-desc' }"
           @click="selectSort('modified-desc')"
         >
-          <span class="material-icons-outlined sort-check">check</span>
+          <AppIcon name="check" :size="16" class="sort-check" />
           <span>{{ t('notes.recentlyModified') }}</span>
-        </div>
-        <div
+        </button>
+        <button
+          type="button"
           class="sort-menu-item"
           :class="{ active: sortMode === 'modified-asc' }"
           @click="selectSort('modified-asc')"
         >
-          <span class="material-icons-outlined sort-check">check</span>
+          <AppIcon name="check" :size="16" class="sort-check" />
           <span>{{ t('notes.oldestModified') }}</span>
-        </div>
+        </button>
       </div>
     </div>
-    <button class="btn btn-icon header-new-btn" :title="t('editor.newNote')" @click="$emit('new-note')">
-      <span class="material-icons-outlined">add</span>
+    <button
+      type="button"
+      class="btn btn-icon header-select-btn"
+      :title="t('multiSelect.select')"
+      :aria-label="t('multiSelect.select')"
+      @click="$emit('enter-select')"
+    >
+      <AppIcon name="select" :size="20" />
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon header-new-btn"
+      :title="withShortcut(t('actions.newNote'), 'Alt+N')"
+      :aria-label="t('actions.newNote')"
+      @click="$emit('new-note')"
+    >
+      <AppIcon name="add" :size="22" />
     </button>
   </div>
 </template>
@@ -38,11 +57,13 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
+import { withShortcut } from '../utils/shortcuts'
+import AppIcon from './AppIcon.vue'
 
 defineProps({
   sortMode: { type: String, required: true },
 })
-const emit = defineEmits(['sort', 'new-note'])
+const emit = defineEmits(['sort', 'new-note', 'enter-select'])
 
 const { t } = useI18n()
 const sortMenuOpen = ref(false)
@@ -83,7 +104,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   color: var(--primary-dark);
   background: var(--primary-bg);
 }
-.header-sort-btn .material-icons-outlined { font-size: 20px; }
 .sort-overlay {
   position: fixed;
   inset: 0;
@@ -105,10 +125,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 9px 14px 9px 8px;
   color: var(--text);
+  font-family: inherit;
   font-size: 13px;
+  text-align: left;
   white-space: nowrap;
+  background: transparent;
+  border: none;
   cursor: pointer;
 }
 .sort-menu-item:hover { background: var(--primary-bg); }
@@ -118,10 +143,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 }
 .sort-check {
   color: var(--primary);
-  font-size: 16px;
   opacity: 0;
 }
 .sort-menu-item.active .sort-check { opacity: 1; }
+.header-select-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary);
+  border-radius: var(--radius);
+}
+.header-select-btn:hover {
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+}
 .header-new-btn {
   width: 28px;
   height: 28px;
@@ -129,5 +163,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   border-radius: var(--radius);
 }
 .header-new-btn:hover { background: var(--primary-bg); }
-.header-new-btn .material-icons-outlined { font-size: 22px; }
 </style>

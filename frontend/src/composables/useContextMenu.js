@@ -1,10 +1,12 @@
 import { reactive } from 'vue'
 import apiClient from '../api'
+import { showToast as defaultShowToast } from './useToast'
+import { trashUndoOptions } from './trashUndo'
 import { useI18n } from '../i18n'
 
 // Per-card context menu: edit/copy/duplicate/download/move/delete. The menu
 // is positioned near the three-dot button and stays within the viewport.
-export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showFolderPicker, copyDialog }) {
+export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showFolderPicker, copyDialog, showToast = defaultShowToast }) {
   const { t } = useI18n()
   const contextMenu = reactive({
     visible: false,
@@ -23,7 +25,7 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
     let x = e.type === 'contextmenu' ? e.clientX : rect.right
     let y = e.type === 'contextmenu' ? e.clientY : rect.bottom + 4
     // Keep menu within viewport
-    const menuW = 160, menuH = 175
+    const menuW = 160, menuH = 268
     if (x + menuW > window.innerWidth) x = rect.left - menuW
     if (y + menuH > window.innerHeight) y = rect.top - menuH
     if (x < 0) x = 4
@@ -54,6 +56,7 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
       if (navigator.clipboard?.writeText) {
         try {
           await navigator.clipboard.writeText(content)
+          showToast(t('toast.copied'))
           return
         } catch (_) {}
       }
@@ -67,13 +70,16 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
       ta.setSelectionRange(0, content.length)
       const ok = document.execCommand('copy')
       document.body.removeChild(ta)
-      if (ok) return
+      if (ok) {
+        showToast(t('toast.copied'))
+        return
+      }
 
       // Final fallback: show dialog so user can manually long-press → copy
       copyDialog.content = content
       copyDialog.visible = true
     } catch (e) {
-      alert(t('errors.copyFailed'))
+      showToast(t('errors.copyFailed'), { variant: 'error' })
     }
   }
 
@@ -84,7 +90,8 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
     try {
       await apiClient.duplicateNote(note.path)
       await loadAll()
-    } catch (e) { alert('Duplicate failed') }
+      showToast(t('toast.duplicated'))
+    } catch { showToast(t('toast.duplicateFailed'), { variant: 'error' }) }
   }
 
   async function menuDeleteNote() {
@@ -92,10 +99,14 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
     closeContextMenu()
     if (!note) return
     try {
-      await apiClient.deleteNote(note.path)
+      const result = await apiClient.deleteNote(note.path)
+      const id = result?.data?.trashId
+      showToast(t('toast.movedToTrash'), trashUndoOptions({
+        api: apiClient, ids: id ? [id] : [], loadAll, showToast, t,
+      }))
       await loadAll()
       if (editingNote.value && editingNote.value.path === note.path) _forceNewNote()
-    } catch (e) { alert(t('errors.deleteFailed')) }
+    } catch (e) { showToast(t('errors.deleteFailed'), { variant: 'error' }) }
   }
 
   async function menuDownloadNote() {
@@ -115,7 +126,7 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
     } catch (e) {
-      alert(t('errors.downloadFailed'))
+      showToast(t('errors.downloadFailed'), { variant: 'error' })
     }
   }
 
@@ -134,7 +145,7 @@ export function useContextMenu({ openNote, isDirty, loadAll, editingNote, _force
         const newPath = dest ? dest + '/' + note.path.split('/').pop() : note.path.split('/').pop()
         openNote({ path: newPath })
       }
-    } catch (e) { alert(t('errors.moveFailed')) }
+    } catch (e) { showToast(t('errors.moveFailed'), { variant: 'error' }) }
   }
 
   return {

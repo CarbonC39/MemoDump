@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import apiClient from '../api'
 import { useI18n } from '../i18n'
+import { showToast } from './useToast'
 
 // Card drag/drop (move notes/folders) + .md/.txt file import via drag/drop or
 // the file picker. Folder moves update the current-folder ref + URL so the
@@ -52,8 +53,8 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
         openNote({ path: newPath })
       }
     } catch (e) {
-      if (e.response?.status === 409) alert(t('errors.nameExists'))
-      else alert(t('errors.moveFailed'))
+      if (e.response?.status === 409) showToast(t('errors.nameExists'), { variant: 'error' })
+      else showToast(t('errors.moveFailed'), { variant: 'error' })
     }
   }
 
@@ -67,9 +68,9 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
       await loadAll()
       updateUrl()
     } catch (e) {
-      if (e.response?.status === 409) alert(t('errors.folderExists'))
-      else if (e.response?.status === 400) alert(e.response.data?.error || t('errors.moveFailed'))
-      else alert(t('errors.moveFailed'))
+      if (e.response?.status === 409) showToast(t('errors.folderExists'), { variant: 'error' })
+      else if (e.response?.status === 400) showToast(e.response.data?.error || t('errors.moveFailed'), { variant: 'error' })
+      else showToast(t('errors.moveFailed'), { variant: 'error' })
     }
   }
 
@@ -130,7 +131,7 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
   async function uploadFiles(files) {
     const allowed = files.filter(f => /\.(md|txt)$/i.test(f.name))
     if (!allowed.length) {
-      alert(t('errors.fileTypeUnsupported'))
+      showToast(t('errors.fileTypeUnsupported'), { variant: 'error' })
       return
     }
     uploadingFiles.value = true
@@ -143,7 +144,7 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
         lastOpened = res.data
       } catch (e) {
         const msg = e.response?.data?.error || e.message
-        alert(t('errors.importFailed').replace('{name}', file.name).replace('{msg}', msg))
+        showToast(t('errors.importFailed').replace('{name}', file.name).replace('{msg}', msg), { variant: 'error' })
       }
     }
     uploadingFiles.value = false

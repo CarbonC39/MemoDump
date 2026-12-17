@@ -1,16 +1,20 @@
 <template>
   <div class="waterfall-view">
     <div v-if="notes.length === 0" class="empty-state-big">
-      <span class="material-icons-outlined empty-icon">description</span>
+      <AppIcon name="description" :size="56" class="empty-icon" />
       <p>{{ t('notes.noNotes') }}</p>
     </div>
     <NoteWaterfall
       v-else
       :notes="notes"
       :hovered-note-path="hoveredNotePath"
+      :selection-mode="selectionMode"
+      :selected-paths="selectedPaths"
       @dragstart="(...args) => $emit('dragstart', ...args)"
-      @contextmenu="(...args) => $emit('contextmenu', ...args)"
       @update:hovered-note-path="$emit('update:hovered-note-path', $event)"
+      @open-preview="$emit('open-preview', $event)"
+      @toggle-select="$emit('toggle-select', $event)"
+      @tag-click="$emit('tag-click', $event)"
     />
     <div v-if="hasMore" class="load-more-row">
       <button class="btn btn-ghost" :disabled="loadingMore" @click="$emit('load-more')">
@@ -22,6 +26,7 @@
 
 <script setup>
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
 import NoteWaterfall from './NoteWaterfall.vue'
 
 defineProps({
@@ -29,8 +34,10 @@ defineProps({
   hoveredNotePath: { type: String, default: null },
   hasMore: { type: Boolean, default: false },
   loadingMore: { type: Boolean, default: false },
+  selectionMode: { type: Boolean, default: false },
+  selectedPaths: { type: Object, default: null },
 })
-defineEmits(['dragstart', 'contextmenu', 'update:hovered-note-path', 'load-more'])
+defineEmits(['dragstart', 'update:hovered-note-path', 'load-more', 'open-preview', 'toggle-select', 'tag-click'])
 
 const { t } = useI18n()
 </script>
@@ -51,7 +58,6 @@ const { t } = useI18n()
 .empty-state-big p { font-size: 14px; }
 .empty-icon {
   color: var(--border);
-  font-size: 56px;
 }
 
 @media (max-width: 768px) {

@@ -6,26 +6,48 @@
         :key="note.path"
         v-measure-card="note.path"
         class="waterfall-card"
+        :class="{
+          selected: !trash && selectionMode && selectedPaths?.has(note.path),
+          'is-selectable': !trash,
+        }"
         :draggable="draggable && hoveredNotePath !== note.path"
         @dragstart="$emit('dragstart', $event, note)"
-        @contextmenu.prevent="$emit('contextmenu', $event, note)"
+        @contextmenu="onCardContextMenu($event, note)"
+        @click="onCardClick(note)"
       >
+        <span
+          v-if="!trash && selectionMode"
+          class="card-select-badge"
+          :class="{ checked: selectedPaths?.has(note.path) }"
+          aria-hidden="true"
+        >
+          <AppIcon v-if="selectedPaths?.has(note.path)" name="check" :size="14" />
+        </span>
+
         <div v-if="note.hasCustomName" class="card-header">
           <div class="card-name">{{ note.name }}</div>
           <button
+            v-if="trash"
+            type="button"
             class="btn btn-icon btn-ghost btn-sm card-menu-btn"
+            :title="t('actions.menu')"
+            :aria-label="t('actions.menu')"
             @click.stop="$emit('contextmenu', $event, note)"
           >
-            <span class="material-icons-outlined">more_vert</span>
+            <AppIcon name="more_vert" :size="18" />
           </button>
         </div>
         <button
-          v-else
+          v-else-if="trash"
+          type="button"
           class="btn btn-icon btn-ghost btn-sm card-menu-btn unnamed-card-menu"
+          :title="t('actions.menu')"
+          :aria-label="t('actions.menu')"
           @click.stop="$emit('contextmenu', $event, note)"
         >
-          <span class="material-icons-outlined">more_vert</span>
+          <AppIcon name="more_vert" :size="18" />
         </button>
+
         <div
           v-check-overflow="note.path"
           class="card-preview"
@@ -34,22 +56,45 @@
           @mouseenter="$emit('update:hovered-note-path', note.path)"
           @mouseleave="$emit('update:hovered-note-path', null)"
           @dragstart.stop
-        >
-          <template v-if="cardText(note)">{{ cardText(note) }}</template>
-          <span v-else class="card-empty">{{ t('notes.emptyNote') }}</span>
-        </div>
-        <div
+        ><template v-if="cardSegmentsByPath.get(note.path)?.length"><template
+            v-for="(seg, idx) in cardSegmentsByPath.get(note.path)"
+            :key="idx"
+          ><template v-if="seg.type === 'text'">{{ seg.value }}</template><span
+            v-else-if="seg.type === 'image'"
+            class="preview-chip preview-chip--image"
+            :data-label="t('hints.imageSingle')"
+            :aria-label="t('hints.imageSingle')"
+          ><AppIcon name="image" :size="11" /></span><span
+            v-else-if="seg.type === 'code'"
+            class="preview-chip preview-chip--code"
+            :data-label="seg.lang || t('hints.codeBlock')"
+            :aria-label="seg.lang || t('hints.codeBlock')"
+          ><AppIcon name="code" :size="11" /></span></template></template><span v-else class="card-empty">{{ t('notes.emptyNote') }}</span></div>
+
+        <button
           v-if="overlongStates[note.path]"
+          type="button"
           class="card-expand-bar"
+          :title="expandedCards.has(note.path) ? t('actions.collapse') : t('actions.expand')"
+          :aria-label="expandedCards.has(note.path) ? t('actions.collapse') : t('actions.expand')"
           @click.stop="toggleExpand(note.path)"
         >
-          <span class="material-icons-outlined">
-            {{ expandedCards.has(note.path) ? 'expand_less' : 'expand_more' }}
+          <AppIcon :name="expandedCards.has(note.path) ? 'expand_less' : 'expand_more'" :size="20" />
+        </button>
+
+        <div v-if="(!trash && showCardTimestamp && note.modTime) || (note.tags && note.tags.length)" class="card-footer">
+          <span v-if="!trash && showCardTimestamp && note.modTime" class="card-time">
+            {{ formatRelativeTime(note.modTime, locale) }}
           </span>
-        </div>
-        <div v-if="note.tags && note.tags.length" class="card-footer">
-          <div class="card-tags">
-            <span v-for="tag in note.tags" :key="tag" class="tag">{{ tag }}</span>
+          <div v-if="note.tags && note.tags.length" class="card-tags">
+            <span
+              v-for="tag in note.tags"
+              :key="tag"
+              class="tag"
+              :class="{ 'tag-clickable': !trash }"
+              :title="trash ? undefined : t('notes.filterByTag')"
+              @click.stop="!trash && $emit('tag-click', tag)"
+            >{{ tag }}</span>
           </div>
         </div>
       </div>
@@ -60,15 +105,30 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from '../i18n'
+import { useAppSettings } from '../composables/useAppSettings.js'
+import AppIcon from './AppIcon.vue'
+import { formatRelativeTime, extractCardPreviewSegments } from '../utils'
 
 const props = defineProps({
   draggable: { type: Boolean, default: true },
   notes: { type: Array, default: () => [] },
   hoveredNotePath: { type: String, default: null },
+  trash: { type: Boolean, default: false },
+  selectionMode: { type: Boolean, default: false },
+  selectedPaths: { type: Object, default: null },
 })
-defineEmits(['dragstart', 'contextmenu', 'update:hovered-note-path'])
+const emit = defineEmits([
+  'dragstart',
+  'contextmenu',
+  'update:hovered-note-path',
+  'open-preview',
+  'toggle-select',
+  'tag-click',
+])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { local: appSettings } = useAppSettings()
+const showCardTimestamp = computed(() => appSettings.showCardTimestamp)
 const layout = inject('layout')
 if (!layout) throw new Error('NoteWaterfall requires the card layout provider')
 
@@ -83,6 +143,33 @@ const {
 } = layout
 
 const columns = computed(() => splitIntoColumns(props.notes))
+
+function segmentsFor(note) {
+  if (layout.cardSegments) return layout.cardSegments(note)
+  if (!props.trash && !expandedCards.value.has(note.path) && note.preview != null) {
+    return extractCardPreviewSegments(note.preview)
+  }
+  const text = cardText(note)
+  return text ? [{ type: 'text', value: text }] : []
+}
+
+const cardSegmentsByPath = computed(() => new Map(props.notes.map(note => [note.path, segmentsFor(note)])))
+
+function onCardContextMenu(event, note) {
+  if (!props.trash) return
+  event.preventDefault()
+  emit('contextmenu', event, note)
+}
+
+function onCardClick(note) {
+  if (props.trash) return
+  if (window.getSelection()?.toString().trim()) return
+  if (props.selectionMode) {
+    emit('toggle-select', note.path)
+  } else {
+    emit('open-preview', note)
+  }
+}
 </script>
 
 <style scoped>
@@ -100,12 +187,37 @@ const columns = computed(() => splitIntoColumns(props.notes))
 .waterfall-card {
   position: relative;
   background: var(--bg-card);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
   border-radius: 14px;
   padding: 16px 18px;
   margin-bottom: 16px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
-  transition: box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow: var(--shadow-card);
+}
+.waterfall-card.is-selectable {
+  cursor: pointer;
+}
+.waterfall-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary), var(--shadow-card);
+}
+.card-select-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.card-select-badge.checked {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-accent);
 }
 .card-header {
   display: flex;
@@ -155,7 +267,6 @@ const columns = computed(() => splitIntoColumns(props.notes))
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 6;
   line-clamp: 6;
-  transition: max-height 0.25s ease, overflow 0.25s;
 }
 .card-preview.expanded {
   display: block;
@@ -166,26 +277,80 @@ const columns = computed(() => splitIntoColumns(props.notes))
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  border: none;
+  background: none;
   margin-top: 4px;
-  margin-bottom: -8px;
+  margin-bottom: 0;
   padding: 4px 0;
   color: var(--primary);
   cursor: pointer;
   border-radius: 6px;
-  transition: background 0.2s;
 }
 .card-expand-bar:hover {
   color: var(--primary-dark);
-  background: var(--bg);
 }
-.card-expand-bar .material-icons-outlined {
-  font-size: 20px;
+.card-expand-bar:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
-.card-footer { margin-top: 8px; }
-.card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.card-footer {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.card-expand-bar + .card-footer {
+  margin-top: 4px;
+}
+.card-time {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tag-clickable {
+  cursor: pointer;
+}
 .card-empty {
   color: var(--text-muted);
   font-style: italic;
+}
+.preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px;
+  margin: 0 1px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--border-light);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: -2px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.preview-chip :deep(.app-icon) {
+  color: var(--text-muted);
+}
+:global([data-theme="dark"]) .preview-chip {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+.preview-chip::after {
+  content: attr(data-label);
+}
+.preview-chip--code {
+  font-family: var(--editor-font-monospace);
 }
 
 @media (max-width: 768px) {

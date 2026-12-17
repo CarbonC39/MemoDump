@@ -11,7 +11,12 @@
     "expand": "展开侧边栏",
     "savedInBrowser": "已保存在此浏览器中",
     "savedInBrowserTitle": "笔记保存在当前浏览器中；启用云端同步后，也会同步到你配置的存储。",
-    "trash": "回收站"
+    "trash": "回收站",
+    "switchToLight": "切换到浅色模式",
+    "switchToDark": "切换到深色模式",
+    "resizeLabel": "调整侧边栏宽度",
+    "resizeHint": "拖动调整宽度，双击恢复默认",
+    "importFiles": "导入 .md / .txt 文件"
   },
   "editor": {
     "save": "保存",
@@ -26,9 +31,34 @@
     "switchToRich": "切换到富文本",
     "newNote": "新建笔记",
     "back": "返回",
-    "allNotes": "全部笔记"
+    "allNotes": "全部笔记",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strike": "删除线",
+    "inlineCode": "行内代码",
+    "link": "链接",
+    "linkPlaceholder": "输入链接地址并回车…",
+    "rawImageUnsupported": "仅富文本模式支持插入图片。",
+    "codeLanguage": "代码语言",
+    "slash": {
+      "h1": "一级标题",
+      "h2": "二级标题",
+      "h3": "三级标题",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "待办清单",
+      "blockquote": "引用",
+      "codeBlock": "代码块",
+      "table": "表格",
+      "horizontalRule": "分割线"
+    }
   },
   "status": {
+    "saved": "已保存",
+    "saving": "保存中…",
+    "offlineShort": "离线",
+    "conflictShort": "冲突",
+    "errorShort": "保存失败",
     "offline": "离线 · 已保存到本地",
     "offlineTitle": "当前离线。编辑内容已保存在本机，恢复连接后将自动同步。",
     "syncedTitle": "所有更改已保存",
@@ -54,10 +84,16 @@
     "themeDark": "黑夜",
     "themeSystem": "系统",
     "language": "语言",
+    "defaultHome": "默认首页",
+    "defaultHomeAll": "全部笔记",
+    "defaultHomeNew": "新建笔记",
     "appFontSize": "应用字体大小",
+    "showCardTimestamp": "在卡片底部显示修改时间",
+    "shortcuts": "快捷键与操作说明",
+    "shortcutsButton": "查看快捷键",
     "editorSection": "编辑器",
     "autoSave": "自动保存",
-    "autoSaveHint": "需要先手动保存一次。",
+    "autoSaveHint": "非空笔记（包括新建笔记）会在短暂停顿后自动保存。",
     "editorWysiwygFontSize": "富文本字体大小",
     "editorRawFontSize": "代码编辑器字体大小",
     "monospaceFont": "等宽字体",
@@ -231,6 +267,7 @@
   },
   "search": {
     "searchNotes": "搜索笔记",
+    "searchPlaceholder": "搜索内容，或输入 #标签…",
     "searchContent": "搜索内容...",
     "searchTags": "搜索标签...",
     "typeToSearch": "输入关键词搜索...",
@@ -250,11 +287,14 @@
     "draftRestored": "会话已过期。你的未保存内容已恢复 — 请重新保存。",
     "sortOrder": "排序方式",
     "recentlyModified": "最近修改",
-    "oldestModified": "最早修改"
+    "oldestModified": "最早修改",
+    "filterByTag": "按标签筛选",
+    "selectFolder": "选择文件夹"
   },
   "folder": {
     "newNoteHere": "在此新建笔记",
-    "newSubfolder": "新建子文件夹"
+    "newSubfolder": "新建子文件夹",
+    "rename": "重命名"
   },
   "actions": {
     "edit": "编辑",
@@ -262,7 +302,14 @@
     "duplicate": "创建副本",
     "download": "下载",
     "move": "移动",
-    "delete": "删除"
+    "delete": "删除",
+    "menu": "菜单",
+    "close": "关闭",
+    "newNote": "新建笔记",
+    "expand": "展开",
+    "collapse": "收起",
+    "removeTag": "移除标签",
+    "clearSearch": "清空搜索"
   },
   "errors": {
     "copyFailed": "复制失败",
@@ -277,7 +324,7 @@
     "fileTypeUnsupported": "仅支持 .md 和 .txt 文件。",
     "importFailed": "导入 \"{name}\" 失败：{msg}"
   },
-  "editorPlaceholder": "输入 / 唤出快捷菜单，或直接开始写作...",
+  "editorPlaceholder": "开始写作… 输入 / 唤起语法菜单",
   "sync": {
     "syncedVersionChanged": "同步版本已变化；请保存或重新加载以协调。",
     "noteDeletedBySync": "该笔记已被同步删除。"
@@ -293,5 +340,67 @@
     "failed": "无法更新回收站。",
     "autoEmpty": "自动清空回收站",
     "retentionDays": "保留天数"
+  },
+  "toast": {
+    "copied": "已复制",
+    "duplicated": "已创建副本",
+    "duplicateFailed": "创建副本失败",
+    "movedToTrash": "已移至回收站",
+    "undo": "撤销",
+    "restoreFailed": "恢复失败",
+    "moved": "已移动",
+    "tagAdded": "已添加标签",
+    "addTag": "添加标签",
+    "addTagFailed": "添加标签失败"
+  },
+  "preview": {
+    "doubleClickToEdit": "双击进入编辑",
+    "copyCode": "复制代码",
+    "loading": "加载中…"
+  },
+  "multiSelect": {
+    "select": "多选",
+    "selectedCount": "已选 {count} 项",
+    "selectAll": "全选",
+    "clearSelection": "取消全选",
+    "move": "移动",
+    "addTag": "添加标签",
+    "delete": "删除",
+    "done": "完成"
+  },
+  "hints": {
+    "imageCount": "{count} 张图片",
+    "imageSingle": "图片",
+    "codeBlock": "代码块"
+  },
+  "shortcuts": {
+    "title": "快捷键与操作说明",
+    "groupNavigation": "导航与视图",
+    "search": "搜索笔记",
+    "newNote": "新建笔记",
+    "closeOrBack": "关闭弹窗或面板",
+    "openShortcuts": "打开快捷键说明",
+    "groupPreview": "预览弹窗",
+    "editFromPreview": "编辑当前笔记",
+    "doubleClickPreview": "双击正文",
+    "toggleTask": "切换待办复选框",
+    "clickCheckbox": "直接点击复选框",
+    "closePreview": "关闭预览",
+    "groupEditor": "编辑器",
+    "save": "保存笔记",
+    "toggleMode": "切换富文本 / 纯文本模式",
+    "slashMenu": "插入块级语法菜单",
+    "bold": "加粗",
+    "italic": "斜体",
+    "strike": "删除线",
+    "inlineCode": "行内代码",
+    "insertImage": "插入图片",
+    "pasteOrDropImage": "粘贴或拖入图片",
+    "groupTips": "操作技巧",
+    "dragImport": "将 .md 或 .txt 文件拖放到页面任意位置即可导入。",
+    "dragMove": "将笔记或文件夹拖放到侧边栏目录中即可移动。",
+    "doubleClickFolder": "双击侧边栏文件夹可直接在该目录新建笔记。",
+    "doubleClickResizer": "双击侧边栏分隔线可恢复默认宽度。",
+    "searchTagTip": "在搜索框输入 #标签 可按标签快速筛选笔记。"
   }
 }

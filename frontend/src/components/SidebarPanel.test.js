@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SidebarPanel from './SidebarPanel.vue'
+import AppIcon from './AppIcon.vue'
 
 function mountSidebar(isLocalBuild, props = {}) {
   return mount(SidebarPanel, {
@@ -25,7 +26,8 @@ describe('SidebarPanel local-storage indicator', () => {
     const indicator = wrapper.find('.local-storage-indicator')
 
     expect(indicator.exists()).toBe(true)
-    expect(indicator.find('.material-icons-outlined').text()).toBe('storage')
+    expect(indicator.findComponent(AppIcon).props('name')).toBe('storage')
+    expect(indicator.find('svg.app-icon').exists()).toBe(true)
     expect(wrapper.find('.footer-icons').text()).not.toContain('Saved in this browser')
     expect(indicator.find('button').attributes('aria-label')).toContain('stored in this browser')
   })
@@ -49,7 +51,7 @@ describe('SidebarPanel desktop collapse', () => {
   it('reflects the collapsed prop and switches the toggle affordance', () => {
     const wrapper = mountSidebar(false, { collapsed: true })
     expect(wrapper.find('.sidebar').classes()).toContain('collapsed')
-    expect(wrapper.find('.sidebar-collapse-toggle .material-icons-outlined').text()).toBe('menu')
+    expect(wrapper.find('.sidebar-collapse-toggle').findComponent(AppIcon).props('name')).toBe('menu')
     expect(wrapper.find('.sidebar-collapse-toggle').attributes('title')).toContain('Expand')
   })
 

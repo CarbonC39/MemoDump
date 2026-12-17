@@ -11,20 +11,26 @@
       @dragleave.stop="onDragLeave"
       @drop.prevent.stop="onDrop"
     >
-      <span class="material-icons-outlined folder-chevron" @click.stop="toggleExpand">
-        {{ expanded ? 'expand_more' : 'chevron_right' }}
-      </span>
-      <span class="material-icons-outlined folder-ico">folder</span>
+      <AppIcon
+        :name="expanded ? 'expand_more' : 'chevron_right'"
+        :size="18"
+        class="folder-chevron"
+        @click.stop="toggleExpand"
+      />
+      <AppIcon name="folder" :size="18" class="folder-ico" />
       <span class="folder-name">{{ folder.name }}</span>
       <div class="folder-actions">
         <button class="fa-btn" @click.stop="$emit('new-note', folder.path)" :title="t('folder.newNoteHere')">
-          <span class="material-icons-outlined">note_add</span>
+          <AppIcon name="note_add" :size="16" />
         </button>
         <button class="fa-btn" @click.stop="$emit('new-folder', folder.path)" :title="t('folder.newSubfolder')">
-          <span class="material-icons-outlined">create_new_folder</span>
+          <AppIcon name="create_new_folder" :size="16" />
+        </button>
+        <button class="fa-btn" @click.stop="$emit('rename', folder.path)" :title="t('folder.rename')">
+          <AppIcon name="edit" :size="16" />
         </button>
         <button class="fa-btn delete" @click.stop="$emit('delete-folder', folder.path)" :title="t('modals.delete')">
-          <span class="material-icons-outlined">delete_outline</span>
+          <AppIcon name="delete_outline" :size="16" />
         </button>
       </div>
     </div>
@@ -32,15 +38,15 @@
       <div v-if="folder.loading" class="folder-loading">{{ t('notes.loading') }}</div>
       <div v-if="folder.notes && folder.notes.length">
         <div
-          v-for="note in folder.notes.filter(n => !/^\d{4}-\d{2}-\d{2}_\d{6}/.test(n.name))"
+          v-for="note in folder.notes"
           :key="note.path"
           class="tree-note"
           draggable="true"
           @dragstart.stop="onNoteDragStart($event, note)"
           @click.stop="$emit('open-note', note)"
         >
-          <span class="material-icons-outlined">description</span>
-          <span class="note-name">{{ note.name }}</span>
+          <AppIcon name="description" :size="16" />
+          <span class="note-name">{{ displayTitle(note) }}</span>
         </div>
       </div>
       <div v-if="folder.children && folder.children.length">
@@ -65,8 +71,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from '../i18n'
+import AppIcon from './AppIcon.vue'
+import { isTimestampName } from '../utils'
 
 const { t } = useI18n()
 
@@ -80,6 +88,12 @@ const emit = defineEmits(['select', 'new-folder', 'rename', 'delete-folder', 'op
 const expanded = ref(false)
 const isDragOver = ref(false)
 let dragLeaveTimer = null
+
+function displayTitle(note) {
+  if (note.name && !isTimestampName(note.name)) return note.name
+  const firstLine = (note.content || note.plainPreview || '').split(/\r?\n/).map(line => line.trim()).find(Boolean)
+  return firstLine?.slice(0, 28) || note.name || t('editor.untitled')
+}
 
 function toggleExpand() {
   expanded.value = !expanded.value
@@ -101,22 +115,29 @@ function onNoteDragStart(e, note) {
 }
 
 function onDragOver(e) {
-  clearTimeout(dragLeaveTimer)
   isDragOver.value = true
   e.dataTransfer.dropEffect = 'move'
   // Auto-expand folder while hovering so user can drop into sub-folders
-  if (!expanded.value) {
-    dragLeaveTimer = setTimeout(() => { expanded.value = true }, 600)
+  if (!expanded.value && !dragLeaveTimer) {
+    dragLeaveTimer = setTimeout(() => {
+      dragLeaveTimer = null
+      expanded.value = true
+      if (!props.folder.loaded) {
+        emit('expand', props.folder.path)
+      }
+    }, 600)
   }
 }
 
 function onDragLeave() {
   clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
   isDragOver.value = false
 }
 
 function onDrop(e) {
   clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
   isDragOver.value = false
   const type = e.dataTransfer.getData('memodump-type')
   const path = e.dataTransfer.getData('memodump-path')
@@ -129,6 +150,11 @@ function onDrop(e) {
     emit('drop-folder', { folderPath: path, destFolder: props.folder.path })
   }
 }
+
+onBeforeUnmount(() => {
+  clearTimeout(dragLeaveTimer)
+  dragLeaveTimer = null
+})
 </script>
 
 <style scoped>
@@ -188,6 +214,11 @@ function onDrop(e) {
 .folder-row:hover .folder-actions {
   opacity: 1;
 }
+@media (hover: none) {
+  .folder-actions {
+    opacity: 1;
+  }
+}
 .fa-btn {
   display: flex;
   align-items: center;
@@ -202,7 +233,6 @@ function onDrop(e) {
 }
 .fa-btn:hover { background: var(--border); }
 .fa-btn.delete:hover { color: var(--danger); background: var(--danger-light); }
-.fa-btn .material-icons-outlined { font-size: 16px; }
 .folder-children {
   padding-left: 20px;
 }
@@ -217,7 +247,7 @@ function onDrop(e) {
   transition: background 0.1s;
 }
 .tree-note:hover { background: var(--border-light); }
-.tree-note .material-icons-outlined { font-size: 16px; color: var(--text-secondary); flex-shrink: 0; }
+.tree-note .app-icon { color: var(--text-secondary); }
 .tree-note .note-name {
   white-space: nowrap;
   overflow: hidden;

@@ -7,10 +7,11 @@
       <span class="brand">{{ t('login.brand') }}</span>
       <button
         class="btn btn-icon btn-ghost theme-toggle-sidebar"
-        :title="themeIcon === 'light_mode' ? 'Switch to light' : 'Switch to dark'"
+        :title="themeIcon === 'light_mode' ? t('sidebar.switchToLight') : t('sidebar.switchToDark')"
+        :aria-label="themeIcon === 'light_mode' ? t('sidebar.switchToLight') : t('sidebar.switchToDark')"
         @click="$emit('toggle-theme')"
       >
-        <span class="material-icons-outlined">{{ themeIcon }}</span>
+        <AppIcon :name="themeIcon" :size="20" />
       </button>
       <button
         class="btn btn-icon btn-ghost sidebar-collapse-toggle"
@@ -19,49 +20,49 @@
         :aria-label="collapsed ? t('sidebar.expand') : t('sidebar.collapse')"
         @click="$emit('update:collapsed', !collapsed)"
       >
-        <span class="material-icons-outlined">menu</span>
+        <AppIcon name="menu" :size="20" />
       </button>
     </div>
 
     <div class="sidebar-scroll">
-      <button class="sidebar-action" :title="t('sidebar.newNote')" @click="$emit('new-note')">
-        <span class="material-icons-outlined">edit_note</span>
+      <button class="sidebar-action" :title="withShortcut(t('sidebar.newNote'), 'Mod+N')" @click="$emit('new-note')">
+        <AppIcon name="edit_note" :size="18" />
         {{ t('sidebar.newNote') }}
       </button>
 
       <div class="sidebar-nav">
-        <div class="nav-item" :title="t('sidebar.search')" @click="$emit('open-search')">
-          <span class="material-icons-outlined">search</span>
+        <div class="nav-item" :title="withShortcut(t('sidebar.search'), 'Mod+K')" @click="$emit('open-search')">
+          <AppIcon name="search" :size="18" />
           <span class="nav-text">{{ t('sidebar.search') }}</span>
         </div>
 
         <div class="nav-item" :class="{ active: allNotesActive }" :title="t('sidebar.allNotes')" @click="$emit('open-all')">
-          <span class="material-icons-outlined">sticky_note_2</span>
+          <AppIcon name="sticky_note_2" :size="18" />
           <span class="nav-text">{{ t('sidebar.allNotes') }}</span>
         </div>
 
         <button class="nav-item trash-nav" :class="{ active: trashActive }" :title="t('sidebar.trash')" @click="$emit('open-trash')">
-          <span class="material-icons-outlined">delete_outline</span>
+          <AppIcon name="delete_outline" :size="18" />
           <span class="nav-text">{{ t('sidebar.trash') }}</span>
         </button>
 
         <div class="nav-item storage-nav-item" :title="t('sidebar.storage')" @click="onStorageClick">
-          <span class="material-icons-outlined">folder_open</span>
+          <AppIcon name="folder_open" :size="18" />
           <span class="nav-text">{{ t('sidebar.storage') }}</span>
           <div class="storage-header-actions" @click.stop>
             <button class="fa-btn-sm" :title="t('modals.newFolder')" @click="$emit('new-folder', '')">
-              <span class="material-icons-outlined">create_new_folder</span>
+              <AppIcon name="create_new_folder" :size="15" />
             </button>
             <button class="fa-btn-sm" :title="t('editor.newNote')" @click="$emit('new-note-in', '')">
-              <span class="material-icons-outlined">note_add</span>
+              <AppIcon name="note_add" :size="15" />
             </button>
             <button
               class="fa-btn-sm"
               :disabled="uploadingFiles"
-              :title="uploadingFiles ? t('notes.importing') : t('notes.importMd')"
+              :title="uploadingFiles ? t('notes.importing') : t('sidebar.importFiles')"
               @click="triggerFileInput"
             >
-              <span class="material-icons-outlined">upload_file</span>
+              <AppIcon name="upload_file" :size="15" />
             </button>
             <input
               ref="fileInputRef"
@@ -72,9 +73,7 @@
               @change="$emit('file-change', $event)"
             />
           </div>
-          <span class="material-icons-outlined chevron" :class="{ expanded: storageExpanded }">
-            chevron_right
-          </span>
+          <AppIcon name="chevron_right" :size="16" class="chevron" :class="{ expanded: storageExpanded }" />
         </div>
 
         <div v-show="storageExpanded" class="nav-children">
@@ -86,7 +85,7 @@
             @dragleave="$emit('update:root-drop-over', false)"
             @drop.prevent="$emit('drop-root', $event)"
           >
-            <span class="material-icons-outlined">home</span>
+            <AppIcon name="home" :size="15" />
             {{ t('notes.root') }}
           </div>
 
@@ -114,10 +113,10 @@
     <div class="sidebar-footer">
       <div class="footer-icons">
         <button v-if="isWailsApp" class="btn btn-icon" :title="wailsDataDir" @click="$emit('change-data-dir')">
-          <span class="material-icons-outlined">folder_open</span>
+          <AppIcon name="folder_open" :size="20" />
         </button>
         <button v-if="!serverNoAuth" class="btn btn-icon" :title="t('sidebar.signOut')" @click="$emit('logout')">
-          <span class="material-icons-outlined">logout</span>
+          <AppIcon name="logout" :size="20" />
         </button>
         <button
           class="btn btn-icon"
@@ -125,12 +124,13 @@
           :title="t('sidebar.settings')"
           @click="$emit('toggle-settings')"
         >
-          <span class="material-icons-outlined">settings</span>
+          <AppIcon name="settings" :size="20" />
         </button>
         <InfoTooltip
           v-if="isLocalBuild"
           class="local-storage-indicator"
           icon="storage"
+          :icon-size="20"
           align="right"
           placement="top"
           :text="t('sidebar.savedInBrowserTitle')"
@@ -143,7 +143,8 @@
       class="sidebar-resizer"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize sidebar"
+      :aria-label="t('sidebar.resizeLabel')"
+      :title="t('sidebar.resizeHint')"
       :aria-valuemin="collapsed ? 52 : minSidebarWidth"
       :aria-valuemax="maxSidebarWidth"
       :aria-valuenow="collapsed ? 52 : Math.round(sidebarWidth)"
@@ -160,9 +161,11 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from '../i18n'
-import { MIN_SIDEBAR_WIDTH, useSidebarWidth } from '../composables/useSidebarWidth'
+import { useSidebarResize } from '../composables/useSidebarResize'
+import { withShortcut } from '../utils/shortcuts'
+import AppIcon from './AppIcon.vue'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
 
@@ -212,102 +215,10 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 const fileInputRef = ref(null)
-const { width: sidebarWidth, minWidth: minSidebarWidth, maxWidth: maxSidebarWidth, setWidth, reset } = useSidebarWidth()
-const sidebarStyle = computed(() => ({ '--sidebar-expanded-width': `${sidebarWidth.value}px` }))
-const resizing = ref(false)
-let resizeState = null
-let resizeElement = null
-
-function isDesktop() {
-  return typeof window !== 'undefined' && window.innerWidth > 768
-}
-
-function startResize(event) {
-  if (!isDesktop() || event.button !== 0) return
-  event.preventDefault()
-  const pointerId = event.pointerId ?? 1
-  const railWidth = event.currentTarget.parentElement.getBoundingClientRect().width || 52
-  resizeState = { pointerId, startX: event.clientX,
-    startWidth: props.collapsed ? railWidth : sidebarWidth.value,
-    collapsed: props.collapsed,
-  }
-  resizing.value = true
-  resizeElement = event.currentTarget
-  let captured = false
-  if (typeof resizeElement?.setPointerCapture === 'function') {
-    try {
-      resizeElement.setPointerCapture(pointerId)
-      captured = resizeElement.hasPointerCapture?.(pointerId) ?? true
-    } catch (_) {}
-  }
-  if (!captured) {
-    window.addEventListener('pointermove', moveResize)
-    window.addEventListener('pointerup', stopResize)
-    window.addEventListener('pointercancel', stopResize)
-  }
-}
-
-function moveResize(event) {
-  if (!resizeState || !isDesktop()) return
-  if (event.pointerId != null && event.pointerId !== resizeState.pointerId) return
-  const nextWidth = resizeState.startWidth + event.clientX - resizeState.startX
-  if (resizeState.collapsed) {
-    if (nextWidth < MIN_SIDEBAR_WIDTH) return
-    resizeState.collapsed = false
-    emit('update:collapsed', false)
-  }
-  if (nextWidth < MIN_SIDEBAR_WIDTH) {
-    stopResize(event)
-    emit('update:collapsed', true)
-    return
-  }
-  setWidth(nextWidth)
-}
-
-function stopResize(event) {
-  if (!resizeState || (event?.pointerId != null && event.pointerId !== resizeState.pointerId)) return
-  const pointerId = resizeState.pointerId
-  resizeState = null
-  resizing.value = false
-  window.removeEventListener('pointermove', moveResize)
-  window.removeEventListener('pointerup', stopResize)
-  window.removeEventListener('pointercancel', stopResize)
-  if (resizeElement?.hasPointerCapture?.(pointerId)) {
-    try { resizeElement.releasePointerCapture(pointerId) } catch (_) {}
-  }
-  resizeElement = null
-}
-
-function resizeWithKeyboard(event) {
-  if (!isDesktop()) return
-  if (props.collapsed && event.key === 'ArrowLeft') {
-    event.preventDefault()
-    return
-  }
-  if (props.collapsed && event.key === 'ArrowRight') {
-    emit('update:collapsed', false)
-    event.preventDefault()
-    return
-  }
-  if (event.key === 'ArrowLeft') {
-    if (sidebarWidth.value <= minSidebarWidth.value) emit('update:collapsed', true)
-    else setWidth(sidebarWidth.value - 10)
-  }
-  else if (event.key === 'ArrowRight') setWidth(sidebarWidth.value + 10)
-  else if (event.key === 'Home') setWidth(minSidebarWidth.value)
-  else if (event.key === 'End') setWidth(maxSidebarWidth.value)
-  else return
-  if (props.collapsed) emit('update:collapsed', false)
-  event.preventDefault()
-}
-
-function resetSidebarWidth() {
-  if (!isDesktop()) return
-  reset()
-  if (props.collapsed) emit('update:collapsed', false)
-}
-
-onBeforeUnmount(() => stopResize())
+const {
+  sidebarWidth, minSidebarWidth, maxSidebarWidth, sidebarStyle, resizing,
+  startResize, moveResize, stopResize, resizeWithKeyboard, resetSidebarWidth,
+} = useSidebarResize(() => props.collapsed, (collapsed) => emit('update:collapsed', collapsed))
 
 function triggerFileInput() {
   fileInputRef.value?.click()
@@ -381,9 +292,8 @@ function onStorageClick() {
 }
 .sidebar-action:hover { background: var(--border-light); }
 .sidebar-action:active { transform: scale(0.98); }
-.sidebar-action .material-icons-outlined {
+.sidebar-action .app-icon {
   color: var(--primary);
-  font-size: 18px;
 }
 .sidebar-nav {
   display: flex;
@@ -406,11 +316,10 @@ function onStorageClick() {
 .nav-item:hover,
 .nav-item.active { background: var(--primary-bg); }
 .nav-item.active { color: var(--primary-dark); }
-.nav-item .material-icons-outlined {
+.nav-item .app-icon {
   color: var(--text-secondary);
-  font-size: 18px;
 }
-.nav-item.active .material-icons-outlined { color: var(--primary); }
+.nav-item.active .app-icon { color: var(--primary); }
 .nav-text {
   flex: 1;
   overflow: hidden;
@@ -420,7 +329,6 @@ function onStorageClick() {
 .chevron {
   margin-left: auto;
   color: var(--text-muted) !important;
-  font-size: 16px !important;
   transition: transform 0.2s;
 }
 .chevron.expanded { transform: rotate(90deg); }
@@ -456,7 +364,6 @@ function onStorageClick() {
   border-radius: 4px;
 }
 .fa-btn-sm:hover { background: var(--border); }
-.fa-btn-sm .material-icons-outlined { font-size: 15px; }
 .hidden-file-input { display: none; }
 .root-drop-zone {
   display: flex;
@@ -471,7 +378,6 @@ function onStorageClick() {
   border-radius: 6px;
   transition: all 0.15s;
 }
-.root-drop-zone .material-icons-outlined { font-size: 15px; }
 .root-drop-zone.drag-over {
   color: var(--primary-dark);
   background: var(--primary-bg);
@@ -497,7 +403,6 @@ function onStorageClick() {
 }
 .local-storage-indicator { color: var(--text-secondary); }
 .local-storage-indicator :deep(.info-tooltip-trigger) { width: 36px; height: 36px; }
-.local-storage-indicator :deep(.info-tooltip-trigger .material-icons-outlined) { font-size: 20px; }
 .sidebar-resizer {
   position: absolute;
   z-index: 2;
@@ -534,6 +439,13 @@ function onStorageClick() {
   }
   .storage-nav-item:hover .storage-header-actions,
   .storage-nav-item:focus-within .storage-header-actions { opacity: 1; pointer-events: auto; }
+}
+
+@media (hover: none) {
+  .storage-header-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* ===== Desktop collapsed icon rail ===== */

@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { isTimestampName, stripMarkdown } from '../utils'
+import { isTimestampName, extractCardPreview } from '../utils'
 
 export function presentV2Note(note) {
   const mapped = {
@@ -9,10 +9,12 @@ export function presentV2Note(note) {
     modTime: note.modifiedAt || 0,
     preview: note.preview || '',
   }
+  const { text, hints } = extractCardPreview(mapped.preview)
   return {
     ...mapped,
     hasCustomName: !isTimestampName(mapped.name),
-    plainPreview: stripMarkdown(mapped.preview),
+    plainPreview: text,
+    previewHints: hints,
   }
 }
 

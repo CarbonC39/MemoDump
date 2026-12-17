@@ -97,6 +97,16 @@ describe('useNoteEditor', () => {
     expect(editor.isDirty.value).toBe(true)
   })
 
+  it('commits and deduplicates tags separated by either comma', () => {
+    const editor = useNoteEditor()
+    editor.loadDocument({ path: 'n.md', tags: ['existing'], content: '' })
+    editor.tagInput.value = ' existing, first， second, first, '
+    editor.addTag()
+    expect(editor.editTags.value).toEqual(['existing', 'first', 'second'])
+    expect(editor.tagInput.value).toBe('')
+    expect(editor.isDirty.value).toBe(true)
+  })
+
   it('marks a newly added tag dirty', () => {
     const editor = useNoteEditor()
     editor.loadDocument({ path: 'n.md', name: 'n', tags: [], content: '' })

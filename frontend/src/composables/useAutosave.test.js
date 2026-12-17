@@ -63,11 +63,21 @@ describe('quiet autosave', () => {
     expect(state.saveNote).toHaveBeenCalledOnce()
   })
 
-  it('does not create an unsaved note, including when leaving', async () => {
-    const { state, autosave, edit } = setup({ path: '' })
+  it('autosaves a non-empty new note after two seconds', async () => {
+    const { state, edit } = setup({ path: '' })
     await edit('new')
-    await vi.advanceTimersByTimeAsync(10000)
-    expect(await autosave.flushBeforeLeave()).toBe(false)
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(state.saveNote).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(state.saveNote).toHaveBeenCalledExactlyOnceWith({ background: true })
+  })
+
+  it('allows leaving a blank new note without saving', async () => {
+    const { state, autosave, edit } = setup({ path: '' })
+    state.editName.value = ' '
+    await edit('  ')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await autosave.flushBeforeLeave()).toBe(true)
     expect(state.saveNote).not.toHaveBeenCalled()
   })
 
@@ -115,8 +125,8 @@ describe('quiet autosave', () => {
     expect(state.saveNote).toHaveBeenCalledOnce()
   })
 
-  it('flushes immediately before navigation and cancels the delayed save', async () => {
-    const { state, autosave, edit } = setup()
+  it.each(['', 'a.md'])('flushes immediately before navigation for path %j', async path => {
+    const { state, autosave, edit } = setup({ path })
     await edit('changed')
     expect(await autosave.flushBeforeLeave()).toBe(true)
     expect(state.saveNote).toHaveBeenCalledOnce()

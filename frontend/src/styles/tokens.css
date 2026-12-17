@@ -1,0 +1,117 @@
+/* Design tokens — cornflower-blue light palette & blue-purple dark palette.
+   Existing variables are preserved for user custom CSS backward compatibility. */
+
+:root {
+  /* Main palette — cornflower blue (original) */
+  --primary: #6495ED;
+  --primary-light: #89B4FA;
+  --primary-dark: #4A78D4;
+  --primary-bg: #EDF2FC;
+  --bg: #F8FAFD;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #F0F4FA;
+  --bg-header: rgba(248, 250, 253, 0.88);
+  --text: #1E293B;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --danger: #C96E6E;
+  --danger-light: #FEE2E2;
+  --success: #22C55E;
+  --on-accent: #fff; /* text on a filled accent (primary/danger) background */
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.025);
+  --shadow-modal: 0 12px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+
+  /* Radii */
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  /* Layout */
+  --sidebar-width: 52px;
+  --sidebar-expanded: 240px;
+  --header-height: 48px;
+
+  /* Markdown accent colors — blue/pink/purple family */
+  --md-blue: #5979bf;
+  --md-bold: var(--md-blue);
+  --md-link: #9050BA;
+  --md-link-hover: #6E3D90;
+  --md-link-underline: rgba(144, 80, 186, 0.3);
+  --md-link-underline-hover: rgba(144, 80, 186, 0.65);
+  --md-selection-bg: #A5C5FC;
+  --md-list-marker: var(--primary);
+  --md-ol-marker: var(--primary-dark);
+  --md-code-fg: #6B54A8;
+  --md-code-bg: #EDE9F8;
+  --md-quote-border: #9B87C8;
+  --md-quote-bg: #F4F0FA;
+
+  /* Waterfall card title */
+  --waterfall-title: #625d98;
+  /* Folder-picker icon tones */
+  --folder-tone-teal: #3d9994;
+  --folder-tone-orange: #d68a5b;
+
+  /* Font settings (overridden by JS when user customizes) */
+  --app-zoom: 1;
+  --editor-wysiwyg-font-size: 16px;
+  --editor-raw-font-size: 14px;
+  --editor-font-proportional: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --editor-font-monospace: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', 'Menlo', 'Monaco', 'Courier New', monospace;
+}
+
+/* Dark theme — blue-purple night palette */
+[data-theme="dark"] {
+  --bg: #2B2838;
+  --bg-card: #333041;
+  --bg-sidebar: #242233;
+  --bg-header: rgba(43, 40, 56, 0.88);
+  --primary: #8AAAEB;
+  --primary-light: #A8C2F4;
+  --primary-dark: #6B91E0;
+  --primary-bg: #353247;
+  --text: #E8E4F2;
+  --text-secondary: #B5AEC8;
+  --text-muted: #867F9A;
+  --border: #3E3A4D;
+  --border-light: #353145;
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --danger: #D48282;
+  --danger-light: #453440;
+  --success: #4ADE80;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.15);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.48);
+  --waterfall-title: #B9ADE0;
+  --md-blue: #9ABCED;
+  --md-bold: #9ABCED;
+  --md-link: #C4A5EA;
+  --md-link-hover: #D8C2F5;
+  --md-link-underline: rgba(196, 165, 234, 0.35);
+  --md-link-underline-hover: rgba(216, 194, 245, 0.7);
+  --md-selection-bg: rgba(138, 170, 235, 0.35);
+  --md-list-marker: var(--primary);
+  --md-ol-marker: var(--primary);
+  --md-code-bg: #3A364B;
+  --md-code-fg: #CCBDF0;
+  --md-quote-border: #A090D4;
+  --md-quote-bg: #302C40;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: 48px;
+  }
+}

@@ -24,6 +24,20 @@ describe('useNoteSearch', () => {
     expect(search.searchResults.value[0].plainPreview).toBe('body')
   })
 
+  it('refreshes immediately and cancels a pending debounced search', async () => {
+    vi.useFakeTimers()
+    const api = { searchV2: vi.fn().mockResolvedValue({ data: { items: [{ id: 'updated.md' }] } }) }
+    const search = useNoteSearch({ api })
+    search.searchQuery.value = 'body'
+    search.doSearch()
+    const refresh = search.doSearch({ immediate: true })
+    expect(api.searchV2).toHaveBeenCalledExactlyOnceWith('body', '')
+    await refresh
+    expect(search.searchResults.value[0].path).toBe('updated.md')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(api.searchV2).toHaveBeenCalledOnce()
+  })
+
   it('ignores a stale response after a newer query', async () => {
     vi.useFakeTimers()
     let resolveFirst

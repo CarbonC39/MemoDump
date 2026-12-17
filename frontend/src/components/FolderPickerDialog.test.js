@@ -13,16 +13,43 @@ const folders = [
 describe('FolderPickerDialog', () => {
   beforeEach(() => useI18n().setLocale('en'))
 
-  it('shows the selected destination and distinct restrained folder tones', () => {
+  it('highlights the selected folder without a destination banner or rainbow tones', () => {
     const wrapper = mount(FolderPickerDialog, {
       props: { visible: true, selected: 'work/project', folders },
     })
 
-    expect(wrapper.find('.destination-copy strong').text()).toBe('Root / work / project')
-    expect(wrapper.find('.folder-tone-0').exists()).toBe(true)
-    expect(wrapper.find('.folder-tone-1').exists()).toBe(true)
+    expect(wrapper.find('.folder-picker-destination').exists()).toBe(false)
+    expect(wrapper.find('.folder-tone-0').exists()).toBe(false)
+    expect(wrapper.find('.folder-tone-1').exists()).toBe(false)
+    expect(wrapper.find('.folder-picker-item.active').text()).toContain('project')
     expect(wrapper.find('.folder-picker-item.active .selected-check').exists()).toBe(true)
     expect(wrapper.find('.btn-new-folder').text()).toContain('project')
+  })
+
+  it('supports inline folder creation and confirm/close actions', async () => {
+    const wrapper = mount(FolderPickerDialog, {
+      props: { visible: true, selected: 'work', currentFolder: '', folders },
+    })
+
+    await wrapper.find('.btn-new-folder').trigger('click')
+    expect(wrapper.emitted('start-create')).toHaveLength(1)
+
+    await wrapper.setProps({ newFolderActive: true, newFolderName: 'ideas' })
+    const input = wrapper.find('.folder-picker-new-input')
+    await input.setValue('notes')
+    expect(wrapper.emitted('update:new-folder-name')).toContainEqual(['notes'])
+
+    await input.trigger('keydown.enter')
+    expect(wrapper.emitted('submit-create')).toHaveLength(1)
+
+    await input.trigger('keydown.esc')
+    expect(wrapper.emitted('cancel-create')).toHaveLength(1)
+
+    await wrapper.find('.prompt-actions .btn-primary').trigger('click')
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+
+    await wrapper.find('.picker-close').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
   it('disables a no-op move but allows selecting the current folder', () => {
