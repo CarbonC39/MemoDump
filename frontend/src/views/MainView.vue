@@ -89,14 +89,13 @@
         </template>
       </MainHeader>
 
-      <div v-if="syncChangedNotice" class="sync-changed-notice" role="status">
-        <span>{{ syncChangedNotice }}</span>
-        <button type="button" class="btn btn-sm" @click="dismissSyncNotice">✕</button>
-      </div>
+      <WorkspaceBanners sync-bar :sync-changed-notice="syncChangedNotice" @dismiss-sync="dismissSyncNotice" />
 
       <div class="content-area" :class="{ 'is-editing': editingNote }">
-        <!-- Settings page (v-show: editor stays mounted behind) -->
-        <SettingsPanel v-show="showSettings" @close="showSettings = false" />
+        <!-- Preserve settings drafts and expanded sections between visits. -->
+        <KeepAlive>
+          <SettingsPanel v-if="showSettings" @close="showSettings = false" />
+        </KeepAlive>
 
         <!-- Normal content: hidden when settings is open -->
         <div v-show="!showSettings" class="content-inner">
@@ -144,79 +143,51 @@
         </div>
       </div>
 
-      <!-- File drop overlay -->
-      <div v-if="isFileDragOver" class="file-drop-overlay">
-        <div class="file-drop-inner">
-          <span class="material-icons-outlined">upload_file</span>
-          <p>{{ t('notes.dropToImport') }}</p>
-        </div>
-      </div>
+      <WorkspaceOverlays file-drop-only :is-file-drag-over="isFileDragOver" />
     </main>
 
-    <!-- Draft Restored Banner -->
-    <div v-if="showDraftRestoredBanner" class="draft-banner">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">restore</span>
-      <span>{{ t('notes.draftRestored') }}</span>
-      <button class="draft-banner-close" @click="showDraftRestoredBanner = false">
-        <span class="material-icons-outlined">close</span>
-      </button>
-    </div>
-
-    <div v-if="mediaNotice" class="draft-banner media-notice" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">image_not_supported</span>
-      <span>{{ t('media.' + mediaNotice.code) }}</span>
-      <button class="draft-banner-close" @click="mediaNotice = null">
-        <span class="material-icons-outlined">close</span>
-      </button>
-    </div>
-
-    <div v-if="pendingImageCount > 0" class="draft-banner media-pending" role="status">
-      <span class="material-icons-outlined" style="font-size:18px;flex-shrink:0">cloud_upload</span>
-      <span>{{ pendingImageCount }} {{ t('media.pendingImages') }}</span>
-      <button class="draft-banner-action" :disabled="mediaRetrying" @click="retryPendingImages">
-        {{ mediaRetrying ? t('media.retrying') : t('media.retry') }}
-      </button>
-      <button class="draft-banner-action" @click="openImageSettings">
-        {{ t('media.openSettings') }}
-      </button>
-    </div>
-
-    <FolderPickerDialog
-      :visible="folderPicker.visible"
-      :selected="folderPicker.selected"
-      :new-folder-active="folderPicker.newFolderActive"
-      :new-folder-name="folderPicker.newFolderName"
-      :folders="flatFoldersForPicker"
-      :mode="folderPicker.mode"
-      :current-folder="folderPicker.currentFolder"
-      @update:selected="folderPicker.selected = $event"
-      @update:new-folder-name="folderPicker.newFolderName = $event"
-      @close="closeFolderPicker"
-      @confirm="confirmFolderPicker"
-      @start-create="startCreateFolderInPicker"
-      @cancel-create="cancelNewFolderInPicker"
-      @submit-create="submitNewFolderInPicker"
+    <WorkspaceBanners
+      :show-draft-restored-banner="showDraftRestoredBanner"
+      :media-notice="mediaNotice"
+      :pending-image-count="pendingImageCount"
+      :media-retrying="mediaRetrying"
+      @dismiss-draft="showDraftRestoredBanner = false"
+      @dismiss-media="mediaNotice = null"
+      @retry-pending-images="retryPendingImages"
+      @open-image-settings="openImageSettings"
     />
 
-    <BasicDialogs
+    <WorkspaceOverlays
+      :folder-picker="folderPicker"
+      :flat-folders-for-picker="flatFoldersForPicker"
       :prompt-visible="promptVisible"
       :prompt-title="promptTitle"
       :prompt-value="promptValue"
       :confirm-dialog="confirmDialog"
       :copy-dialog="copyDialog"
+      :context-menu="contextMenu"
+      @update:selected="folderPicker.selected = $event"
+      @update:new-folder-name="folderPicker.newFolderName = $event"
+      @close-folder-picker="closeFolderPicker"
+      @confirm="confirmFolderPicker"
+      @start-create="startCreateFolderInPicker"
+      @cancel-create="cancelNewFolderInPicker"
+      @submit-create="submitNewFolderInPicker"
       @update:prompt-value="promptValue = $event"
       @submit-prompt="submitPrompt"
       @cancel-prompt="cancelPrompt"
       @accept-confirm="acceptConfirm"
       @cancel-confirm="cancelConfirm"
       @close-copy="copyDialog.visible = false"
-      @copy="copyFromDialog"
+      @copy-dialog-text="copyFromDialog"
+      @edit="menuEditNote"
+      @copy-note-content="menuCopyContent"
+      @duplicate="menuDuplicateNote"
+      @download="menuDownloadNote"
+      @move="menuMoveNote"
+      @delete="menuDeleteNote"
+      @close-context-menu="closeContextMenu"
     />
-
-    <!-- Context Menu -->
-    <ContextMenu v-if="contextMenu.visible" :visible="contextMenu.visible" :x="contextMenu.x" :y="contextMenu.y"
-      @edit="menuEditNote" @copy="menuCopyContent" @duplicate="menuDuplicateNote"
-      @download="menuDownloadNote" @move="menuMoveNote" @delete="menuDeleteNote" @close="closeContextMenu" />
 
   </div>
 </template>
@@ -230,11 +201,10 @@ import MainHeader from '../components/MainHeader.vue'
 import BrowseNotesView from '../components/BrowseNotesView.vue'
 import SearchNotesView from '../components/SearchNotesView.vue'
 import SidebarPanel from '../components/SidebarPanel.vue'
-import BasicDialogs from '../components/BasicDialogs.vue'
-import FolderPickerDialog from '../components/FolderPickerDialog.vue'
+import WorkspaceBanners from '../components/WorkspaceBanners.vue'
+import WorkspaceOverlays from '../components/WorkspaceOverlays.vue'
 import SettingsPanel from '../components/SettingsPanel.vue'
 import TrashPanel from '../components/TrashPanel.vue'
-import ContextMenu from '../components/ContextMenu.vue'
 import { useI18n } from '../i18n'
 import { useAppInit } from '../composables/useAppInit'
 import { useCardLayout } from '../composables/useCardLayout'
@@ -592,17 +562,6 @@ provide('dnd', dnd)
   min-width: 0;
 }
 /* ======= CONTENT AREA ======= */
-.sync-changed-notice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  justify-content: space-between;
-  padding: 8px 16px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-secondary);
-}
 .content-area {
   flex: 1;
   overflow-y: auto;
@@ -625,53 +584,6 @@ provide('dnd', dnd)
   background: var(--bg);
 }
 
-/* Draft Restored Banner */
-.draft-banner {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--primary-dark, #3a6bc4);
-  color: var(--on-accent);
-  padding: 10px 16px;
-  border-radius: 10px;
-  font-size: 13px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-  z-index: 2000;
-  max-width: calc(100vw - 32px);
-}
-.draft-banner-close {
-  background: none;
-  border: none;
-  color: var(--on-accent);
-  cursor: pointer;
-  padding: 0;
-  margin-left: 4px;
-  display: flex;
-  align-items: center;
-  opacity: 0.8;
-}
-.draft-banner-close:hover { opacity: 1; }
-
-.media-notice { bottom: 64px; }
-.media-pending { bottom: 64px; }
-.media-notice + .media-pending { bottom: 116px; }
-.draft-banner-action {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 4px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.draft-banner-action:disabled { cursor: default; opacity: 0.6; }
-
 @media (max-width: 768px) {
   /* Prevent iOS zoom on input focus by ensuring font-size >= 16px */
   .input,
@@ -682,34 +594,4 @@ provide('dnd', dnd)
   /* 2-col handled by JS columnCount, CSS just ensures gap stays */
 }
 
-/* ===== FILE DROP OVERLAY ===== */
-.file-drop-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: rgba(100, 149, 237, 0.10);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.file-drop-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  background: var(--bg-card);
-  border: 2px dashed var(--primary);
-  border-radius: var(--radius-lg);
-  padding: 48px 64px;
-  color: var(--primary-dark);
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: var(--shadow-md);
-}
-.file-drop-inner .material-icons-outlined {
-  font-size: 48px;
-  color: var(--primary);
-}
 </style>

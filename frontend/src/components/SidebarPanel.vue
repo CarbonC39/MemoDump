@@ -160,9 +160,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from '../i18n'
-import { MIN_SIDEBAR_WIDTH, useSidebarWidth } from '../composables/useSidebarWidth'
+import { useSidebarResize } from '../composables/useSidebarResize'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
 
@@ -212,102 +212,10 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 const fileInputRef = ref(null)
-const { width: sidebarWidth, minWidth: minSidebarWidth, maxWidth: maxSidebarWidth, setWidth, reset } = useSidebarWidth()
-const sidebarStyle = computed(() => ({ '--sidebar-expanded-width': `${sidebarWidth.value}px` }))
-const resizing = ref(false)
-let resizeState = null
-let resizeElement = null
-
-function isDesktop() {
-  return typeof window !== 'undefined' && window.innerWidth > 768
-}
-
-function startResize(event) {
-  if (!isDesktop() || event.button !== 0) return
-  event.preventDefault()
-  const pointerId = event.pointerId ?? 1
-  const railWidth = event.currentTarget.parentElement.getBoundingClientRect().width || 52
-  resizeState = { pointerId, startX: event.clientX,
-    startWidth: props.collapsed ? railWidth : sidebarWidth.value,
-    collapsed: props.collapsed,
-  }
-  resizing.value = true
-  resizeElement = event.currentTarget
-  let captured = false
-  if (typeof resizeElement?.setPointerCapture === 'function') {
-    try {
-      resizeElement.setPointerCapture(pointerId)
-      captured = resizeElement.hasPointerCapture?.(pointerId) ?? true
-    } catch (_) {}
-  }
-  if (!captured) {
-    window.addEventListener('pointermove', moveResize)
-    window.addEventListener('pointerup', stopResize)
-    window.addEventListener('pointercancel', stopResize)
-  }
-}
-
-function moveResize(event) {
-  if (!resizeState || !isDesktop()) return
-  if (event.pointerId != null && event.pointerId !== resizeState.pointerId) return
-  const nextWidth = resizeState.startWidth + event.clientX - resizeState.startX
-  if (resizeState.collapsed) {
-    if (nextWidth < MIN_SIDEBAR_WIDTH) return
-    resizeState.collapsed = false
-    emit('update:collapsed', false)
-  }
-  if (nextWidth < MIN_SIDEBAR_WIDTH) {
-    stopResize(event)
-    emit('update:collapsed', true)
-    return
-  }
-  setWidth(nextWidth)
-}
-
-function stopResize(event) {
-  if (!resizeState || (event?.pointerId != null && event.pointerId !== resizeState.pointerId)) return
-  const pointerId = resizeState.pointerId
-  resizeState = null
-  resizing.value = false
-  window.removeEventListener('pointermove', moveResize)
-  window.removeEventListener('pointerup', stopResize)
-  window.removeEventListener('pointercancel', stopResize)
-  if (resizeElement?.hasPointerCapture?.(pointerId)) {
-    try { resizeElement.releasePointerCapture(pointerId) } catch (_) {}
-  }
-  resizeElement = null
-}
-
-function resizeWithKeyboard(event) {
-  if (!isDesktop()) return
-  if (props.collapsed && event.key === 'ArrowLeft') {
-    event.preventDefault()
-    return
-  }
-  if (props.collapsed && event.key === 'ArrowRight') {
-    emit('update:collapsed', false)
-    event.preventDefault()
-    return
-  }
-  if (event.key === 'ArrowLeft') {
-    if (sidebarWidth.value <= minSidebarWidth.value) emit('update:collapsed', true)
-    else setWidth(sidebarWidth.value - 10)
-  }
-  else if (event.key === 'ArrowRight') setWidth(sidebarWidth.value + 10)
-  else if (event.key === 'Home') setWidth(minSidebarWidth.value)
-  else if (event.key === 'End') setWidth(maxSidebarWidth.value)
-  else return
-  if (props.collapsed) emit('update:collapsed', false)
-  event.preventDefault()
-}
-
-function resetSidebarWidth() {
-  if (!isDesktop()) return
-  reset()
-  if (props.collapsed) emit('update:collapsed', false)
-}
-
-onBeforeUnmount(() => stopResize())
+const {
+  sidebarWidth, minSidebarWidth, maxSidebarWidth, sidebarStyle, resizing,
+  startResize, moveResize, stopResize, resizeWithKeyboard, resetSidebarWidth,
+} = useSidebarResize(() => props.collapsed, (collapsed) => emit('update:collapsed', collapsed))
 
 function triggerFileInput() {
   fileInputRef.value?.click()
