@@ -91,10 +91,11 @@ const { t } = useI18n()
 /* Draft Restored Banner */
 .draft-banner {
   position: fixed;
-  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   background: var(--primary-dark, #3a6bc4);
@@ -119,9 +120,9 @@ const { t } = useI18n()
 }
 .draft-banner-close:hover { opacity: 1; }
 
-.media-notice { bottom: 64px; }
-.media-pending { bottom: 64px; }
-.media-notice + .media-pending { bottom: 116px; }
+.media-notice { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.media-pending { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.media-notice + .media-pending { bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
 .draft-banner-action {
   border: 0;
   background: transparent;

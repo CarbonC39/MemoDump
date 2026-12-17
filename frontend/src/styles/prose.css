@@ -8,6 +8,7 @@
   line-height: 1.75;
   color: var(--text);
   font-family: var(--editor-font-proportional);
+  overflow-wrap: break-word;
 }
 
 .tiptap {

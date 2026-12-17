@@ -390,6 +390,7 @@ async function onTestImageConnection() {
 .settings-section-title-btn h3 { margin: 0; }
 .settings-section-header {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -417,6 +418,7 @@ async function onTestImageConnection() {
 .settings-image-body { padding-top: 14px; }
 .image-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .label-with-tip {

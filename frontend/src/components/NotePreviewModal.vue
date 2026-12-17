@@ -457,6 +457,7 @@ onBeforeUnmount(() => {
   }
   .preview-modal {
     max-height: 88vh;
+    max-height: 88dvh;
   }
   .preview-topbar {
     flex-wrap: wrap;
@@ -467,11 +468,18 @@ onBeforeUnmount(() => {
     padding: 10px 12px 0;
   }
   .preview-title {
-    min-width: min(120px, 100%);
+    min-width: 0;
+    flex: 1 1 120px;
+  }
+  .preview-actions {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    max-width: 100%;
+    justify-content: flex-end;
   }
   .preview-action-btn {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
   }
   .preview-action-divider {
     margin: 0 2px;
@@ -481,6 +489,12 @@ onBeforeUnmount(() => {
   }
   .preview-body--untitled {
     padding: 4px 16px 20px;
+  }
+}
+
+@media (hover: none) {
+  .preview-prose :deep(.code-block-wrap pre) {
+    padding-right: 40px;
   }
 }
 </style>

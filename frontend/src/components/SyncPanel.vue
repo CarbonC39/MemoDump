@@ -198,6 +198,7 @@ async function onRestore(index) {
 .settings-section-title-btn h3 { margin: 0; }
 .settings-section-header {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;

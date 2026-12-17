@@ -28,7 +28,7 @@ const { toasts } = useToast()
 <style scoped>
 .toast-host {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 2100;
@@ -43,6 +43,7 @@ const { toasts } = useToast()
   display: flex;
   align-items: center;
   gap: 12px;
+  max-width: 100%;
   padding: 10px 16px;
   background: var(--bg-card);
   color: var(--text);
@@ -52,11 +53,17 @@ const { toasts } = useToast()
   font-size: 13px;
   pointer-events: auto;
 }
+.toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .toast-item.is-error {
   border-color: var(--danger);
   color: var(--danger);
 }
 .toast-action {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: none;
   background: transparent;
   color: var(--primary);

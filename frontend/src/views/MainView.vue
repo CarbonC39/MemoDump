@@ -870,6 +870,9 @@ provide('dnd', dnd)
   overflow: hidden;
   min-width: 0;
 }
+.main-content :deep(.main-header.editing-floating + .sync-changed-notice) {
+  margin-top: var(--header-height);
+}
 /* ======= CONTENT AREA ======= */
 .content-area {
   flex: 1;
@@ -891,12 +894,6 @@ provide('dnd', dnd)
 .app-init-state {
   min-height: 100%;
   background: var(--bg);
-}
-
-@media (max-width: 768px) {
-  /* Prevent iOS zoom on input focus by ensuring font-size >= 16px */
-  .input,
-  select { font-size: 16px !important; }
 }
 
 @media (min-width: 769px) and (max-width: 1100px) {

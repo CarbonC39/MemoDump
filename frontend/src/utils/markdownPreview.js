@@ -57,6 +57,9 @@ export function renderMarkdownPreview(markdown, resolveImageUrl = src => src) {
         const href = resolveImageUrl(token.href)
         return baseRenderer.image.call(this, { ...token, href })
       },
+      table(token) {
+        return `<div class="tableWrapper">${baseRenderer.table.call(this, token)}</div>\n`
+      },
     },
   })
   const purifier = DOMPurify(window)

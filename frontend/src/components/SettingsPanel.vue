@@ -77,6 +77,17 @@ defineEmits(['close', 'open-shortcuts'])
 .settings-divider {
   display: none;
 }
+
+@media (max-width: 768px) {
+  .settings-body {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+
+  .settings-body :deep(.settings-section) {
+    padding: 14px;
+  }
+}
 </style>
 
 <style scoped src="./settings-controls.css"></style>

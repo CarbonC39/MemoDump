@@ -75,11 +75,14 @@ async function doLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
   background: var(--bg);
 }
 .login-card {
   width: 100%;
   max-width: 380px;
+  margin: auto;
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   padding: 40px 32px;

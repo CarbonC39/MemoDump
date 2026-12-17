@@ -39,7 +39,7 @@
 
       <button v-if="!newFolderActive" type="button" class="btn-new-folder" @click="$emit('start-create')">
         <AppIcon name="create_new_folder" :size="18" />
-        {{ t('modals.newFolderIn').replace('{folder}', selectedLabel) }}
+        <span class="btn-new-folder-label">{{ t('modals.newFolderIn').replace('{folder}', selectedLabel) }}</span>
       </button>
       <div v-else class="folder-picker-new-row">
         <AppIcon name="create_new_folder" :size="16" />
@@ -160,8 +160,11 @@ watch(() => props.newFolderActive, (active) => {
   align-items: center;
   gap: 7px;
   width: 100%;
+  max-width: 100%;
   margin-top: 8px;
   padding: 7px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 500;
@@ -170,6 +173,15 @@ watch(() => props.newFolderActive, (active) => {
   border: none;
   border-radius: var(--radius-sm);
   transition: color 0.12s, background 0.12s;
+}
+.btn-new-folder .app-icon {
+  flex-shrink: 0;
+}
+.btn-new-folder-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .btn-new-folder:hover { color: var(--text); background: var(--border-light); }
 .folder-picker-new-row {
@@ -272,7 +284,18 @@ watch(() => props.newFolderActive, (active) => {
 .prompt-actions .btn-primary:disabled { cursor: default; opacity: 0.45; }
 
 @media (max-width: 768px) {
-  .folder-picker-modal { padding: 18px; }
+  .folder-picker-modal {
+    max-height: 85vh;
+    max-height: 85dvh;
+    padding: 18px;
+  }
   .folder-picker-new-input { font-size: 16px; }
+}
+
+@media (hover: none) {
+  .fa-btn-sm {
+    width: 28px;
+    height: 28px;
+  }
 }
 </style>

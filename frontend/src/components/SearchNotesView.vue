@@ -4,7 +4,7 @@
       <div class="search-bar" @click="queryInput?.focus()">
         <AppIcon name="search" :size="17" class="search-bar-icon" />
         <span v-if="tag" class="tag search-tag-pill">
-          #{{ tag }}
+          <span class="search-tag-label">#{{ tag }}</span>
           <button
             type="button"
             class="remove search-tag-remove"
@@ -184,8 +184,17 @@ function clearAll() {
 }
 .search-tag-pill {
   flex-shrink: 0;
+  max-width: 45%;
+  min-width: 0;
+}
+.search-tag-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .search-tag-remove {
+  flex-shrink: 0;
   background: none;
   border: none;
   padding: 0;

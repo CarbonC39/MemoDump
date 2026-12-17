@@ -9,6 +9,7 @@
         :class="{
           selected: !trash && selectionMode && selectedPaths?.has(note.path),
           'is-selectable': !trash,
+          'selection-mode': !trash && selectionMode,
         }"
         :draggable="draggable && hoveredNotePath !== note.path"
         @dragstart="$emit('dragstart', $event, note)"
@@ -245,12 +246,19 @@ function onCardClick(note) {
   color: var(--text);
   background: var(--border-light);
 }
+.waterfall-card.selection-mode .card-header,
+.waterfall-card.selection-mode .card-preview:first-of-type {
+  padding-right: 30px;
+}
 .unnamed-card-menu {
   position: absolute;
   z-index: 2;
   top: 12px;
   right: 14px;
   margin: 0;
+}
+.unnamed-card-menu + .card-preview {
+  padding-right: 36px;
 }
 .card-preview {
   display: -webkit-box;

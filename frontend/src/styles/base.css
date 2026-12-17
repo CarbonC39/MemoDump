@@ -218,8 +218,18 @@ select.input-select {
   opacity: 0.6;
   font-size: 14px;
   line-height: 1;
+  padding: 0 2px;
+  margin-left: 3px;
 }
 
 .tag .remove:hover {
   opacity: 1;
+}
+
+@media (max-width: 768px) {
+  /* Prevent iOS Safari zoom on input/select focus by ensuring font-size >= 16px */
+  .input,
+  select {
+    font-size: 16px !important;
+  }
 }

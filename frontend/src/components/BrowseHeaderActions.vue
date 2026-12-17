@@ -163,4 +163,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   border-radius: var(--radius);
 }
 .header-new-btn:hover { background: var(--primary-bg); }
+
+@media (max-width: 768px) {
+  .header-sort-btn,
+  .header-select-btn,
+  .header-new-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
 </style>

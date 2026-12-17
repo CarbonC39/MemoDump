@@ -116,6 +116,7 @@ const problemLabel = computed(() => {
   align-items: center;
   flex-shrink: 0;
   gap: 6px;
+  margin-left: auto;
 }
 .action-icon { font-size: 16px; }
 .btn-danger-subtle { color: var(--text-muted); }

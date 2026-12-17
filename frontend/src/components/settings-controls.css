@@ -33,6 +33,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
   margin-bottom: 14px;
 }
 .setting-row:last-child { margin-bottom: 0; }
@@ -42,6 +43,20 @@
   font-weight: 500;
   color: var(--text-secondary);
   flex-shrink: 0;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .setting-row {
+    flex-wrap: wrap;
+  }
+  .setting-row-label {
+    flex-shrink: 1;
+  }
+  .setting-row .input-select,
+  .setting-row .secret-input {
+    max-width: 100%;
+  }
 }
 
 /* ---- Number input ---- */

@@ -134,7 +134,7 @@
       </div>
       <div v-if="cfg.accountId" class="setting-row">
         <span class="setting-row-label">{{ t('settings.syncAccountId') }}</span>
-        <span>{{ cfg.accountId }}</span>
+        <span class="sync-account-id">{{ cfg.accountId }}</span>
       </div>
     </template>
 
@@ -220,8 +220,12 @@ const connectReady = computed(() => {
   align-items: center;
   gap: 4px;
 }
-.sync-config { margin: 0; }
-.sync-metadata-row { gap: 12px; }
+.sync-config { margin: 0; min-width: 0; }
+.sync-metadata-row { gap: 8px 12px; }
+.sync-account-id {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .secret-input {
   position: relative;
   display: inline-flex;

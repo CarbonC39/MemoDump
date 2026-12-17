@@ -214,11 +214,13 @@ const { t } = useI18n()
 .main-header.editing-floating :deep(.header-actions) {
   pointer-events: auto;
 }
+.main-header.editing-floating.scrolled .menu-toggle,
 .main-header.editing-floating.scrolled :deep(.editor-back-btn),
 .main-header.editing-floating.scrolled :deep(.header-actions) {
   background: var(--bg-header);
-  backdrop-filter: blur(8px);
-  border-radius: var(--radius-md);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
 }
 .main-header.editing-floating.scrolled :deep(.header-actions) {
@@ -230,9 +232,20 @@ const { t } = useI18n()
 .menu-toggle { display: none; }
 .settings-title {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.mode-title { margin: 0; }
+.mode-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .header-left {
   display: flex;
   align-items: center;
@@ -273,6 +286,8 @@ const { t } = useI18n()
   font-size: 12px;
   color: var(--text-secondary);
   padding: 4px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .multiselect-action-btn {
   color: var(--text-secondary);
@@ -292,6 +307,11 @@ const { t } = useI18n()
 
 @media (max-width: 768px) {
   .menu-toggle { display: flex; }
-  .main-header { padding: 0 8px; }
+  .main-header { padding: 0 8px; gap: 4px; }
+  .main-header.editing-floating { padding: 4px 8px 0; }
+  .multiselect-left { gap: 4px; }
+  .multiselect-count { font-size: 12px; }
+  .multiselect-toggle-all { padding: 4px 6px; }
+  .header-actions { gap: 2px; }
 }
 </style>

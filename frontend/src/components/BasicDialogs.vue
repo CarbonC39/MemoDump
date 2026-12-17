@@ -96,6 +96,9 @@ watch(() => props.promptVisible, (visible) => {
 .prompt-modal {
   width: 340px;
   max-width: 90%;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
   padding: 24px;
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -113,6 +116,7 @@ watch(() => props.promptVisible, (visible) => {
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .btn-danger {
   color: var(--on-accent);

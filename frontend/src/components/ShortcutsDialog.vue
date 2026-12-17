@@ -290,7 +290,11 @@ kbd {
   line-height: 1.45;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .modal-card {
+    max-height: 85vh;
+    max-height: 85dvh;
+  }
   .shortcuts-grid {
     grid-template-columns: 1fr;
     gap: 18px;
@@ -300,6 +304,16 @@ kbd {
   }
   .shortcuts-body {
     padding: 14px 16px 16px;
+  }
+  .shortcut-row {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .shortcut-row dd {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    text-align: right;
   }
 }
 </style>

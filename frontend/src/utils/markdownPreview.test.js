@@ -20,6 +20,7 @@ describe('renderMarkdownPreview', () => {
     expect(code.textContent).toBe('<x>\n')
     expect(code.querySelector('.token.operator').textContent).toBe('<')
     expect(result).toContain('<table>')
+    expect(template.content.querySelector('.tableWrapper > table')).not.toBeNull()
     expect(result).toContain('src="blob:https://example.com/example"')
   })
 

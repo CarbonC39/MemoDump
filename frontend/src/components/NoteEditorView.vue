@@ -173,6 +173,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .editor-wrap {
   max-width: 860px;
+  min-width: 0;
   margin: 0 auto;
   padding: 14px 72px 20px;
   background: var(--bg-card);
@@ -286,6 +287,7 @@ onBeforeUnmount(() => {
 }
 @media (max-width: 768px) {
   .editor-wrap { padding: 52px 16px 20px; }
-  .tag-inline-input { font-size: 16px !important; }
+  .tag-inline-input { font-size: 16px !important; width: 96px; }
+  .raw-editor { font-size: 16px; padding: 12px 0; }
 }
 </style>

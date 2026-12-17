@@ -137,6 +137,17 @@ const { local, clamp, onSettingChange, setDefaultHome } = useAppSettings()
 .theme-option-btn:not(.active):hover {
   background: var(--primary-bg);
 }
+
+@media (max-width: 768px) {
+  .theme-toggle-group {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .theme-option-btn {
+    padding: 5px 10px;
+  }
+}
 </style>
 
 <style scoped src="../settings-controls.css"></style>
