@@ -8,7 +8,13 @@
         @input="updateName"
       />
       <div class="editor-meta-row">
-        <button type="button" class="note-folder-btn" @click="$emit('pick-folder')">
+        <button
+          type="button"
+          class="note-folder-btn"
+          :title="t('notes.selectFolder')"
+          :aria-label="t('notes.selectFolder')"
+          @click="$emit('pick-folder')"
+        >
           <AppIcon :name="folder ? 'folder' : 'home'" :size="14" />
           <span class="note-folder-label">{{ folder || t('notes.root') }}</span>
         </button>
@@ -21,7 +27,7 @@
             :value="tagInput"
             :placeholder="t('notes.tagPlaceholder')"
             @input="onTagInput"
-            @keydown.enter.prevent="$emit('add-tag')"
+            @keydown="e => { if (e.key === 'Enter') { e.preventDefault(); $emit('add-tag') } else if (e.key === 'Backspace' && !tagInput && tags.length && !e.isComposing) { e.preventDefault(); removeTag(tags.length - 1) } }"
             @blur="$emit('add-tag')"
           />
         </div>
@@ -55,6 +61,7 @@ import AppIcon from './AppIcon.vue'
 import LazyRichEditor from './LazyRichEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 
 const props = defineProps({
   mode: { type: String, required: true },
@@ -81,6 +88,7 @@ const emit = defineEmits([
 ])
 
 const { t } = useI18n()
+const { showToast } = useToast()
 const richEditorMounted = ref(props.mode === 'wysiwyg')
 const rawEditor = ref(null)
 let resizeObserver
@@ -94,6 +102,27 @@ function resizeRawEditor() {
 
 function handleRawInput(event) {
   emit('update:content', event.target.value)
+}
+
+function hasImageFiles(files) {
+  return Array.from(files || []).some(file =>
+    file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name),
+  )
+}
+
+function handleRawImageTransfer(event, files) {
+  if (!hasImageFiles(files)) return
+  event.preventDefault()
+  event.stopPropagation()
+  showToast(t('editor.rawImageUnsupported'), { variant: 'info' })
+}
+
+function onRawDrop(event) {
+  handleRawImageTransfer(event, event.dataTransfer?.files)
+}
+
+function onRawPaste(event) {
+  handleRawImageTransfer(event, event.clipboardData?.files)
 }
 
 function updateName(event) {
@@ -122,6 +151,8 @@ watch(() => props.mode, (mode) => {
 watch(() => props.content, () => nextTick(resizeRawEditor))
 onMounted(() => {
   nextTick(resizeRawEditor)
+  rawEditor.value?.addEventListener('drop', onRawDrop)
+  rawEditor.value?.addEventListener('paste', onRawPaste)
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
@@ -132,7 +163,11 @@ onMounted(() => {
     resizeObserver.observe(rawEditor.value)
   }
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => {
+  rawEditor.value?.removeEventListener('drop', onRawDrop)
+  rawEditor.value?.removeEventListener('paste', onRawPaste)
+  resizeObserver?.disconnect()
+})
 </script>
 
 <style scoped>
