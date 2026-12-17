@@ -111,6 +111,7 @@
             v-model:tag="searchTag"
             v-model:hovered-note-path="hoveredNotePath"
             :notes="searchResults"
+            :available-tags="allTags"
             :selection-mode="selectionMode"
             :selected-paths="selectedPaths"
             @search="doSearch"
@@ -318,12 +319,24 @@ const {
 } = useNoteSearch({ api: apiClient })
 
 const {
-  folders, currentFolder,
+  allNotes, folders, currentFolder,
   nextNotesCursor, loadingMoreNotes, sortMode,
   sortedDisplayNotes, flatFoldersForPicker,
   setSort, loadFolderNode, loadMoreNotes,
   refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
 } = noteBrowser
+
+const allTags = computed(() => {
+  const counts = new Map()
+  for (const note of allNotes.value) {
+    for (const tag of note.tags || []) {
+      counts.set(tag, (counts.get(tag) || 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag]) => tag)
+})
 
 async function loadAll(...args) {
   try {
@@ -556,6 +569,7 @@ watch(editingNote, (note) => {
 })
 watch(showSettings, (open) => { if (open) exitSelectionMode() })
 watch(trashOpen, (open) => { if (open) exitSelectionMode() })
+watch([editingNote, showSettings, searchOpen, trashOpen], () => { contentScrolled.value = false })
 
 const saveBtnTitle = computed(() => {
   switch (saveStatus.value) {

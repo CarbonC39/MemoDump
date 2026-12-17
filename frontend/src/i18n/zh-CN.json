@@ -257,6 +257,7 @@
   },
   "search": {
     "searchNotes": "搜索笔记",
+    "searchPlaceholder": "搜索内容，或输入 #标签…",
     "searchContent": "搜索内容...",
     "searchTags": "搜索标签...",
     "typeToSearch": "输入关键词搜索...",

@@ -1,8 +1,10 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import apiClient from '../api'
+import { useI18n } from '../i18n'
 import { extractCardPreview } from '../utils'
 
 export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {}) {
+  const { locale } = useI18n()
   // Card Expansion State
   const expandedCards = ref(new Set())
   const fullContentCache = reactive(Object.create(null))
@@ -99,7 +101,7 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
     try {
       const res = await loadNote(path)
       if (pendingContent.get(path) === request) {
-        fullContentCache[path] = extractCardPreview(res.data.content || '').text
+        fullContentCache[path] = extractCardPreview(res.data.content || '', locale.value).text
       }
     } catch (e) {
       console.error('Failed to fetch full content', e)

@@ -28,20 +28,22 @@ describe('stripMarkdown', () => {
 })
 
 describe('extractCardPreview', () => {
-  it('keeps prose and task state and counts referenced and inline images', () => {
+  it('keeps prose and task state and emits inline placeholders at AST positions', () => {
     expect(extractCardPreview('# Title\n\n> Quote\n\n- [x] **done**\n- [ ] next\n\n![a](a.png) ![b][b]\n\n[b]: b.png\n\n```js\nwork()\n```')).toEqual({
-      text: 'Title\nQuote\n☑ done\n☐ next',
-      hints: [{ type: 'image', count: 2 }, { type: 'code', count: 1, lang: 'js' }],
+      text: 'Title\nQuote\n☑ done\n☐ next\n[图片] [图片]\n[js]',
+      hints: [],
     })
-    expect(extractCardPreview('![a](a.png)')).toEqual({ text: '', hints: [{ type: 'image', count: 1 }] })
+    expect(extractCardPreview('![a](a.png)')).toEqual({ text: '[图片]', hints: [] })
+    expect(extractCardPreview('![a](a.png)', 'en')).toEqual({ text: '[Image]', hints: [] })
   })
 
-  it('uses the first three non-empty lines of the first code block', () => {
-    expect(extractCardPreview('```js\n  one\n\n two\nthree\nfour\n```\n\n```css\nbody {}\n```')).toEqual({
-      text: 'one\ntwo\nthree',
-      hints: [{ type: 'code', count: 2, lang: 'js' }],
+  it('preserves exact document order for interleaved text, images, and code blocks', () => {
+    expect(extractCardPreview('Before\n\n![a](a.png)\n\nMiddle\n\n```go\nfmt.Println()\n```\n\nAfter', 'en')).toEqual({
+      text: 'Before\n[Image]\nMiddle\n[go]\nAfter',
+      hints: [],
     })
-    expect(extractCardPreview('```\n' + 'x'.repeat(500) + '\n```').text).toHaveLength(180)
+    expect(extractCardPreview('```\nplain code\n```')).toEqual({ text: '[代码块]', hints: [] })
+    expect(extractCardPreview('```\nplain code\n```', 'en')).toEqual({ text: '[Code]', hints: [] })
   })
 })
 

@@ -257,6 +257,7 @@
   },
   "search": {
     "searchNotes": "Search Notes",
+    "searchPlaceholder": "Search notes, or type #tag…",
     "searchContent": "Search content...",
     "searchTags": "Search tags...",
     "typeToSearch": "Type to search...",

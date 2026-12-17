@@ -191,7 +191,7 @@ const { t } = useI18n()
   z-index: 20;
   background: transparent;
   backdrop-filter: none;
-  border-bottom-color: transparent;
+  border-bottom: none;
   pointer-events: none;
   padding: 8px 16px 0;
 }
@@ -208,7 +208,7 @@ const { t } = useI18n()
   padding: 2px 6px;
   box-shadow: var(--shadow-sm);
 }
-.main-header.scrolled {
+.main-header.scrolled:not(.editing-floating) {
   border-bottom-color: var(--border-subtle);
 }
 .menu-toggle { display: none; }
