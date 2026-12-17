@@ -3,8 +3,7 @@ import { outboxCount, outboxAll, outboxDelete, outboxMarkConflict, outboxHasConf
 
 const PING_INTERVAL_MS = 30000
 
-// Save existing notes after editing stops. New notes still require their first
-// manual save. There is no periodic save or crash-recovery draft writer.
+// Save after editing stops. There is no periodic save or crash-recovery draft writer.
 //
 // A replayed update/delete that hits a stale revision (409 local_revision
 // conflict) keeps its queue entry, stops retrying it automatically, and flags a
@@ -14,7 +13,7 @@ export function useAutosave({
   editContent = ref(''), editName = ref(''), editTags = ref([]), editFolder = ref(''),
   enabled = ref(true), composing = ref(false), active = ref(true),
   isSafelyQueued = () => false,
-  saveError = ref(null), api = null, conflict = null,
+  isSaving = ref(false), saveError = ref(null), api = null, conflict = null,
 }) {
   const showDraftRestoredBanner = ref(false)
   const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
@@ -22,7 +21,8 @@ export function useAutosave({
     if (conflict?.value || outboxHasConflict.value) return 'conflict'
     if (outboxCount.value > 0 || !online.value) return 'offline'
     if (saveError.value) return 'error'
-    if (isDirty.value) return 'dirty'
+    if (isSaving.value) return 'saving'
+    if (isDirty.value && hasNoteContent()) return 'dirty'
     return 'synced'
   })
 
@@ -34,8 +34,14 @@ export function useAutosave({
     saveTimer = null
   }
 
+  function hasNoteContent() {
+    return Boolean(editingNote.value && (
+      editingNote.value.path || editContent.value.trim() || editName.value.trim() || editTags.value?.length
+    ))
+  }
+
   function canAutosave() {
-    return enabled.value && active.value && editingNote.value?.path &&
+    return enabled.value && active.value && hasNoteContent() &&
       isDirty.value && !composing.value && !conflict?.value
   }
 
@@ -58,10 +64,11 @@ export function useAutosave({
   // Navigation waits for the same save path as the timer. A durably queued
   // write may be left behind; a failed queue write still needs confirmation.
   async function flushBeforeLeave() {
-    cancelPendingSave()
     await nextTick()
+    cancelPendingSave()
     const instance = editingNote.value
-    if (!enabled.value || !instance?.path) return !isDirty.value
+    if (instance && !hasNoteContent()) return true
+    if (!enabled.value || !instance) return !isDirty.value
     if (composing.value) return false
     while (isDirty.value && !conflict?.value && editingNote.value === instance) {
       const before = JSON.stringify([editContent.value, editName.value, editTags.value, editFolder.value])
@@ -135,7 +142,7 @@ export function useAutosave({
 
   // Browser close warning — pure client-side, no network request
   function handleBeforeUnload(e) {
-    if (isDirty.value) { e.preventDefault(); e.returnValue = '' }
+    if (isDirty.value && hasNoteContent()) { e.preventDefault(); e.returnValue = '' }
   }
 
   // Online/offline tracking for saveStatus display

@@ -29,6 +29,11 @@
     "allNotes": "全部笔记"
   },
   "status": {
+    "saved": "已保存",
+    "saving": "保存中…",
+    "offlineShort": "离线",
+    "conflictShort": "冲突",
+    "errorShort": "保存失败",
     "offline": "离线 · 已保存到本地",
     "offlineTitle": "当前离线。编辑内容已保存在本机，恢复连接后将自动同步。",
     "syncedTitle": "所有更改已保存",
@@ -54,10 +59,13 @@
     "themeDark": "黑夜",
     "themeSystem": "系统",
     "language": "语言",
+    "defaultHome": "默认首页",
+    "defaultHomeAll": "全部笔记",
+    "defaultHomeNew": "新建笔记",
     "appFontSize": "应用字体大小",
     "editorSection": "编辑器",
     "autoSave": "自动保存",
-    "autoSaveHint": "需要先手动保存一次。",
+    "autoSaveHint": "非空笔记（包括新建笔记）会在短暂停顿后自动保存。",
     "editorWysiwygFontSize": "富文本字体大小",
     "editorRawFontSize": "代码编辑器字体大小",
     "monospaceFont": "等宽字体",
@@ -254,7 +262,8 @@
   },
   "folder": {
     "newNoteHere": "在此新建笔记",
-    "newSubfolder": "新建子文件夹"
+    "newSubfolder": "新建子文件夹",
+    "rename": "重命名"
   },
   "actions": {
     "edit": "编辑",

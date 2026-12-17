@@ -1,5 +1,33 @@
 <template>
   <div class="editor-wrap" @compositionstart="$emit('composition', true)" @compositionend="$emit('composition', false)">
+    <div class="editor-paper-meta">
+      <input
+        class="editor-title-input"
+        :value="name"
+        :placeholder="t('editor.untitled')"
+        @input="updateName"
+      />
+      <div class="editor-meta-row">
+        <button type="button" class="note-folder-btn" @click="$emit('pick-folder')">
+          <span class="material-icons-outlined">{{ folder ? 'folder' : 'home' }}</span>
+          <span class="note-folder-label">{{ folder || t('notes.root') }}</span>
+        </button>
+        <div class="note-tags-inline">
+          <span v-for="(item, index) in tags" :key="`${item}-${index}`" class="tag">
+            {{ item }}<span class="remove" @click="removeTag(index)">×</span>
+          </span>
+          <input
+            class="tag-inline-input"
+            :value="tagInput"
+            :placeholder="t('notes.tagPlaceholder')"
+            @input="onTagInput"
+            @keydown.enter.prevent="$emit('add-tag')"
+            @blur="$emit('add-tag')"
+          />
+        </div>
+      </div>
+    </div>
+
     <LazyMilkdownEditor
       v-if="richEditorMounted"
       v-show="mode === 'wysiwyg'"
@@ -32,8 +60,24 @@ const props = defineProps({
   editorKey: { type: Number, required: true },
   initialContent: { type: String, default: '' },
   content: { type: String, default: '' },
+  name: { type: String, default: '' },
+  folder: { type: String, default: '' },
+  tags: { type: Array, default: () => [] },
+  tagInput: { type: String, default: '' },
 })
-const emit = defineEmits(['update', 'document-ready', 'update:mode', 'update:content', 'composition'])
+const emit = defineEmits([
+  'update',
+  'document-ready',
+  'update:mode',
+  'update:content',
+  'composition',
+  'update:name',
+  'update:tags',
+  'update:tag-input',
+  'dirty',
+  'pick-folder',
+  'add-tag',
+])
 
 const { t } = useI18n()
 const richEditorMounted = ref(props.mode === 'wysiwyg')
@@ -49,6 +93,24 @@ function resizeRawEditor() {
 
 function handleRawInput(event) {
   emit('update:content', event.target.value)
+}
+
+function updateName(event) {
+  emit('update:name', event.target.value)
+  emit('dirty')
+}
+
+function removeTag(index) {
+  emit('update:tags', props.tags.filter((_, itemIndex) => itemIndex !== index))
+  emit('dirty')
+}
+
+function onTagInput(event) {
+  const value = event.target.value
+  emit('update:tag-input', value)
+  if (/[,，]/.test(value)) {
+    emit('add-tag')
+  }
 }
 
 watch(() => props.mode, (mode) => {
@@ -82,6 +144,92 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   display: flex;
   flex-direction: column;
 }
+.editor-paper-meta {
+  padding: 4px 16px 12px;
+  margin-bottom: 4px;
+}
+.editor-title-input {
+  width: 100%;
+  padding: 0;
+  color: var(--waterfall-title);
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  caret-color: var(--primary);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.editor-title-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+.editor-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.note-folder-btn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 3px 9px 3px 6px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 100px;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.note-folder-btn:hover {
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+  border-color: transparent;
+}
+.note-folder-btn .material-icons-outlined {
+  color: var(--primary);
+  font-size: 14px;
+}
+.note-folder-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note-tags-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag-inline-input {
+  min-width: 56px;
+  width: 72px;
+  padding: 2px 4px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  outline: none;
+  transition: color 0.12s, width 0.15s;
+}
+.tag-inline-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+.tag-inline-input:focus {
+  width: 96px;
+  color: var(--primary-dark);
+}
 .raw-editor {
   flex: 1 0 auto;
   width: 100%;
@@ -100,5 +248,6 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 }
 @media (max-width: 768px) {
   .editor-wrap { padding: 16px 14px; }
+  .tag-inline-input { font-size: 16px !important; }
 }
 </style>

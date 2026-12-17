@@ -41,6 +41,28 @@
     </div>
 
     <div class="setting-row">
+      <span class="setting-row-label">{{ t('settings.defaultHome') }}</span>
+      <div class="theme-toggle-group">
+        <button
+          class="theme-option-btn"
+          :class="{ active: local.defaultHome === 'all' }"
+          @click="setDefaultHome('all')"
+        >
+          <span class="material-icons-outlined">home</span>
+          {{ t('settings.defaultHomeAll') }}
+        </button>
+        <button
+          class="theme-option-btn"
+          :class="{ active: local.defaultHome === 'new' }"
+          @click="setDefaultHome('new')"
+        >
+          <span class="material-icons-outlined">edit_note</span>
+          {{ t('settings.defaultHomeNew') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="setting-row">
       <span class="setting-row-label">{{ t('settings.appFontSize') }}</span>
       <div class="number-input-group">
         <input
@@ -65,7 +87,7 @@ import { useTheme } from '../../composables/useTheme.js'
 
 const { t, locale, setLocale } = useI18n()
 const { theme, setTheme } = useTheme()
-const { local, clamp, onSettingChange } = useAppSettings()
+const { local, clamp, onSettingChange, setDefaultHome } = useAppSettings()
 </script>
 
 <style scoped>
