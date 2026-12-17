@@ -116,7 +116,6 @@
             :selected-paths="selectedPaths"
             @search="doSearch"
             @dragstart="onNoteDragStart"
-            @contextmenu="openContextMenuBtn"
             @open-preview="openPreview"
             @toggle-select="toggleSelect"
             @tag-click="onTagClick"
@@ -158,7 +157,6 @@
           :selected-paths="selectedPaths"
           @load-more="loadMoreNotes"
           @dragstart="onNoteDragStart"
-          @contextmenu="openContextMenuBtn"
           @open-preview="openPreview"
           @toggle-select="toggleSelect"
           @tag-click="onTagClick"
@@ -188,9 +186,10 @@
       :prompt-value="promptValue"
       :confirm-dialog="confirmDialog"
       :copy-dialog="copyDialog"
-      :context-menu="contextMenu"
       :preview-visible="previewVisible"
       :preview-note="previewNote"
+      :has-overlay-above-preview="hasBlockingDialog"
+      :shortcuts-visible="shortcutsVisible"
       @update:selected="folderPicker.selected = $event"
       @update:new-folder-name="folderPicker.newFolderName = $event"
       @close-folder-picker="closeFolderPicker"
@@ -205,18 +204,15 @@
       @cancel-confirm="cancelConfirm"
       @close-copy="copyDialog.visible = false"
       @copy-dialog-text="copyFromDialog"
-      @edit="onContextMenuEdit"
-      @copy-note-content="menuCopyContent"
-      @duplicate="onContextMenuDuplicate"
-      @download="menuDownloadNote"
-      @move="onContextMenuMove"
-      @delete="onContextMenuDelete"
-      @close-context-menu="closeContextMenu"
       @close-preview="closePreview"
       @preview-edit="onPreviewEdit"
       @preview-copy="onPreviewCopy"
-      @preview-open-menu="openContextMenuBtn"
+      @preview-duplicate="onPreviewDuplicate"
+      @preview-download="onPreviewDownload"
+      @preview-move="onPreviewMove"
+      @preview-delete="onPreviewDelete"
       @preview-updated="onPreviewUpdated"
+      @close-shortcuts="shortcutsVisible = false"
     />
 
   </div>
@@ -243,8 +239,10 @@ import { useDialogs } from '../composables/useDialogs'
 import { useAutosave } from '../composables/useAutosave'
 import { autoSaveEnabled } from '../composables/useEditorSettings'
 import { useFileImport } from '../composables/useFileImport'
-import { useContextMenu } from '../composables/useContextMenu'
 import { useMultiSelect } from '../composables/useMultiSelect'
+import { showToast } from '../composables/useToast'
+import { trashUndoOptions } from '../composables/trashUndo'
+import { withShortcut } from '../utils/shortcuts'
 import { initImageSettings, refreshImageSettings } from '../composables/useImageSettings'
 import {
   initMediaOutbox,
@@ -494,11 +492,6 @@ const {
 })
 
 const {
-  contextMenu, openContextMenuBtn, closeContextMenu, menuEditNote, menuCopyContent,
-  menuDuplicateNote, menuDeleteNote, menuDownloadNote, menuMoveNote,
-} = useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog })
-
-const {
   selectionMode, selectedPaths, selectedCount, enterSelectionMode, exitSelectionMode,
   toggleSelect, selectAll, clearSelection, batchMove, batchAddTag, batchDelete,
 } = useMultiSelect({ api: apiClient, loadAll, showFolderPicker, showPrompt, t })
@@ -530,35 +523,115 @@ function onPreviewEdit(note) {
   if (note) void openNote(note)
 }
 
-function onPreviewCopy(note) {
+async function copyTextWithFallback(content) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(content)
+      showToast(t('toast.copied'))
+      return
+    } catch (_) {}
+  }
+
+  const ta = document.createElement('textarea')
+  ta.value = content
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:none;outline:none;font-size:16px;opacity:0.01;'
+  document.body.appendChild(ta)
+  ta.focus({ preventScroll: true })
+  ta.setSelectionRange(0, content.length)
+  const ok = document.execCommand('copy')
+  document.body.removeChild(ta)
+  if (ok) {
+    showToast(t('toast.copied'))
+    return
+  }
+
+  copyDialog.content = content
+  copyDialog.visible = true
+}
+
+async function onPreviewCopy(note, preloadedContent) {
   if (!note) return
-  contextMenu.note = note
-  void menuCopyContent()
+  try {
+    const content = typeof preloadedContent === 'string'
+      ? preloadedContent
+      : (await apiClient.getNote(note.path)).data.content || ''
+    await copyTextWithFallback(content)
+  } catch (e) {
+    showToast(t('errors.copyFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDownload(note, preloadedContent) {
+  if (!note) return
+  try {
+    const content = typeof preloadedContent === 'string'
+      ? preloadedContent
+      : (await apiClient.getNote(note.path)).data.content || ''
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = (note.name || 'note') + '.md'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    showToast(t('errors.downloadFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDuplicate(note) {
+  closePreview()
+  if (!note) return
+  try {
+    await apiClient.duplicateNote(note.path)
+    await loadAll()
+    showToast(t('toast.duplicated'))
+  } catch {
+    showToast(t('toast.duplicateFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewMove(note) {
+  closePreview()
+  if (!note) return
+  const noteParts = note.path.split('/')
+  const curFolder = noteParts.length > 1 ? noteParts.slice(0, -1).join('/') : ''
+  const dest = await showFolderPicker(curFolder, { mode: 'move', currentFolder: curFolder })
+  if (dest === null) return
+  try {
+    await apiClient.moveNote(note.path, dest)
+    await loadAll()
+    if (editingNote.value && editingNote.value.path === note.path) {
+      const newPath = dest ? dest + '/' + note.path.split('/').pop() : note.path.split('/').pop()
+      openNote({ path: newPath })
+    }
+    showToast(t('toast.moved'))
+  } catch (e) {
+    showToast(t('errors.moveFailed'), { variant: 'error' })
+  }
+}
+
+async function onPreviewDelete(note) {
+  closePreview()
+  if (!note) return
+  try {
+    const result = await apiClient.deleteNote(note.path)
+    const id = result?.data?.trashId
+    showToast(t('toast.movedToTrash'), trashUndoOptions({
+      api: apiClient, ids: id ? [id] : [], loadAll, showToast, t,
+    }))
+    await loadAll()
+    if (editingNote.value && editingNote.value.path === note.path) _forceNewNote()
+  } catch (e) {
+    showToast(t('errors.deleteFailed'), { variant: 'error' })
+  }
 }
 
 function onPreviewUpdated(note) {
   layout.invalidateCardCache(note?.path)
   void loadAll()
-}
-
-function onContextMenuEdit() {
-  closePreview()
-  menuEditNote()
-}
-
-function onContextMenuDuplicate() {
-  closePreview()
-  void menuDuplicateNote()
-}
-
-function onContextMenuMove() {
-  closePreview()
-  void menuMoveNote()
-}
-
-function onContextMenuDelete() {
-  closePreview()
-  void menuDeleteNote()
 }
 
 function onTagClick(tag) {

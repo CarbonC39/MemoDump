@@ -8,7 +8,8 @@
           <button
             type="button"
             class="remove search-tag-remove"
-            aria-label="Remove tag"
+            :title="t('actions.removeTag')"
+            :aria-label="t('actions.removeTag')"
             @click.stop="clearTag"
           >&times;</button>
         </span>
@@ -24,7 +25,8 @@
           v-if="query || tag"
           type="button"
           class="search-clear-btn"
-          aria-label="Clear search"
+          :title="t('actions.clearSearch')"
+          :aria-label="t('actions.clearSearch')"
           @click.stop="clearAll"
         >
           <AppIcon name="close" :size="16" />
@@ -55,7 +57,6 @@
       :selection-mode="selectionMode"
       :selected-paths="selectedPaths"
       @dragstart="(...args) => $emit('dragstart', ...args)"
-      @contextmenu="(...args) => $emit('contextmenu', ...args)"
       @update:hovered-note-path="$emit('update:hovered-note-path', $event)"
       @open-preview="$emit('open-preview', $event)"
       @toggle-select="$emit('toggle-select', $event)"
@@ -84,7 +85,6 @@ const emit = defineEmits([
   'update:tag',
   'search',
   'dragstart',
-  'contextmenu',
   'update:hovered-note-path',
   'open-preview',
   'toggle-select',

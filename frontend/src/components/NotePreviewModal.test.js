@@ -44,7 +44,80 @@ describe('NotePreviewModal', () => {
     expect(wrapper.find('.preview-hint').exists()).toBe(false)
     expect(wrapper.find('.md-prose h1').text()).toBe('Heading')
     expect(wrapper.findAll('.md-prose input[type="checkbox"]')).toHaveLength(2)
-    expect(wrapper.find('.md-prose pre .code-copy-btn').exists()).toBe(true)
+    expect(wrapper.find('.md-prose .code-block-wrap > pre').exists()).toBe(true)
+    expect(wrapper.find('.md-prose .code-block-wrap > .code-copy-btn').exists()).toBe(true)
+    expect(wrapper.find('.md-prose pre .code-copy-btn').exists()).toBe(false)
+    expect(wrapper.find('.preview-backdrop').attributes('aria-label')).toBe('Todo List')
+    wrapper.unmount()
+  })
+
+  it('renders 7 flattened toolbar actions without a three-dot menu and passes loaded content on copy/download', async () => {
+    const api = makeApi()
+    const wrapper = mount(NotePreviewModal, {
+      props: { visible: true, note: summaryNote, api },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-icon="more_vert"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-haspopup="menu"]').exists()).toBe(false)
+
+    const buttons = wrapper.findAll('.preview-actions .preview-action-btn')
+    expect(buttons).toHaveLength(7)
+    expect(wrapper.findAll('.preview-actions .preview-action-divider')).toHaveLength(2)
+    expect(buttons[5].classes()).toContain('preview-action-btn--danger')
+
+    const expectedContent = '# Heading\n\n- [ ] Task one\n- [x] Task two\n\n```js\nconsole.log(1)\n```'
+
+    await buttons[0].trigger('click')
+    expect(wrapper.emitted('edit')[0][0].path).toBe('projects/todo.md')
+
+    await buttons[1].trigger('click')
+    expect(wrapper.emitted('copy')).toHaveLength(1)
+    expect(wrapper.emitted('copy')[0][0].path).toBe('projects/todo.md')
+    expect(wrapper.emitted('copy')[0][1]).toBe(expectedContent)
+
+    await buttons[2].trigger('click')
+    expect(wrapper.emitted('duplicate')[0][0].path).toBe('projects/todo.md')
+
+    await buttons[3].trigger('click')
+    expect(wrapper.emitted('download')).toHaveLength(1)
+    expect(wrapper.emitted('download')[0][0].path).toBe('projects/todo.md')
+    expect(wrapper.emitted('download')[0][1]).toBe(expectedContent)
+
+    await buttons[4].trigger('click')
+    expect(wrapper.emitted('move')[0][0].path).toBe('projects/todo.md')
+
+    await buttons[5].trigger('click')
+    expect(wrapper.emitted('delete')[0][0].path).toBe('projects/todo.md')
+
+    await buttons[6].trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('wraps code blocks outside scrollable <pre>, copies code, and avoids duplicate wrappers on re-render', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    const api = makeApi()
+    const wrapper = mount(NotePreviewModal, {
+      props: { visible: true, note: summaryNote, api },
+    })
+    await flushPromises()
+
+    const copyBtn = wrapper.find('.md-prose .code-block-wrap > .code-copy-btn')
+    await copyBtn.trigger('click')
+    expect(writeText).toHaveBeenCalledWith('console.log(1)\n')
+
+    // Trigger markdown re-render via checkbox toggle and verify wrapper/button remain single
+    await wrapper.find('.md-prose input[data-task-index="0"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.md-prose .code-block-wrap')).toHaveLength(1)
+    expect(wrapper.findAll('.md-prose .code-copy-btn')).toHaveLength(1)
+
     wrapper.unmount()
   })
 
@@ -65,7 +138,7 @@ describe('NotePreviewModal', () => {
     wrapper.unmount()
   })
 
-  it('toggles task checkbox, saves via updateNote, and emits updated', async () => {
+  it('toggles task checkbox, saves via updateNote, and emits note-updated', async () => {
     const api = makeApi()
     const wrapper = mount(NotePreviewModal, {
       props: { visible: true, note: summaryNote, api },
@@ -81,17 +154,45 @@ describe('NotePreviewModal', () => {
       tags: ['work'],
       baseRevision: 'rev-1',
     })
-    expect(wrapper.emitted('updated')).toHaveLength(1)
+    expect(wrapper.emitted('note-updated')).toHaveLength(1)
+    expect(wrapper.emitted('note-updated')[0][0]).toEqual({
+      path: 'projects/todo.md',
+      content: '# Heading\n\n- [x] Task one\n- [x] Task two\n\n```js\nconsole.log(1)\n```',
+      tags: ['work'],
+    })
     wrapper.unmount()
   })
 
-  it('closes on Escape key and backdrop click', async () => {
+  it('reverts checkbox state when updateNote fails', async () => {
+    const api = makeApi({
+      updateNote: vi.fn().mockRejectedValue(new Error('network error')),
+    })
+    const wrapper = mount(NotePreviewModal, {
+      props: { visible: true, note: summaryNote, api },
+    })
+    await flushPromises()
+
+    const firstCheckbox = wrapper.find('.md-prose input[data-task-index="0"]')
+    expect(firstCheckbox.element.checked).toBe(false)
+    await firstCheckbox.trigger('click')
+    await flushPromises()
+
+    expect(firstCheckbox.element.checked).toBe(false)
+    expect(wrapper.emitted('note-updated')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('closes on Escape key and backdrop click, unless an overlay is above', async () => {
     const api = makeApi()
     const wrapper = mount(NotePreviewModal, {
       props: { visible: true, note: summaryNote, api },
     })
     await flushPromises()
 
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.emitted('close')).toHaveLength(1)
+
+    await wrapper.setProps({ hasOverlayAbove: true })
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(wrapper.emitted('close')).toHaveLength(1)
 

@@ -43,17 +43,18 @@
     <NotePreviewModal
       :visible="previewVisible"
       :note="previewNote"
+      :has-overlay-above="hasOverlayAbovePreview"
       @close="$emit('close-preview')"
       @edit="$emit('preview-edit', $event)"
-      @copy="$emit('preview-copy', $event)"
-      @open-menu="(...args) => $emit('preview-open-menu', ...args)"
-      @updated="$emit('preview-updated', $event)"
+      @copy="(...args) => $emit('preview-copy', ...args)"
+      @duplicate="$emit('preview-duplicate', $event)"
+      @download="(...args) => $emit('preview-download', ...args)"
+      @move="$emit('preview-move', $event)"
+      @delete="$emit('preview-delete', $event)"
+      @note-updated="$emit('preview-updated', $event)"
     />
 
-    <!-- Context Menu -->
-    <ContextMenu v-if="contextMenu.visible" :visible="contextMenu.visible" :x="contextMenu.x" :y="contextMenu.y"
-      @edit="$emit('edit')" @copy="$emit('copy-note-content')" @duplicate="$emit('duplicate')"
-      @download="$emit('download')" @move="$emit('move')" @delete="$emit('delete')" @close="$emit('close-context-menu')" />
+    <ShortcutsDialog :visible="shortcutsVisible" @close="$emit('close-shortcuts')" />
   </template>
 </template>
 
@@ -62,8 +63,8 @@ import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
 import BasicDialogs from './BasicDialogs.vue'
 import FolderPickerDialog from './FolderPickerDialog.vue'
-import ContextMenu from './ContextMenu.vue'
 import NotePreviewModal from './NotePreviewModal.vue'
+import ShortcutsDialog from './ShortcutsDialog.vue'
 
 defineProps({
   fileDropOnly: Boolean,
@@ -75,9 +76,10 @@ defineProps({
   promptValue: String,
   confirmDialog: Object,
   copyDialog: Object,
-  contextMenu: Object,
   previewVisible: Boolean,
   previewNote: Object,
+  hasOverlayAbovePreview: Boolean,
+  shortcutsVisible: Boolean,
 })
 defineEmits([
   'update:selected',
@@ -94,18 +96,15 @@ defineEmits([
   'cancel-confirm',
   'close-copy',
   'copy-dialog-text',
-  'edit',
-  'copy-note-content',
-  'duplicate',
-  'download',
-  'move',
-  'delete',
-  'close-context-menu',
   'close-preview',
   'preview-edit',
   'preview-copy',
-  'preview-open-menu',
+  'preview-duplicate',
+  'preview-download',
+  'preview-move',
+  'preview-delete',
   'preview-updated',
+  'close-shortcuts',
 ])
 
 const { t } = useI18n()

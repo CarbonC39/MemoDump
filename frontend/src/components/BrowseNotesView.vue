@@ -11,7 +11,6 @@
       :selection-mode="selectionMode"
       :selected-paths="selectedPaths"
       @dragstart="(...args) => $emit('dragstart', ...args)"
-      @contextmenu="(...args) => $emit('contextmenu', ...args)"
       @update:hovered-note-path="$emit('update:hovered-note-path', $event)"
       @open-preview="$emit('open-preview', $event)"
       @toggle-select="$emit('toggle-select', $event)"
@@ -38,7 +37,7 @@ defineProps({
   selectionMode: { type: Boolean, default: false },
   selectedPaths: { type: Object, default: null },
 })
-defineEmits(['dragstart', 'contextmenu', 'update:hovered-note-path', 'load-more', 'open-preview', 'toggle-select', 'tag-click'])
+defineEmits(['dragstart', 'update:hovered-note-path', 'load-more', 'open-preview', 'toggle-select', 'tag-click'])
 
 const { t } = useI18n()
 </script>

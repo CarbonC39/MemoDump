@@ -4,6 +4,7 @@
     class="preview-backdrop"
     role="dialog"
     aria-modal="true"
+    :aria-label="activeNote?.name || t('editor.untitled')"
     @click.self="$emit('close')"
   >
     <div class="preview-modal">
@@ -16,7 +17,7 @@
           <button
             type="button"
             class="btn btn-icon btn-ghost preview-action-btn"
-            :title="t('actions.edit')"
+            :title="`${t('actions.edit')} (E)`"
             :aria-label="t('actions.edit')"
             @click="$emit('edit', activeNote)"
           >
@@ -27,21 +28,53 @@
             class="btn btn-icon btn-ghost preview-action-btn"
             :title="t('actions.copyFullText')"
             :aria-label="t('actions.copyFullText')"
-            @click="$emit('copy', activeNote)"
+            @click="$emit('copy', activeNote, content)"
           >
             <AppIcon name="content_copy" :size="18" />
           </button>
           <button
             type="button"
             class="btn btn-icon btn-ghost preview-action-btn"
-            aria-haspopup="menu"
-            @click.stop="$emit('open-menu', $event, activeNote)"
+            :title="t('actions.duplicate')"
+            :aria-label="t('actions.duplicate')"
+            @click="$emit('duplicate', activeNote)"
           >
-            <AppIcon name="more_vert" :size="18" />
+            <AppIcon name="library_add" :size="18" />
           </button>
           <button
             type="button"
             class="btn btn-icon btn-ghost preview-action-btn"
+            :title="t('actions.download')"
+            :aria-label="t('actions.download')"
+            @click="$emit('download', activeNote, content)"
+          >
+            <AppIcon name="download" :size="18" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-icon btn-ghost preview-action-btn"
+            :title="t('actions.move')"
+            :aria-label="t('actions.move')"
+            @click="$emit('move', activeNote)"
+          >
+            <AppIcon name="drive_file_move" :size="18" />
+          </button>
+          <span class="preview-action-divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="btn btn-icon btn-ghost preview-action-btn preview-action-btn--danger"
+            :title="t('actions.delete')"
+            :aria-label="t('actions.delete')"
+            @click="$emit('delete', activeNote)"
+          >
+            <AppIcon name="delete_outline" :size="18" />
+          </button>
+          <span class="preview-action-divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="btn btn-icon btn-ghost preview-action-btn"
+            :title="`${t('actions.close')} (Esc)`"
+            :aria-label="t('actions.close')"
             @click="$emit('close')"
           >
             <AppIcon name="close" :size="18" />
@@ -82,9 +115,19 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   note: { type: Object, default: null },
   api: { type: Object, default: () => apiClient },
+  hasOverlayAbove: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['close', 'edit', 'copy', 'open-menu', 'updated'])
+const emit = defineEmits([
+  'close',
+  'edit',
+  'copy',
+  'duplicate',
+  'download',
+  'move',
+  'delete',
+  'note-updated',
+])
 
 const { t } = useI18n()
 const proseEl = ref(null)
@@ -96,6 +139,7 @@ const revision = ref(null)
 const loadedNote = ref(null)
 let loadSeq = 0
 let readyTimer = null
+let mountedCopyButtons = []
 
 const activeNote = computed(() => loadedNote.value || props.note)
 
@@ -109,12 +153,19 @@ function clearReadyTimer() {
 }
 
 async function loadFullNote() {
-  if (!props.visible || !props.note?.path) return
+  const note = props.note
+  const notePath = note?.path
+  if (!props.visible || !notePath) {
+    loadSeq++
+    clearReadyTimer()
+    loading.value = false
+    return
+  }
   const seq = ++loadSeq
   clearReadyTimer()
   loading.value = true
   content.value = ''
-  tags.value = props.note.tags ? [...props.note.tags] : []
+  tags.value = note.tags ? [...note.tags] : []
   revision.value = null
   loadedNote.value = null
   readyTimer = setTimeout(() => {
@@ -124,16 +175,16 @@ async function loadFullNote() {
     }
   }, 180)
   try {
-    const res = await props.api.getNote(props.note.path)
+    const res = await props.api.getNote(notePath)
     if (seq !== loadSeq) return
     const data = res?.data || {}
     content.value = data.content || ''
-    tags.value = data.tags || props.note.tags || []
+    tags.value = data.tags || note.tags || []
     revision.value = data.revision ?? null
-    loadedNote.value = { ...props.note, ...data, path: props.note.path }
+    loadedNote.value = { ...note, ...data, path: notePath }
   } catch (err) {
     if (seq === loadSeq) {
-      content.value = props.note.preview || ''
+      content.value = note.preview || ''
     }
   } finally {
     if (seq === loadSeq) {
@@ -164,12 +215,27 @@ async function copyCodeText(text) {
   } catch (_) {}
 }
 
+function cleanupCodeCopyButtons() {
+  for (const btn of mountedCopyButtons) {
+    render(null, btn)
+    btn.remove()
+  }
+  mountedCopyButtons = []
+}
+
 function injectCodeCopyButtons() {
   const root = proseEl.value
   if (!root) return
+  cleanupCodeCopyButtons()
   const pres = root.querySelectorAll('pre')
   for (const pre of pres) {
-    if (pre.querySelector('.code-copy-btn')) continue
+    let wrap = pre.parentElement
+    if (!wrap?.classList.contains('code-block-wrap')) {
+      wrap = document.createElement('div')
+      wrap.className = 'code-block-wrap'
+      pre.parentNode?.insertBefore(wrap, pre)
+      wrap.appendChild(pre)
+    }
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'code-copy-btn'
@@ -181,14 +247,17 @@ function injectCodeCopyButtons() {
       const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
       void copyCodeText(code)
     })
-    pre.appendChild(btn)
+    wrap.appendChild(btn)
+    mountedCopyButtons.push(btn)
   }
 }
 
 watch([() => props.visible, () => props.note?.path], ([visible], prev = []) => {
   const [prevVisible] = prev
   if (!visible) {
+    loadSeq++
     clearReadyTimer()
+    cleanupCodeCopyButtons()
     modalReady.value = false
     return
   }
@@ -209,11 +278,16 @@ async function onProseClick(event) {
   if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return
   const rawIdx = target.dataset.taskIndex
   if (rawIdx === undefined) return
+  const notePath = activeNote.value?.path
+  if (!notePath) return
   const taskIndex = Number(rawIdx)
   const updated = toggleTaskCheckboxInMarkdown(content.value, taskIndex)
   if (updated === content.value) return
+  const checked = target.checked
+  const taskItem = target.closest('li.task-list-item')
+  taskItem?.setAttribute('data-checked', String(checked))
   try {
-    const res = await props.api.updateNote(props.note.path, {
+    const res = await props.api.updateNote(notePath, {
       content: updated,
       tags: tags.value,
       baseRevision: revision.value,
@@ -222,10 +296,11 @@ async function onProseClick(event) {
     if (res?.data?.revision !== undefined) {
       revision.value = res.data.revision
     }
-    emit('updated', { path: props.note.path, content: updated, tags: tags.value })
+    emit('note-updated', { path: notePath, content: updated, tags: tags.value })
   } catch (err) {
     // Revert visual checkbox state if save failed
-    target.checked = !target.checked
+    target.checked = !checked
+    taskItem?.setAttribute('data-checked', String(!checked))
   }
 }
 
@@ -235,7 +310,7 @@ function onProseDblClick() {
 }
 
 function onKeydown(event) {
-  if (event.key === 'Escape' && props.visible && !event.defaultPrevented) {
+  if (event.key === 'Escape' && props.visible && !props.hasOverlayAbove && !event.defaultPrevented) {
     emit('close')
   }
 }
@@ -243,6 +318,7 @@ function onKeydown(event) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
   clearReadyTimer()
+  cleanupCodeCopyButtons()
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
@@ -273,7 +349,7 @@ onBeforeUnmount(() => {
 }
 .preview-topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 14px 6px 24px;
@@ -293,7 +369,7 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 .preview-actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
   margin-left: auto;
@@ -308,6 +384,17 @@ onBeforeUnmount(() => {
 .preview-action-btn:hover {
   color: var(--text);
   background: var(--border-light);
+}
+.preview-action-btn--danger:hover {
+  color: var(--danger);
+  background: var(--danger-light);
+}
+.preview-action-divider {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 3px;
+  flex-shrink: 0;
 }
 .preview-body {
   flex: 1;
@@ -329,19 +416,24 @@ onBeforeUnmount(() => {
   padding: 0;
   user-select: text;
 }
+.preview-prose :deep(.code-block-wrap) {
+  position: relative;
+  margin: 0.6em 0;
+}
+.preview-prose :deep(.code-block-wrap > pre) {
+  margin: 0;
+}
 .preview-prose :deep(> :first-child) {
   margin-top: 0;
 }
 .preview-prose :deep(> :last-child) {
   margin-bottom: 0;
 }
-.preview-prose :deep(pre) {
-  position: relative;
-}
 .preview-prose :deep(.code-copy-btn) {
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -367,10 +459,22 @@ onBeforeUnmount(() => {
     max-height: 88vh;
   }
   .preview-topbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
     padding: 12px 12px 6px 16px;
   }
   .preview-topbar--compact {
     padding: 10px 12px 0;
+  }
+  .preview-title {
+    min-width: min(120px, 100%);
+  }
+  .preview-action-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .preview-action-divider {
+    margin: 0 2px;
   }
   .preview-body {
     padding: 8px 16px 20px;
