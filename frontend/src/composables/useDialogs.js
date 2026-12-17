@@ -1,6 +1,7 @@
 import { ref, reactive } from 'vue'
 import apiClient from '../api'
 import { useI18n } from '../i18n'
+import { showToast } from './useToast'
 
 export function useDialogs({ folders }) {
   const { t } = useI18n()
@@ -151,7 +152,7 @@ export function useDialogs({ folders }) {
       folderPicker.newFolderActive = false
       folderPicker.newFolderName = ''
     } catch (e) {
-      alert(t('errors.createFolderFailed'))
+      showToast(t('errors.createFolderFailed'), { variant: 'error' })
     }
   }
 
