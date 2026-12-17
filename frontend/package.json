@@ -22,7 +22,9 @@
     "@prosemirror-adapter/vue": "^0.4.6",
     "aws4fetch": "^1.0.20",
     "axios": "^1.13.6",
+    "dompurify": "^3.5.1",
     "js-yaml": "^4.1.1",
+    "marked": "^18.4.2",
     "material-icons": "^1.13.14",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
@@ -35,6 +37,7 @@
     "@vue/test-utils": "^2.4.11",
     "fake-indexeddb": "^6.2.5",
     "happy-dom": "^20.11.2",
+    "jsdom": "^25.0.1",
     "typescript": "^7.0.2",
     "vite": "^7.3.1",
     "vitest": "^4.1.7"

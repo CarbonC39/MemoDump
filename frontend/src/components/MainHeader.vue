@@ -34,6 +34,55 @@
       @delete="$emit('delete')"
     />
 
+    <template v-else-if="selectionMode">
+      <div class="header-left multiselect-left">
+        <button
+          class="btn btn-icon btn-ghost"
+          :title="t('multiSelect.done')"
+          :aria-label="t('multiSelect.done')"
+          @click="$emit('exit-select')"
+        >
+          <span class="material-icons-outlined">close</span>
+        </button>
+        <span class="multiselect-count">{{ t('multiSelect.selectedCount', { count: selectedCount }) }}</span>
+        <button
+          class="btn btn-ghost btn-sm multiselect-toggle-all"
+          @click="$emit(allSelected ? 'clear-selection' : 'select-all')"
+        >
+          {{ allSelected ? t('multiSelect.clearSelection') : t('multiSelect.selectAll') }}
+        </button>
+      </div>
+      <div class="header-actions">
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.move')"
+          :aria-label="t('multiSelect.move')"
+          @click="$emit('batch-move')"
+        >
+          <span class="material-icons-outlined">drive_file_move</span>
+        </button>
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.addTag')"
+          :aria-label="t('multiSelect.addTag')"
+          @click="$emit('batch-add-tag')"
+        >
+          <span class="material-icons-outlined">label</span>
+        </button>
+        <button
+          class="btn btn-icon btn-ghost multiselect-action-btn multiselect-delete-btn"
+          :disabled="selectedCount === 0"
+          :title="t('multiSelect.delete')"
+          :aria-label="t('multiSelect.delete')"
+          @click="$emit('batch-delete')"
+        >
+          <span class="material-icons-outlined">delete_outline</span>
+        </button>
+      </div>
+    </template>
+
     <template v-else-if="searchOpen">
       <div class="header-left">
         <h2 class="mode-title">{{ t('search.searchNotes') }}</h2>
@@ -56,6 +105,7 @@
         :sort-mode="sortMode"
         @sort="$emit('sort', $event)"
         @new-note="$emit('new-note')"
+        @enter-select="$emit('enter-select')"
       />
     </template>
   </header>
@@ -81,6 +131,9 @@ defineProps({
   canDelete: { type: Boolean, default: false },
   saveButtonTitle: { type: String, default: '' },
   sortMode: { type: String, required: true },
+  selectionMode: { type: Boolean, default: false },
+  selectedCount: { type: Number, default: 0 },
+  allSelected: { type: Boolean, default: false },
 })
 defineEmits([
   'toggle-mobile-menu',
@@ -93,6 +146,13 @@ defineEmits([
   'close-search',
   'sort',
   'new-note',
+  'enter-select',
+  'exit-select',
+  'select-all',
+  'clear-selection',
+  'batch-move',
+  'batch-add-tag',
+  'batch-delete',
 ])
 
 const { t } = useI18n()
@@ -150,6 +210,35 @@ const { t } = useI18n()
 .folder-icon {
   font-size: 16px;
   opacity: 0.6;
+}
+.multiselect-left {
+  gap: 8px;
+}
+.multiselect-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+}
+.multiselect-toggle-all {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+}
+.multiselect-action-btn {
+  color: var(--text-secondary);
+}
+.multiselect-action-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--border-light);
+}
+.multiselect-delete-btn:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-light);
+}
+.multiselect-action-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 @media (max-width: 768px) {

@@ -31,11 +31,14 @@
         {{ t('media.openSettings') }}
       </button>
     </div>
+
+    <ToastHost />
   </template>
 </template>
 
 <script setup>
 import { useI18n } from '../i18n'
+import ToastHost from './ToastHost.vue'
 
 defineProps({
   syncBar: Boolean,

@@ -1,11 +1,11 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import apiClient from '../api'
-import { stripMarkdown } from '../utils'
+import { extractCardPreview } from '../utils'
 
 export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {}) {
   // Card Expansion State
   const expandedCards = ref(new Set())
-  const fullContentCache = reactive({})
+  const fullContentCache = reactive(Object.create(null))
 
   // Resolve the text shown in a waterfall card (expanded full content when
   // available, otherwise the preview). Empty string → empty-note placeholder.
@@ -57,7 +57,19 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
     }
   }
 
-  const cardHeights = reactive({})
+  const cardHeights = reactive(Object.create(null))
+  const pendingContent = new Map()
+
+  function invalidateCardCache(path) {
+    if (path !== undefined) {
+      delete fullContentCache[path]
+      delete cardHeights[path]
+      pendingContent.delete(path)
+      return
+    }
+    for (const key of Object.keys(fullContentCache)) delete fullContentCache[key]
+    pendingContent.clear()
+  }
 
   // Measures each waterfall card's rendered height so splitIntoColumns can
   // balance columns by actual height instead of just round-robin count. Skips
@@ -79,22 +91,21 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
   }
 
   async function toggleExpand(path) {
-    const newSet = new Set(expandedCards.value)
-    if (newSet.has(path)) {
-      newSet.delete(path)
-    } else {
-      newSet.add(path)
-      // Fetch full content if not cached
-      if (!fullContentCache[path]) {
-        try {
-          const res = await loadNote(path)
-          fullContentCache[path] = stripMarkdown(res.data.content || '')
-        } catch (e) {
-          console.error('Failed to fetch full content', e)
-        }
+    if (expandedCards.value.delete(path)) return
+    expandedCards.value.add(path)
+    if (Object.hasOwn(fullContentCache, path) || pendingContent.has(path)) return
+    const request = Symbol()
+    pendingContent.set(path, request)
+    try {
+      const res = await loadNote(path)
+      if (pendingContent.get(path) === request) {
+        fullContentCache[path] = extractCardPreview(res.data.content || '').text
       }
+    } catch (e) {
+      console.error('Failed to fetch full content', e)
+    } finally {
+      if (pendingContent.get(path) === request) pendingContent.delete(path)
     }
-    expandedCards.value = newSet
   }
 
   // Distribute notes into N columns, greedily assigning each note to the
@@ -141,6 +152,7 @@ export function useCardLayout({ loadNote = path => apiClient.getNote(path) } = {
   return {
     expandedCards,
     fullContentCache,
+    invalidateCardCache,
     overlongStates,
     cardHeights,
     columnCount,

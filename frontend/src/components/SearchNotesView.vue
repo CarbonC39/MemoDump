@@ -2,6 +2,7 @@
   <div class="search-results-view">
     <div class="search-inputs-wrap">
       <input
+        ref="queryInput"
         class="input"
         :value="query"
         :placeholder="t('search.searchContent')"
@@ -26,14 +27,20 @@
       v-else
       :notes="notes"
       :hovered-note-path="hoveredNotePath"
+      :selection-mode="selectionMode"
+      :selected-paths="selectedPaths"
       @dragstart="(...args) => $emit('dragstart', ...args)"
       @contextmenu="(...args) => $emit('contextmenu', ...args)"
       @update:hovered-note-path="$emit('update:hovered-note-path', $event)"
+      @open-preview="$emit('open-preview', $event)"
+      @toggle-select="$emit('toggle-select', $event)"
+      @tag-click="$emit('tag-click', $event)"
     />
   </div>
 </template>
 
 <script setup>
+import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from '../i18n'
 import NoteWaterfall from './NoteWaterfall.vue'
 
@@ -42,6 +49,8 @@ defineProps({
   tag: { type: String, default: '' },
   notes: { type: Array, default: () => [] },
   hoveredNotePath: { type: String, default: null },
+  selectionMode: { type: Boolean, default: false },
+  selectedPaths: { type: Object, default: null },
 })
 const emit = defineEmits([
   'update:query',
@@ -50,9 +59,17 @@ const emit = defineEmits([
   'dragstart',
   'contextmenu',
   'update:hovered-note-path',
+  'open-preview',
+  'toggle-select',
+  'tag-click',
 ])
 
 const { t } = useI18n()
+const queryInput = ref(null)
+
+onMounted(() => {
+  nextTick(() => queryInput.value?.focus())
+})
 
 function updateQuery(event) {
   emit('update:query', event.target.value)

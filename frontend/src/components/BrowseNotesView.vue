@@ -8,9 +8,14 @@
       v-else
       :notes="notes"
       :hovered-note-path="hoveredNotePath"
+      :selection-mode="selectionMode"
+      :selected-paths="selectedPaths"
       @dragstart="(...args) => $emit('dragstart', ...args)"
       @contextmenu="(...args) => $emit('contextmenu', ...args)"
       @update:hovered-note-path="$emit('update:hovered-note-path', $event)"
+      @open-preview="$emit('open-preview', $event)"
+      @toggle-select="$emit('toggle-select', $event)"
+      @tag-click="$emit('tag-click', $event)"
     />
     <div v-if="hasMore" class="load-more-row">
       <button class="btn btn-ghost" :disabled="loadingMore" @click="$emit('load-more')">
@@ -29,8 +34,10 @@ defineProps({
   hoveredNotePath: { type: String, default: null },
   hasMore: { type: Boolean, default: false },
   loadingMore: { type: Boolean, default: false },
+  selectionMode: { type: Boolean, default: false },
+  selectedPaths: { type: Object, default: null },
 })
-defineEmits(['dragstart', 'contextmenu', 'update:hovered-note-path', 'load-more'])
+defineEmits(['dragstart', 'contextmenu', 'update:hovered-note-path', 'load-more', 'open-preview', 'toggle-select', 'tag-click'])
 
 const { t } = useI18n()
 </script>

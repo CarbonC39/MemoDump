@@ -6,7 +6,7 @@
       <span class="material-icons-outlined trash-empty-icon" aria-hidden="true">delete_outline</span>
       <p>{{ t('trash.noItems') }}</p>
     </div>
-    <NoteWaterfall v-if="cards.length" v-model:hovered-note-path="hoveredNotePath" :notes="cards" :draggable="false" @contextmenu="openMenu" />
+    <NoteWaterfall v-if="cards.length" v-model:hovered-note-path="hoveredNotePath" :notes="cards" :draggable="false" :trash="true" @contextmenu="openMenu" />
     <ContextMenu :visible="menu.visible" :x="menu.x" :y="menu.y" trash @restore="menuRestore" @delete="menuRemove" @close="closeMenu" />
   </section>
 </template>

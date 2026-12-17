@@ -6,21 +6,26 @@ const messages = { en, 'zh-CN': zhCN }
 
 const locale = ref('en')
 
-function t(key) {
+function formatParams(str, params) {
+  if (!params) return str
+  return str.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`))
+}
+
+function t(key, params) {
   const keys = key.split('.')
   let result = messages[locale.value]
   for (const k of keys) {
     if (result == null || typeof result !== 'object') break
     result = result[k]
   }
-  if (typeof result === 'string') return result
+  if (typeof result === 'string') return formatParams(result, params)
   // Fallback to English
   let enResult = messages['en']
   for (const k of keys) {
     if (enResult == null || typeof enResult !== 'object') break
     enResult = enResult[k]
   }
-  if (typeof enResult === 'string') return enResult
+  if (typeof enResult === 'string') return formatParams(enResult, params)
   return key
 }
 

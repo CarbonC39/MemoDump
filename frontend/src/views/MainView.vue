@@ -62,6 +62,9 @@
         :can-delete="Boolean(editingNote?.path)"
         :save-button-title="saveBtnTitle"
         :sort-mode="sortMode"
+        :selection-mode="selectionMode && !showSettings && !trashOpen && !editingNote"
+        :selected-count="selectedCount"
+        :all-selected="allSelected"
         @toggle-mobile-menu="mobileSidebar = !mobileSidebar"
         @close-settings="showSettings = false"
         @back="goBack"
@@ -72,6 +75,13 @@
         @close-search="searchOpen = false"
         @sort="setSort"
         @new-note="createNewNoteIn(currentFolder)"
+        @enter-select="enterSelectionMode"
+        @exit-select="exitSelectionMode"
+        @select-all="selectAll(activeNotesList)"
+        @clear-selection="clearSelection"
+        @batch-move="batchMove()"
+        @batch-add-tag="batchAddTag()"
+        @batch-delete="batchDelete()"
       >
         <template #special-actions>
           <button v-if="trashOpen" class="btn btn-sm btn-outline btn-danger trash-empty-button" :disabled="trashState.busy || !trashState.count" @click="trashPanel?.empty()">
@@ -101,9 +111,14 @@
             v-model:tag="searchTag"
             v-model:hovered-note-path="hoveredNotePath"
             :notes="searchResults"
+            :selection-mode="selectionMode"
+            :selected-paths="selectedPaths"
             @search="doSearch"
             @dragstart="onNoteDragStart"
             @contextmenu="openContextMenuBtn"
+            @open-preview="openPreview"
+            @toggle-select="toggleSelect"
+            @tag-click="onTagClick"
           />
 
         <!-- Editor -->
@@ -133,14 +148,19 @@
 
         <!-- Waterfall notes view -->
         <BrowseNotesView
-            v-if="!isInitializing && !searchOpen && !editingNote && !trashOpen"
+          v-if="!isInitializing && !searchOpen && !editingNote && !trashOpen"
           v-model:hovered-note-path="hoveredNotePath"
           :notes="sortedDisplayNotes"
           :has-more="Boolean(nextNotesCursor)"
           :loading-more="loadingMoreNotes"
+          :selection-mode="selectionMode"
+          :selected-paths="selectedPaths"
           @load-more="loadMoreNotes"
           @dragstart="onNoteDragStart"
           @contextmenu="openContextMenuBtn"
+          @open-preview="openPreview"
+          @toggle-select="toggleSelect"
+          @tag-click="onTagClick"
         />
         </div>
       </div>
@@ -168,6 +188,8 @@
       :confirm-dialog="confirmDialog"
       :copy-dialog="copyDialog"
       :context-menu="contextMenu"
+      :preview-visible="previewVisible"
+      :preview-note="previewNote"
       @update:selected="folderPicker.selected = $event"
       @update:new-folder-name="folderPicker.newFolderName = $event"
       @close-folder-picker="closeFolderPicker"
@@ -182,13 +204,18 @@
       @cancel-confirm="cancelConfirm"
       @close-copy="copyDialog.visible = false"
       @copy-dialog-text="copyFromDialog"
-      @edit="menuEditNote"
+      @edit="onContextMenuEdit"
       @copy-note-content="menuCopyContent"
-      @duplicate="menuDuplicateNote"
+      @duplicate="onContextMenuDuplicate"
       @download="menuDownloadNote"
-      @move="menuMoveNote"
-      @delete="menuDeleteNote"
+      @move="onContextMenuMove"
+      @delete="onContextMenuDelete"
       @close-context-menu="closeContextMenu"
+      @close-preview="closePreview"
+      @preview-edit="onPreviewEdit"
+      @preview-copy="onPreviewCopy"
+      @preview-open-menu="openContextMenuBtn"
+      @preview-updated="onPreviewUpdated"
     />
 
   </div>
@@ -215,6 +242,7 @@ import { useAutosave } from '../composables/useAutosave'
 import { autoSaveEnabled } from '../composables/useEditorSettings'
 import { useFileImport } from '../composables/useFileImport'
 import { useContextMenu } from '../composables/useContextMenu'
+import { useMultiSelect } from '../composables/useMultiSelect'
 import { initImageSettings, refreshImageSettings } from '../composables/useImageSettings'
 import {
   initMediaOutbox,
@@ -296,8 +324,17 @@ const {
   nextNotesCursor, loadingMoreNotes, sortMode,
   sortedDisplayNotes, flatFoldersForPicker,
   setSort, loadFolderNode, loadMoreNotes,
-  loadAll, refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
+  refreshAfterSave, refreshRootFolders, loadFolderTreeForPicker,
 } = noteBrowser
+
+async function loadAll(...args) {
+  try {
+    return await noteBrowser.loadAll(...args)
+  } finally {
+    layout.invalidateCardCache()
+  }
+}
+
 
 const {
   confirmDialog, showConfirm, acceptConfirm, cancelConfirm,
@@ -332,6 +369,7 @@ const {
   api: apiClient,
   editor: noteEditor,
   onSaved: (savedNote, { background = false, current = true } = {}) => {
+    layout.invalidateCardCache(savedNote.path)
     if (current) updateUrlHandler(savedNote)
     if (!background) void refreshAfterSave(savedNote)
   },
@@ -449,6 +487,78 @@ const {
   menuDuplicateNote, menuDeleteNote, menuDownloadNote, menuMoveNote,
 } = useContextMenu({ openNote, isDirty, loadAll, editingNote, _forceNewNote, showConfirm, showFolderPicker, copyDialog })
 
+const {
+  selectionMode, selectedPaths, selectedCount, enterSelectionMode, exitSelectionMode,
+  toggleSelect, selectAll, clearSelection, batchMove, batchAddTag, batchDelete,
+} = useMultiSelect({ api: apiClient, loadAll, showFolderPicker, showPrompt, t })
+
+const activeNotesList = computed(() => (searchOpen.value ? searchResults.value : sortedDisplayNotes.value))
+const allSelected = computed(() => activeNotesList.value.length > 0 && selectedCount.value === activeNotesList.value.length)
+
+const previewNote = ref(null)
+const previewVisible = computed(() => Boolean(previewNote.value))
+
+function openPreview(note) {
+  previewNote.value = note
+}
+
+function closePreview() {
+  previewNote.value = null
+}
+
+function onPreviewEdit(note) {
+  closePreview()
+  if (note) void openNote(note)
+}
+
+function onPreviewCopy(note) {
+  if (!note) return
+  contextMenu.note = note
+  void menuCopyContent()
+}
+
+function onPreviewUpdated(note) {
+  layout.invalidateCardCache(note?.path)
+  void loadAll()
+}
+
+function onContextMenuEdit() {
+  closePreview()
+  menuEditNote()
+}
+
+function onContextMenuDuplicate() {
+  closePreview()
+  void menuDuplicateNote()
+}
+
+function onContextMenuMove() {
+  closePreview()
+  void menuMoveNote()
+}
+
+function onContextMenuDelete() {
+  closePreview()
+  void menuDeleteNote()
+}
+
+function onTagClick(tag) {
+  searchTag.value = tag
+  searchQuery.value = ''
+  void openSearchPanel()
+  void doSearch({ immediate: true })
+}
+
+watch(currentFolder, () => exitSelectionMode())
+watch(editingNote, (note) => {
+  if (note) {
+    exitSelectionMode()
+    closePreview()
+  }
+})
+watch(showSettings, (open) => { if (open) exitSelectionMode() })
+watch(trashOpen, (open) => { if (open) exitSelectionMode() })
+
 const saveBtnTitle = computed(() => {
   switch (saveStatus.value) {
     case 'offline': return t('status.offlineTitle')
@@ -493,9 +603,38 @@ function handleGlobalKeydown(e) {
     if (editingNote.value) {
       void manualSave()
     }
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    void openSearchPanel()
+    return
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+    e.preventDefault()
+    void newNote()
+    return
   }
   if (e.key === 'Escape') {
-    closeContextMenu()
+    if (contextMenu.visible) {
+      e.preventDefault()
+      closeContextMenu()
+      return
+    }
+    if (previewVisible.value) {
+      e.preventDefault()
+      closePreview()
+      return
+    }
+    if (showSettings.value) {
+      e.preventDefault()
+      showSettings.value = false
+      return
+    }
+    if (selectionMode.value) {
+      e.preventDefault()
+      exitSelectionMode()
+    }
   }
 }
 

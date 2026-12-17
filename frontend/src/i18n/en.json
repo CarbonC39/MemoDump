@@ -302,5 +302,37 @@
     "failed": "Could not update trash.",
     "autoEmpty": "Automatically empty trash",
     "retentionDays": "Keep deleted items for (days)"
+  },
+  "toast": {
+    "copied": "Copied",
+    "duplicated": "Duplicated",
+    "duplicateFailed": "Duplicate failed",
+    "movedToTrash": "Moved to Trash",
+    "undo": "Undo",
+    "restoreFailed": "Restore failed",
+    "moved": "Moved",
+    "tagAdded": "Tag added",
+    "addTag": "Add tag",
+    "addTagFailed": "Failed to add tag"
+  },
+  "preview": {
+    "doubleClickToEdit": "Double-click to edit",
+    "copyCode": "Copy code",
+    "loading": "Loading…"
+  },
+  "multiSelect": {
+    "select": "Select",
+    "selectedCount": "{count} selected",
+    "selectAll": "Select all",
+    "clearSelection": "Clear",
+    "move": "Move",
+    "addTag": "Add tag",
+    "delete": "Delete",
+    "done": "Done"
+  },
+  "hints": {
+    "imageCount": "{count} images",
+    "imageSingle": "Image",
+    "codeBlock": "Code"
   }
 }
