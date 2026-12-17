@@ -39,8 +39,9 @@ describe('NotePreviewModal', () => {
     await flushPromises()
 
     expect(api.getNote).toHaveBeenCalledWith('projects/todo.md')
-    expect(wrapper.find('.preview-title').text()).toBe('Todo List')
-    expect(wrapper.find('.preview-meta').text()).toContain('projects')
+    expect(wrapper.find('.preview-topbar .preview-title').text()).toBe('Todo List')
+    expect(wrapper.find('.preview-meta').exists()).toBe(false)
+    expect(wrapper.find('.preview-hint').exists()).toBe(false)
     expect(wrapper.find('.md-prose h1').text()).toBe('Heading')
     expect(wrapper.findAll('.md-prose input[type="checkbox"]')).toHaveLength(2)
     expect(wrapper.find('.md-prose pre .code-copy-btn').exists()).toBe(true)
@@ -97,5 +98,48 @@ describe('NotePreviewModal', () => {
     await wrapper.find('.preview-backdrop').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(2)
     wrapper.unmount()
+  })
+
+  it('uses compact topbar and untitled body when note has no custom name', async () => {
+    const api = makeApi()
+    const untitledNote = { ...summaryNote, hasCustomName: false }
+    const wrapper = mount(NotePreviewModal, {
+      props: { visible: true, note: untitledNote, api },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.preview-title').exists()).toBe(false)
+    expect(wrapper.find('.preview-topbar').classes()).toContain('preview-topbar--compact')
+    expect(wrapper.find('.preview-body').classes()).toContain('preview-body--untitled')
+    wrapper.unmount()
+  })
+
+  it('defers rendering modal until getNote resolves, with 180ms loading fallback', async () => {
+    vi.useFakeTimers()
+    let resolveNote
+    const api = makeApi({
+      getNote: vi.fn().mockReturnValue(new Promise((resolve) => { resolveNote = resolve })),
+    })
+    const wrapper = mount(NotePreviewModal, {
+      props: { visible: true, note: summaryNote, api },
+    })
+
+    expect(wrapper.find('.preview-backdrop').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(179)
+    expect(wrapper.find('.preview-backdrop').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.find('.preview-backdrop').exists()).toBe(true)
+    expect(wrapper.find('.preview-loading').exists()).toBe(true)
+
+    resolveNote({ data: { content: 'Loaded late', tags: [], revision: 'rev-2' } })
+    await flushPromises()
+
+    expect(wrapper.find('.preview-loading').exists()).toBe(false)
+    expect(wrapper.find('.md-prose').text()).toContain('Loaded late')
+
+    wrapper.unmount()
+    vi.useRealTimers()
   })
 })

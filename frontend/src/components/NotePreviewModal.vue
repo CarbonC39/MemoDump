@@ -1,14 +1,17 @@
 <template>
   <div
-    v-if="visible"
+    v-if="visible && modalReady"
     class="preview-backdrop"
     role="dialog"
     aria-modal="true"
     @click.self="$emit('close')"
   >
     <div class="preview-modal">
-      <div class="preview-topbar">
-        <span class="preview-hint">{{ t('preview.doubleClickToEdit') }}</span>
+      <div
+        class="preview-topbar"
+        :class="{ 'preview-topbar--compact': !activeNote?.hasCustomName }"
+      >
+        <h2 v-if="activeNote?.hasCustomName" class="preview-title">{{ activeNote.name }}</h2>
         <div class="preview-actions">
           <button
             type="button"
@@ -46,21 +49,13 @@
         </div>
       </div>
 
-      <div class="preview-body">
-        <h2 v-if="activeNote?.hasCustomName" class="preview-title">{{ activeNote.name }}</h2>
-
-        <div v-if="folderPath || formattedTime || tags.length" class="preview-meta">
-          <span v-if="folderPath" class="preview-meta-item">
-            <AppIcon name="folder_open" :size="14" class="preview-meta-icon" />
-            <span>{{ folderPath }}</span>
-          </span>
-          <span v-if="formattedTime" class="preview-meta-item">{{ formattedTime }}</span>
-          <div v-if="tags.length" class="preview-tags">
-            <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
-          </div>
+      <div
+        class="preview-body"
+        :class="{ 'preview-body--untitled': !activeNote?.hasCustomName }"
+      >
+        <div v-if="loading" class="preview-loading">
+          <p class="preview-status">{{ t('preview.loading') }}</p>
         </div>
-
-        <p v-if="loading" class="preview-status">{{ t('preview.loading') }}</p>
         <div
           v-else
           ref="proseEl"
@@ -81,7 +76,6 @@ import apiClient from '../api'
 import { useI18n } from '../i18n'
 import { resolvePending } from '../composables/mediaOutbox'
 import { showToast } from '../composables/useToast'
-import { formatRelativeTime } from '../utils'
 import { renderMarkdownPreview, toggleTaskCheckboxInMarkdown } from '../utils/markdownPreview'
 
 const props = defineProps({
@@ -92,38 +86,43 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'edit', 'copy', 'open-menu', 'updated'])
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const proseEl = ref(null)
 const loading = ref(false)
+const modalReady = ref(false)
 const content = ref('')
 const tags = ref([])
 const revision = ref(null)
 const loadedNote = ref(null)
 let loadSeq = 0
+let readyTimer = null
 
 const activeNote = computed(() => loadedNote.value || props.note)
 
-const folderPath = computed(() => {
-  const path = props.note?.path || ''
-  const parts = path.split('/')
-  return parts.length > 1 ? parts.slice(0, -1).join('/') : ''
-})
-
-const formattedTime = computed(() => {
-  const modTime = activeNote.value?.modTime ?? activeNote.value?.modifiedAt ?? 0
-  return formatRelativeTime(modTime, locale.value)
-})
-
 const renderedHtml = computed(() => renderMarkdownPreview(content.value, resolvePending))
+
+function clearReadyTimer() {
+  if (readyTimer !== null) {
+    clearTimeout(readyTimer)
+    readyTimer = null
+  }
+}
 
 async function loadFullNote() {
   if (!props.visible || !props.note?.path) return
   const seq = ++loadSeq
+  clearReadyTimer()
   loading.value = true
   content.value = ''
   tags.value = props.note.tags ? [...props.note.tags] : []
   revision.value = null
   loadedNote.value = null
+  readyTimer = setTimeout(() => {
+    readyTimer = null
+    if (seq === loadSeq && props.visible) {
+      modalReady.value = true
+    }
+  }, 180)
   try {
     const res = await props.api.getNote(props.note.path)
     if (seq !== loadSeq) return
@@ -137,7 +136,11 @@ async function loadFullNote() {
       content.value = props.note.preview || ''
     }
   } finally {
-    if (seq === loadSeq) loading.value = false
+    if (seq === loadSeq) {
+      clearReadyTimer()
+      loading.value = false
+      modalReady.value = true
+    }
   }
 }
 
@@ -182,12 +185,21 @@ function injectCodeCopyButtons() {
   }
 }
 
-watch([() => props.visible, () => props.note?.path], ([visible]) => {
-  if (visible) void loadFullNote()
+watch([() => props.visible, () => props.note?.path], ([visible], prev = []) => {
+  const [prevVisible] = prev
+  if (!visible) {
+    clearReadyTimer()
+    modalReady.value = false
+    return
+  }
+  if (!prevVisible) {
+    modalReady.value = false
+  }
+  void loadFullNote()
 }, { immediate: true })
 
-watch([renderedHtml, () => props.visible, loading], async ([, visible, isLoading]) => {
-  if (!visible || isLoading) return
+watch([renderedHtml, () => props.visible, loading, modalReady], async ([, visible, isLoading, isReady]) => {
+  if (!visible || isLoading || !isReady) return
   await nextTick()
   injectCodeCopyButtons()
 })
@@ -229,7 +241,10 @@ function onKeydown(event) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  clearReadyTimer()
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>
@@ -261,23 +276,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px 8px 18px;
+  padding: 14px 14px 6px 24px;
   flex-shrink: 0;
 }
-.preview-hint {
-  color: var(--text-muted);
-  font-size: 12px;
+.preview-topbar--compact {
+  padding: 10px 12px 0;
+  justify-content: flex-end;
+}
+.preview-title {
+  margin: 0;
+  min-width: 0;
+  color: var(--waterfall-title);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: break-word;
 }
 .preview-actions {
   display: flex;
   align-items: center;
   gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 .preview-action-btn {
   width: 32px;
   height: 32px;
   color: var(--text-secondary);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
 }
 .preview-action-btn:hover {
   color: var(--text);
@@ -286,42 +312,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .preview-body {
   flex: 1;
   overflow-y: auto;
+  padding: 8px 24px 24px;
+}
+.preview-body--untitled {
   padding: 4px 24px 24px;
 }
-.preview-title {
-  margin: 0 0 8px;
-  color: var(--text);
-  font-size: 20px;
-  font-weight: 600;
-  word-break: break-word;
-}
-.preview-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-  color: var(--text-muted);
-  font-size: 12px;
-}
-.preview-meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.preview-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+.preview-loading {
+  min-height: 180px;
 }
 .preview-status {
+  margin: 0;
   color: var(--text-muted);
   font-size: 13px;
 }
 .preview-prose {
-  font-size: 15px;
-  line-height: 1.7;
+  padding: 0;
   user-select: text;
+}
+.preview-prose :deep(> :first-child) {
+  margin-top: 0;
+}
+.preview-prose :deep(> :last-child) {
+  margin-bottom: 0;
 }
 .preview-prose :deep(pre) {
   position: relative;
@@ -335,7 +347,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-secondary);
@@ -354,7 +366,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   .preview-modal {
     max-height: 88vh;
   }
+  .preview-topbar {
+    padding: 12px 12px 6px 16px;
+  }
+  .preview-topbar--compact {
+    padding: 10px 12px 0;
+  }
   .preview-body {
+    padding: 8px 16px 20px;
+  }
+  .preview-body--untitled {
     padding: 4px 16px 20px;
   }
 }

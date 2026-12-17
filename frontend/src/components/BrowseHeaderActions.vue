@@ -35,7 +35,7 @@
       :aria-label="t('multiSelect.select')"
       @click="$emit('enter-select')"
     >
-      <AppIcon name="checklist" :size="20" />
+      <AppIcon name="select" :size="20" />
     </button>
     <button class="btn btn-icon header-new-btn" :title="t('editor.newNote')" @click="$emit('new-note')">
       <AppIcon name="add" :size="22" />

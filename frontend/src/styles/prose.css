@@ -202,6 +202,28 @@
   list-style: none;
 }
 
+.md-prose ul:has(input[type="checkbox"]) {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md-prose li:has(> input[type="checkbox"]) {
+  list-style: none;
+  padding-left: 0;
+}
+
+.md-prose li:has(> input[type="checkbox"]) > input[type="checkbox"] {
+  accent-color: var(--primary);
+  margin-right: 0.5em;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.md-prose li:has(> input[type="checkbox"]:checked) {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
 /* HR */
 .milkdown .editor hr,
 .md-prose hr {
