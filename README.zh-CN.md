@@ -23,9 +23,7 @@
   <a href="https://ko-fi.com/carbonc">捐赠</a>
 </p>
 
-<p align="center">
-  一款安静、神经多样友好的 Markdown 笔记应用 —— 先写下来，整理交给以后（或者永远不整理）。
-</p>
+一个简单、低噪音、神经多样友好的Markdown笔记应用。可以作为自托管的Web服务器运行，也可以作为原生桌面应用（基于 [Wails](https://wails.io/)）运行，或者直接用Docker容器部署。甚至，它还有一个可以直接使用的[在线版](https://memo.lomia.uk/) ！
 
 <p align="center">
   <img src="images/demo.png" alt="MemoDump 功能演示" width="100%" />
@@ -38,23 +36,24 @@
 
 ---
 
-## 为什么选择 MemoDump？
+## 为什么选择MemoDump？
 
-很多笔记软件还没等你动笔，就先要求你选文件夹、起标题、调格式。MemoDump 反其道而行之：打开就能写，内容之外的一切都是可选项。
+迷失在排版美化、结构整理中，我们总是变得更少专注于内容。MemoDump只希望您快速启动记录，专注于思路，因此尽量采取减少负担的设计。
 
-- **零前置负担** —— 没有复杂数据库，不必强制命名，也没有层层叠叠的二级菜单。
-- **对工作记忆友好** —— 瀑布流卡片让信息一眼可见，交互克制而可预期。
+- 您无需创建复杂的数据库和嵌套，甚至不需要为笔记命名，内容以外皆为附加信息。
+- MemoDump努力让信息显眼地展示，采用瀑布流展示笔记、如无必要不使用二级菜单，对工作记忆友好。
 
 ---
 
-## v0.3 核心特性
+## 核心特性
 
-- **所见即所得 Markdown 编辑器** —— 基于 Vue 3、Tiptap 与 PrismJS 代码高亮，支持 `/` 斜杠命令、行内代码块语言选择器、划词工具栏以及纯文本 Markdown 切换。
-- **克制的纯文本瀑布流卡片** —— 支持左键原生划词复制、紧凑的 `[Image]` / `[lang]` 占位符、可点击 `#标签`，以及**顶栏多选模式**（批量移动、打标签、删除并支持撤销）。
-- **居中即时阅读弹窗** —— 单击任意卡片即可阅读渲染后的 Markdown（支持交互式待办勾选与代码一键复制）；双击直接进入编辑。
-- **静默自动保存与快速检索** —— 所有非空笔记（包括新建笔记）均自动保存；可自定义**默认首页**（全部笔记或新建笔记），通过 `Ctrl/Cmd+K` 统一搜索正文与 `#标签`，误删可从回收站撤销或自动定期清空。
-- **图床与云同步** —— 粘贴或拖入图片即可存入本地图库、S3 兼容存储或 WebDAV；桌面端与 PWA 支持通过 **S3、WebDAV 或 Dropbox** 进行多端同步（实验性）。
-- **高度可定制** —— 浅色/深色/跟随系统主题、字体预设与字号调节、可拖拽侧边栏以及自定义 CSS。
+- **实时渲染的Markdown编辑器** —— 基于 Vue 3、Tiptap 与 PrismJS 代码高亮，记不住Markdown语法也可以轻松使用！
+- **瀑布流卡片和阅读弹窗** —— 还在担心对一堆`.md`发懵吗？瀑布流让你可以速览文件内容，点击即可打开全文。
+- **图床与云同步** —— 粘贴或拖入图片即可存入本地图库、S3 兼容存储或 WebDAV；支持通过 **S3、WebDAV 或 Dropbox** 进行多端同步（实验性）。
+- **样式可定制** —— 浅色/深色主题护眼、字体预设与字号调节详细、能够自定义css。
+- **PWA 离线使用** —— 笔记保存在当前浏览器中，离线时也可正常使用，亦可以在移动端像APP一样使用。
+
+还有其他种种，例如**自动保存**、**全局搜索**、**回收站**……等待您来探索！
 
 ---
 
@@ -65,24 +64,24 @@
 | **在线 PWA** | 打开 [memo.lomia.uk](https://memo.lomia.uk/) | 离线可用，数据存于浏览器 IndexedDB；清理站点数据前请启用云同步或备份。 |
 | **CLI 服务器** | `memodump --data ./notes` | 默认监听 `http://localhost:8080`；暴露到公网或局域网时请加上 `--user` 与 `--pass`。 |
 | **Docker** | `docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest` | 无界面 CLI 服务器（`linux/amd64`、`linux/arm64`）。镜像标签：`latest`、`vX.Y.Z`、`vX.Y`。 |
-| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | 支持 Linux 与 macOS 直接运行；NixOS 服务模块见下方 [Nix / NixOS](#nix--nixos)。 |
+| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | 支持 Linux 与 macOS 直接运行。 |
 | **桌面应用** | 前往 [Releases](https://github.com/carbonc39/memodump/releases) 下载 | 基于 Wails 的原生窗口应用，支持 Windows、macOS 与 Linux。 |
 
 ---
 
 ## Nix / NixOS
 
-仓库自带 `flake.nix`，可用于直接运行、进入开发环境或部署 NixOS 服务。
+直接运行或进入开发环境：
 
 ```sh
 # 无需安装直接运行
 nix run github:carbonc39/memodump -- --data ./notes
 
-# 进入开发 shell（包含 Go、Node.js、gopls、pkg-config）
+# 进入开发 shell
 nix develop
 ```
 
-在 **NixOS** 上作为 systemd 服务运行，只需引入 flake 并启用 `nixosModules.default`：
+作为 systemd 服务运行：
 
 ```nix
 # flake.nix
@@ -122,14 +121,14 @@ nix develop
 | `--css` | `MEMODUMP_CSS` | `CSS` | 注入界面的自定义 CSS 文件 | — |
 
 ```env
-# .env 示例（# 开头为注释；值不会自动去除引号）
+# .env 示例
 DATA=./notes
 USER=alice
 PASS=secret
 PORT=9090
 ```
 
-> **桌面应用（Wails）：** 首次启动自动读取 `.env` 中的 `DATA=` 或创建 `./data`，并将路径保存至系统配置目录（Linux 为 `~/.config/memodump/config.json`，macOS 为 `~/Library/Application Support/memodump/config.json`，Windows 为 `%APPDATA%\memodump\config.json`）。可通过侧边栏的**数据文件夹**随时切换仓库。
+> **桌面应用（Wails）：** 首次启动自动读取 `.env` 中的 `DATA=` 或创建 `./data`，并将路径保存至系统配置目录。可通过侧边栏的**数据文件夹**随时切换仓库。
 
 ### 图床与云同步
 

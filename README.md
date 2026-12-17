@@ -23,9 +23,7 @@
   <a href="https://ko-fi.com/carbonc">Donate</a>
 </p>
 
-<p align="center">
-  A calm, neurodivergent-friendly Markdown notes app — capture thoughts first, organize later (or never).
-</p>
+A simple, low-noise, neurodivergent-friendly Markdown notes app. Run it as a self-hosted web server, as a native desktop app (based on [Wails](https://wails.io/)), or deploy it directly with Docker. There's even an [online version](https://memo.lomia.uk/) you can use right away!
 
 <p align="center">
   <img src="images/demo.png" alt="MemoDump walkthrough" width="100%" />
@@ -40,21 +38,22 @@
 
 ## Why MemoDump?
 
-Most note apps ask you to pick a folder, invent a title, and format before you even write. MemoDump gets out of the way: open it, write, and let everything else stay optional.
+Lost in formatting polish and structural organization, we end up focusing less on the content itself. MemoDump just wants you to start recording quickly and stay focused on your thoughts, so it keeps the design as burden-free as possible.
 
-- **Zero upfront friction** — No databases, no forced titles, and no nested menu mazes.
-- **Friendly to working memory** — Clean waterfall cards keep your thoughts visible at a glance, with predictable, quiet controls.
+- No complex databases or nesting required — you don't even need to name your notes; everything beyond content is supplementary.
+- MemoDump strives to keep information out in the open: notes in a waterfall layout, no second-level menus unless necessary — friendly to working memory.
 
 ---
 
-## What's in v0.3
+## Core Features
 
-- **Rich WYSIWYG Markdown editor** — Powered by Vue 3, Tiptap, and PrismJS syntax highlighting, with `/` slash commands, an inline code-language picker, a selection toolbar, and a raw Markdown toggle.
-- **Calm pure-text waterfall cards** — Native left-click text selection and copy, compact `[Image]` / `[lang]` placeholders, clickable `#tags`, and **Header multi-select** for batch move, tag, or delete (with Undo).
-- **Instant centered Reading Popup** — Click any card to read rendered Markdown with interactive checklists and one-click code copy; double-click to jump straight into editing.
-- **Quiet auto-save & fast recall** — All non-empty notes (including brand-new ones) save automatically. Set your **default home page** (All Notes or New Note), search across `#tags` and text with `Ctrl/Cmd+K`, and recover deleted notes from Trash (with Undo and optional auto-empty).
-- **Image hosting & Cloud sync** — Paste or drop images into a local vault, S3-compatible storage, or WebDAV. Sync notes across Wails desktop and PWA via **S3, WebDAV, or Dropbox** (experimental).
-- **Make it yours** — Light, dark, or system theme, font presets and sizes, resizable sidebar, and custom CSS.
+- **WYSIWYG Markdown editor** — Built on Vue 3, Tiptap, and PrismJS syntax highlighting; easy to use even if you can't remember Markdown syntax!
+- **Waterfall cards & reading popup** — Overwhelmed by a pile of `.md` files? The waterfall lets you skim every note's content at a glance; click to open the full text.
+- **Image hosting & cloud sync** — Paste or drop images into a local vault, S3-compatible storage, or WebDAV; sync across devices via **S3, WebDAV, or Dropbox** (experimental).
+- **Customizable styling** — Eye-friendly light/dark themes, detailed font presets and sizes, and custom CSS.
+- **PWA offline use** — Notes are stored in your current browser and keep working offline; on mobile it feels just like a native app.
+
+There's much more — **auto-save**, **global search**, **Trash**… waiting for you to explore!
 
 ---
 
@@ -65,24 +64,24 @@ Most note apps ask you to pick a folder, invent a title, and format before you e
 | **Online PWA** | Open [memo.lomia.uk](https://memo.lomia.uk/) | Offline-ready in IndexedDB; enable Cloud Sync or back up before clearing site data. |
 | **CLI Server** | `memodump --data ./notes` | Opens on `http://localhost:8080`. Add `--user` and `--pass` when exposing to a network. |
 | **Docker** | `docker run -d -p 8080:8080 -v ./notes:/data ghcr.io/carbonc39/memodump:latest` | Headless CLI server (`linux/amd64`, `linux/arm64`). Tags: `latest`, `vX.Y.Z`, `vX.Y`. |
-| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | Runs directly on Linux & macOS; see [Nix / NixOS](#nix--nixos) for the module. |
+| **Nix Flake** | `nix run github:carbonc39/memodump -- --data ./notes` | Runs directly on Linux & macOS. |
 | **Desktop App** | Download from [Releases](https://github.com/carbonc39/memodump/releases) | Native Wails window for Windows, macOS, and Linux. |
 
 ---
 
 ## Nix / NixOS
 
-The repository includes a `flake.nix` for running, developing, and deploying the CLI server.
+Run directly or enter the development shell:
 
 ```sh
 # Run directly without installing
 nix run github:carbonc39/memodump -- --data ./notes
 
-# Enter the development shell (Go, Node.js, gopls, pkg-config)
+# Enter the development shell
 nix develop
 ```
 
-To run MemoDump as a systemd service on **NixOS**, add the flake input and import `nixosModules.default`:
+Run as a systemd service:
 
 ```nix
 # flake.nix
@@ -122,14 +121,14 @@ Settings resolve in order: **CLI flags** > **Environment variables** > **`.env` 
 | `--css` | `MEMODUMP_CSS` | `CSS` | Custom CSS file injected into the UI | — |
 
 ```env
-# .env example (comments start with #; values are not quote-stripped)
+# .env example
 DATA=./notes
 USER=alice
 PASS=secret
 PORT=9090
 ```
 
-> **Desktop App (Wails):** Automatically uses `DATA=` from `.env` or creates `./data` on first launch, then remembers your choice in the OS config directory (`~/.config/memodump/config.json` on Linux, `~/Library/Application Support/memodump/config.json` on macOS, `%APPDATA%\memodump\config.json` on Windows). Use **Data Folder** in the sidebar to switch vaults.
+> **Desktop App (Wails):** Automatically uses `DATA=` from `.env` or creates `./data` on first launch, then remembers your choice in the OS config directory. Use **Data Folder** in the sidebar to switch vaults.
 
 ### Image Hosting & Cloud Sync
 
