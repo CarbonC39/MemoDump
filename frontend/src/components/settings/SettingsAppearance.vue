@@ -76,6 +76,17 @@
         <span class="unit">px</span>
       </div>
     </div>
+
+    <div class="setting-row">
+      <label for="show-card-timestamp" class="setting-row-label">{{ t('settings.showCardTimestamp') }}</label>
+      <input
+        id="show-card-timestamp"
+        type="checkbox"
+        class="input-checkbox"
+        v-model="local.showCardTimestamp"
+        @change="onSettingChange"
+      />
+    </div>
   </div>
 </template>
 

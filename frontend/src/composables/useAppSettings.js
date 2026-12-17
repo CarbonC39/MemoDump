@@ -13,6 +13,7 @@ const FONT_STACKS = {
 const DEFAULTS = Object.freeze({
   autoSaveEnabled: true,
   defaultHome: 'all',
+  showCardTimestamp: false,
   appFontSize: 14,
   editorWysiwygFontSize: 16,
   editorRawFontSize: 14,
@@ -33,15 +34,22 @@ function loadSettings() {
   return JSON.parse(JSON.stringify(DEFAULTS))
 }
 
-function deepMerge(defaults, overrides) {
+function isPlainObject(val) {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+}
+
+function deepMerge(target, source) {
+  if (!isPlainObject(source)) return { ...target }
   const result = {}
-  for (const key of Object.keys(defaults)) {
-    if (overrides[key] === undefined) {
-      result[key] = defaults[key]
-    } else if (typeof defaults[key] === 'object' && !Array.isArray(defaults[key])) {
-      result[key] = deepMerge(defaults[key], overrides[key])
+  for (const key of Object.keys(target)) {
+    if (source[key] === undefined) {
+      result[key] = target[key]
+    } else if (isPlainObject(target[key])) {
+      result[key] = isPlainObject(source[key])
+        ? deepMerge(target[key], source[key])
+        : { ...target[key] }
     } else {
-      result[key] = overrides[key]
+      result[key] = source[key]
     }
   }
   return result
@@ -71,8 +79,7 @@ function changeAutoSave(value) {
 // user CSS in #app-custom can override app-set variables by source order.
 function applySettings() {
   try {
-    const raw = localStorage.getItem('memodump_settings')
-    const s = raw ? JSON.parse(raw) : {}
+    const s = local
     const decls = []
     decls.push(`--app-zoom: ${((s.appFontSize || 14) / 14).toFixed(2)}`)
     decls.push(`--editor-wysiwyg-font-size: ${(s.editorWysiwygFontSize || 16)}px`)
@@ -144,6 +151,7 @@ function resetToDefaults() {
   Object.assign(local, JSON.parse(JSON.stringify(DEFAULTS)))
   setAutoSaveEnabled(DEFAULTS.autoSaveEnabled)
   onSettingChange()
+  applyCustomCss()
 }
 
 export function initAppSettings() {

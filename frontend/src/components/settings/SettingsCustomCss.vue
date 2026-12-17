@@ -9,7 +9,7 @@
       @input="onCustomCssInput"
     ></textarea>
     <div class="css-actions">
-      <button class="btn btn-sm btn-outline" @click="applyCustomCss">
+      <button class="btn btn-sm btn-outline" @click="saveCustomCss">
         {{ t('editor.save') }}
       </button>
     </div>
@@ -29,7 +29,12 @@ import { useAppSettings } from '../../composables/useAppSettings.js'
 import AppIcon from '../AppIcon.vue'
 
 const { t } = useI18n()
-const { local, onCustomCssInput, applyCustomCss, resetToDefaults } = useAppSettings()
+const { local, onCustomCssInput, applyCustomCss, saveSettings, resetToDefaults } = useAppSettings()
+
+function saveCustomCss() {
+  saveSettings()
+  applyCustomCss()
+}
 </script>
 
 <style scoped>
