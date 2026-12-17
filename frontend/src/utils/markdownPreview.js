@@ -3,6 +3,7 @@ import { Marked, Renderer } from 'marked'
 import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
+import { highlightCodeHtml } from '../editor/tiptapCodeLanguages'
 
 const taskParser = unified().use(remarkParse).use(remarkGfm)
 const baseRenderer = new Renderer()
@@ -12,6 +13,11 @@ export function renderMarkdownPreview(markdown, resolveImageUrl = src => src) {
   const marked = new Marked({
     gfm: true,
     renderer: {
+      code({ text, lang }) {
+        const language = lang?.trim().split(/\s+/)[0] ?? ''
+        const className = /^[a-z0-9_+-]+$/i.test(language) ? ` class="language-${language}"` : ''
+        return `<pre><code${className}>${highlightCodeHtml(text.replace(/\n$/, ''), language)}\n</code></pre>\n`
+      },
       checkbox({ checked }) {
         return `<input type="checkbox" data-task-index="${taskIndex++}"${checked ? ' checked' : ''}>`
       },

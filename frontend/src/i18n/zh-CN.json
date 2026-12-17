@@ -32,7 +32,19 @@
     "strike": "删除线",
     "inlineCode": "行内代码",
     "link": "链接",
-    "linkPlaceholder": "输入链接地址并回车…"
+    "linkPlaceholder": "输入链接地址并回车…",
+    "slash": {
+      "h1": "一级标题",
+      "h2": "二级标题",
+      "h3": "三级标题",
+      "bulletList": "无序列表",
+      "orderedList": "有序列表",
+      "taskList": "待办清单",
+      "blockquote": "引用",
+      "codeBlock": "代码块",
+      "table": "表格",
+      "horizontalRule": "分割线"
+    }
   },
   "status": {
     "saved": "已保存",

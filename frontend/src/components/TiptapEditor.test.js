@@ -43,6 +43,17 @@ describe('TiptapEditor', () => {
     expect(wrapper.emitted('update')).toEqual([['# Hello 世界']])
   })
 
+  it('decorates code and updates the serialized language from the select', async () => {
+    open('```js\nconst message = "hello"\n```')
+    await vi.waitFor(() => expect(wrapper.find('.code-block-wrapper .code-lang-select').exists()).toBe(true))
+    const select = wrapper.get('.code-lang-select')
+    expect(select.element.value).toBe('javascript')
+    expect(wrapper.get('pre code .token.keyword').text()).toBe('const')
+    await select.setValue('')
+    expect(wrapper.find('pre code .token').exists()).toBe(false)
+    expect(wrapper.emitted('update')).toEqual([['```\nconst message = "hello"\n```']])
+  })
+
   it('replaces a note without a dirty event and resets scrolling and undo history', async () => {
     const { editor } = open('Before')
     editor.commands.insertContent('!')

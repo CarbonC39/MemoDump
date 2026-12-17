@@ -76,16 +76,38 @@
         </button>
       </template>
     </BubbleMenu>
+    <EditorContent ref="editorContent" :editor="editorInstance" />
+    <Teleport to="body">
+      <div
+        v-if="active && slashMenu?.open && slashMenu.coords"
+        ref="slashMenuEl"
+        class="slash-menu"
+        :style="slashMenuStyle"
+      >
+        <button
+          v-for="(item, index) in slashMenu.items"
+          :key="item.id"
+          type="button"
+          tabindex="-1"
+          class="slash-item"
+          :class="{ 'is-selected': index === slashMenu.selectedIndex }"
+          @mousedown.prevent
+          @click="slashMenu.selectItem(item)"
+        >
+          <component :is="item.icon" :size="15" aria-hidden="true" />
+          {{ slashLabel(item) }}
+        </button>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { Editor } from '@tiptap/vue-3'
+import { ref, shallowRef, watch, watchPostEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { Editor, EditorContent } from '@tiptap/vue-3'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { EditorState, NodeSelection } from '@tiptap/pm/state'
 import { StarterKit } from '@tiptap/starter-kit'
-import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { TaskList } from '@tiptap/extension-task-list'
@@ -94,7 +116,8 @@ import { useI18n } from '../i18n'
 import { stageAndUploadImage, revokeObjectUrls } from '../composables/mediaOutbox'
 import { markdownToTiptapHtml, tiptapJsonToMarkdown } from '../editor/markdownCodec'
 import { TiptapImage } from '../editor/tiptapImage'
-import { lowlight } from '../editor/tiptapCodeLanguages'
+import { CodeBlockPrism } from '../editor/codeBlockPrism'
+import { SlashCommand } from '../editor/slashCommand'
 import { imageInsertStillCurrent } from './imageInsertGuard'
 import { createEditorChangeBridge } from './editorChangeBridge'
 import AppIcon from './AppIcon.vue'
@@ -108,12 +131,43 @@ const props = defineProps({
 const emit = defineEmits(['update', 'document-ready', 'error', 'ready'])
 const { t } = useI18n()
 const editorEl = ref(null)
+const editorContent = ref(null)
 const editorInstance = shallowRef(null)
 const supportsBubbleMenu = ref(false)
 const selectionTick = ref(0)
 const linkEditing = ref(false)
 const linkUrl = ref('')
 const linkInputEl = ref(null)
+const slashMenu = shallowRef(null)
+const slashMenuEl = ref(null)
+const slashMenuStyle = shallowRef({})
+
+function slashLabel(item) {
+  const label = t(item.labelKey)
+  return label === item.labelKey ? item.label : label
+}
+
+watchPostEffect(() => {
+  const menu = slashMenuEl.value
+  const coords = slashMenu.value?.coords
+  if (!menu || !coords) return
+  const margin = 4
+  const { width, height } = menu.getBoundingClientRect()
+  const below = coords.bottom + margin
+  const above = coords.top - height - margin
+  const top = below + height > window.innerHeight && above >= margin ? above : below
+  slashMenuStyle.value = {
+    left: `${Math.max(margin, Math.min(coords.left, window.innerWidth - width - margin))}px`,
+    top: `${Math.max(margin, Math.min(top, window.innerHeight - height - margin))}px`,
+  }
+  const selected = menu.children[slashMenu.value.selectedIndex]
+  if (selected && selected.offsetTop < menu.scrollTop) {
+    menu.scrollTop = selected.offsetTop
+  } else if (selected && selected.offsetTop + selected.offsetHeight > menu.scrollTop + menu.clientHeight) {
+    menu.scrollTop = selected.offsetTop + selected.offsetHeight - menu.clientHeight
+  }
+})
+
 let editor
 let activeDocumentVersion
 let destroyed = false
@@ -261,11 +315,12 @@ watch(() => props.documentVersion, replaceDocument)
 onMounted(() => {
   try {
     editor = new Editor({
-      element: editorEl.value,
+      element: editorContent.value.$el,
       content: markdownToTiptapHtml(props.initialContent),
       extensions: [
         StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
-        CodeBlockLowlight.configure({ lowlight }),
+        CodeBlockPrism,
+        SlashCommand.configure({ translate: slashLabel, enabled: () => props.active }),
         TaskList,
         TaskItem.configure({ nested: true }),
         TiptapImage.configure({ inline: true, imageLoadFailedTitle: () => t('media.imageLoadFailed') }),
@@ -280,6 +335,7 @@ onMounted(() => {
       onSelectionUpdate: () => { selectionTick.value++ },
       onTransaction: () => { selectionTick.value++ },
     })
+    slashMenu.value = editor.storage.slashCommand.menu
     editorInstance.value = editor
     supportsBubbleMenu.value = typeof Range !== 'undefined' && typeof Range.prototype.getClientRects === 'function'
     activeDocumentVersion = props.documentVersion
@@ -304,6 +360,41 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   min-height: 100%;
+}
+.slash-menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 190px;
+  max-width: calc(100vw - 8px);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+}
+.slash-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.slash-item:hover {
+  background: var(--border-light);
+}
+.slash-item.is-selected {
+  background: var(--primary-bg);
+  color: var(--primary-dark);
 }
 .tiptap-bubble-menu {
   display: inline-flex;

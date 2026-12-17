@@ -707,6 +707,7 @@ provide('dnd', dnd)
 
 /* ======= MAIN CONTENT ======= */
 .main-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;

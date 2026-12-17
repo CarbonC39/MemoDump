@@ -7,7 +7,6 @@ import { TaskItem } from '@tiptap/extension-task-item'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { describe, it, expect } from 'vitest'
 import { markdownToTiptapHtml, tiptapJsonToMarkdown } from './markdownCodec'
-import { lowlight } from './tiptapCodeLanguages'
 
 function parse(markdown) {
   const editor = new Editor({
@@ -59,12 +58,5 @@ describe('Markdown codec', () => {
   it('normalizes CRLF, fences embedded backticks and keeps the pending URL literal', () => {
     const markdown = '![img](pending-image://abc)\r\n\r\n````js\r\n```\r\n````'
     expect(tiptapJsonToMarkdown(parse(markdown))).toBe(markdown.replaceAll('\r\n', '\n'))
-  })
-
-  it('loads only the selected highlighting languages and resolves aliases', () => {
-    expect(lowlight.listLanguages()).toHaveLength(16)
-    for (const alias of ['js', 'ts', 'sh', 'shell', 'html', 'py', 'yml', 'md', 'golang', 'rs']) {
-      expect(lowlight.registered(alias)).toBe(true)
-    }
   })
 })

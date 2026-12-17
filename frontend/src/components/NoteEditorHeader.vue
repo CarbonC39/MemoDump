@@ -182,12 +182,13 @@ const problemLabel = computed(() => {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 4px;
-  padding: 5px 14px;
-  font-size: 13px;
-  font-weight: 700;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  border-radius: 100px;
+  border-radius: var(--radius-sm);
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .save-btn:disabled {
@@ -195,19 +196,30 @@ const problemLabel = computed(() => {
   opacity: 0.65;
 }
 .save-btn-clean {
-  color: var(--primary-dark);
+  color: var(--text-muted);
   background: transparent;
-  border: 1.5px solid var(--primary);
+  border: 1px solid transparent;
 }
-.save-btn-clean:hover { background: var(--primary-bg); }
+.save-btn-clean:hover {
+  color: var(--text-secondary);
+  background: var(--border-light);
+}
 .save-btn-dirty {
-  color: var(--on-accent);
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+  border: 1px solid var(--border-subtle);
+}
+.save-btn-dirty::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--primary);
-  border: 1.5px solid var(--primary);
+  flex-shrink: 0;
 }
 .save-btn-dirty:hover {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
+  background: var(--primary-bg);
+  border-color: var(--border);
 }
 .save-btn-icon { font-size: 14px; }
 </style>

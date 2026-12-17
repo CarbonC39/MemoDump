@@ -125,111 +125,131 @@
   font-size: inherit;
 }
 
-/* Lowlight / highlight.js syntax tokens — calm, low-stimulation slate/blue/purple palette */
-.md-prose .hljs-comment,
-.md-prose .hljs-quote {
+/* PrismJS syntax tokens — calm, low-stimulation palette shared by TiptapEditor and NotePreviewModal */
+.md-prose .token.comment,
+.md-prose .token.prolog,
+.md-prose .token.doctype,
+.md-prose .token.cdata {
   color: #7C8598;
   font-style: italic;
 }
 
-.md-prose .hljs-keyword,
-.md-prose .hljs-selector-tag,
-.md-prose .hljs-subst {
+.md-prose .token.punctuation {
+  color: #768096;
+}
+
+.md-prose .token.keyword,
+.md-prose .token.atrule {
   color: #6D54B5;
 }
 
-.md-prose .hljs-string,
-.md-prose .hljs-doctag,
-.md-prose .hljs-regexp {
+.md-prose .token.string,
+.md-prose .token.char,
+.md-prose .token.template-punctuation,
+.md-prose .token.attr-value {
   color: #3B7A75;
 }
 
-.md-prose .hljs-number,
-.md-prose .hljs-literal,
-.md-prose .hljs-variable,
-.md-prose .hljs-template-variable {
+.md-prose .token.regex,
+.md-prose .token.important {
+  color: #9E5E4F;
+}
+
+.md-prose .token.number,
+.md-prose .token.boolean,
+.md-prose .token.constant,
+.md-prose .token.variable {
   color: #4A6FA5;
 }
 
-.md-prose .hljs-title,
-.md-prose .hljs-title.function_,
-.md-prose .hljs-title.class_,
-.md-prose .hljs-section {
+.md-prose .token.function,
+.md-prose .token.class-name,
+.md-prose .token.builtin {
   color: #4668B8;
   font-weight: 600;
 }
 
-.md-prose .hljs-attr,
-.md-prose .hljs-attribute,
-.md-prose .hljs-property,
-.md-prose .hljs-tag {
+.md-prose .token.property,
+.md-prose .token.attr-name,
+.md-prose .token.tag,
+.md-prose .token.operator {
   color: #5B6D99;
 }
 
-.md-prose .hljs-built_in,
-.md-prose .hljs-type {
-  color: #7E5AA6;
+.md-prose .token.interpolation,
+.md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
 }
 
-.md-prose .hljs-addition {
+.md-prose .token.inserted {
   color: #2F7A5B;
   background: rgba(47, 122, 91, 0.08);
 }
 
-.md-prose .hljs-deletion {
+.md-prose .token.deleted {
   color: #A8545A;
   background: rgba(168, 84, 90, 0.08);
 }
 
-[data-theme="dark"] .md-prose .hljs-comment,
-[data-theme="dark"] .md-prose .hljs-quote {
+[data-theme="dark"] .md-prose .token.comment,
+[data-theme="dark"] .md-prose .token.prolog,
+[data-theme="dark"] .md-prose .token.doctype,
+[data-theme="dark"] .md-prose .token.cdata {
   color: #8B83A3;
 }
 
-[data-theme="dark"] .md-prose .hljs-keyword,
-[data-theme="dark"] .md-prose .hljs-selector-tag,
-[data-theme="dark"] .md-prose .hljs-subst {
+[data-theme="dark"] .md-prose .token.punctuation {
+  color: #969AB0;
+}
+
+[data-theme="dark"] .md-prose .token.keyword,
+[data-theme="dark"] .md-prose .token.atrule {
   color: #C2A8F0;
 }
 
-[data-theme="dark"] .md-prose .hljs-string,
-[data-theme="dark"] .md-prose .hljs-doctag,
-[data-theme="dark"] .md-prose .hljs-regexp {
+[data-theme="dark"] .md-prose .token.string,
+[data-theme="dark"] .md-prose .token.char,
+[data-theme="dark"] .md-prose .token.template-punctuation,
+[data-theme="dark"] .md-prose .token.attr-value {
   color: #8CC2B8;
 }
 
-[data-theme="dark"] .md-prose .hljs-number,
-[data-theme="dark"] .md-prose .hljs-literal,
-[data-theme="dark"] .md-prose .hljs-variable,
-[data-theme="dark"] .md-prose .hljs-template-variable {
+[data-theme="dark"] .md-prose .token.regex,
+[data-theme="dark"] .md-prose .token.important {
+  color: #DDA18D;
+}
+
+[data-theme="dark"] .md-prose .token.number,
+[data-theme="dark"] .md-prose .token.boolean,
+[data-theme="dark"] .md-prose .token.constant,
+[data-theme="dark"] .md-prose .token.variable {
   color: #96B7EE;
 }
 
-[data-theme="dark"] .md-prose .hljs-title,
-[data-theme="dark"] .md-prose .hljs-title.function_,
-[data-theme="dark"] .md-prose .hljs-title.class_,
-[data-theme="dark"] .md-prose .hljs-section {
+[data-theme="dark"] .md-prose .token.function,
+[data-theme="dark"] .md-prose .token.class-name,
+[data-theme="dark"] .md-prose .token.builtin {
   color: #9ABCED;
 }
 
-[data-theme="dark"] .md-prose .hljs-attr,
-[data-theme="dark"] .md-prose .hljs-attribute,
-[data-theme="dark"] .md-prose .hljs-property,
-[data-theme="dark"] .md-prose .hljs-tag {
+[data-theme="dark"] .md-prose .token.property,
+[data-theme="dark"] .md-prose .token.attr-name,
+[data-theme="dark"] .md-prose .token.tag,
+[data-theme="dark"] .md-prose .token.operator {
   color: #A7B4DC;
 }
 
-[data-theme="dark"] .md-prose .hljs-built_in,
-[data-theme="dark"] .md-prose .hljs-type {
-  color: #D2B3F2;
+[data-theme="dark"] .md-prose .token.interpolation,
+[data-theme="dark"] .md-prose .token.interpolation-punctuation {
+  color: var(--md-code-fg);
 }
 
-[data-theme="dark"] .md-prose .hljs-addition {
+[data-theme="dark"] .md-prose .token.inserted {
   color: #7CC9A3;
   background: rgba(124, 201, 163, 0.12);
 }
 
-[data-theme="dark"] .md-prose .hljs-deletion {
+[data-theme="dark"] .md-prose .token.deleted {
   color: #E0969B;
   background: rgba(224, 150, 155, 0.12);
 }
@@ -277,6 +297,8 @@
   padding-left: 0;
 }
 
+.md-prose ul[data-type="taskList"] > li,
+.md-prose li[data-checked],
 .md-prose li[data-type="taskItem"] {
   list-style: none;
   padding-left: 0;
@@ -285,30 +307,42 @@
   gap: 0.5em;
 }
 
+.md-prose ul[data-type="taskList"] > li > label,
+.md-prose li[data-checked] > label,
 .md-prose li[data-type="taskItem"] > label {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  min-height: 1.75em;
+  height: 1.75em;
   user-select: none;
   cursor: pointer;
 }
 
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"],
+.md-prose li[data-checked] > label input[type="checkbox"],
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"] {
   accent-color: var(--primary);
   cursor: pointer;
   margin: 0;
+  width: 15px;
+  height: 15px;
 }
 
+.md-prose ul[data-type="taskList"] > li > div,
+.md-prose li[data-checked] > div,
 .md-prose li[data-type="taskItem"] > div {
   flex: 1 1 auto;
   min-width: 0;
 }
 
+.md-prose ul[data-type="taskList"] > li > div > p,
+.md-prose li[data-checked] > div > p,
 .md-prose li[data-type="taskItem"] > div > p {
   margin: 0;
 }
 
+.md-prose ul[data-type="taskList"] > li[data-checked="true"] > div,
+.md-prose li[data-checked="true"] > div,
 .md-prose li[data-type="taskItem"][data-checked="true"] > div {
   color: var(--text-muted);
   text-decoration: line-through;

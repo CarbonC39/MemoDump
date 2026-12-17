@@ -1,5 +1,12 @@
 <template>
-  <header class="main-header" :class="{ scrolled, editing }">
+  <header
+    class="main-header"
+    :class="{
+      scrolled,
+      editing,
+      'editing-floating': editing && !showSettings && !specialTitle && !searchOpen,
+    }"
+  >
     <button class="btn btn-icon btn-ghost menu-toggle" @click="$emit('toggle-mobile-menu')">
       <AppIcon name="menu" :size="20" />
     </button>
@@ -175,6 +182,31 @@ const { t } = useI18n()
 }
 .main-header.editing {
   background: var(--bg-card);
+}
+.main-header.editing-floating {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom-color: transparent;
+  pointer-events: none;
+  padding: 8px 16px 0;
+}
+.main-header.editing-floating .menu-toggle,
+.main-header.editing-floating :deep(.editor-back-btn),
+.main-header.editing-floating :deep(.header-actions) {
+  pointer-events: auto;
+}
+.main-header.editing-floating.scrolled :deep(.editor-back-btn),
+.main-header.editing-floating.scrolled :deep(.header-actions) {
+  background: var(--bg-header);
+  backdrop-filter: blur(8px);
+  border-radius: var(--radius-md);
+  padding: 2px 6px;
+  box-shadow: var(--shadow-sm);
 }
 .main-header.scrolled {
   border-bottom-color: var(--border-subtle);
