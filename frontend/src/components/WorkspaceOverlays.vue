@@ -39,6 +39,17 @@
       @copy="$emit('copy-dialog-text', $event)"
     />
 
+    <!-- Note Preview Modal -->
+    <NotePreviewModal
+      :visible="previewVisible"
+      :note="previewNote"
+      @close="$emit('close-preview')"
+      @edit="$emit('preview-edit', $event)"
+      @copy="$emit('preview-copy', $event)"
+      @open-menu="(...args) => $emit('preview-open-menu', ...args)"
+      @updated="$emit('preview-updated', $event)"
+    />
+
     <!-- Context Menu -->
     <ContextMenu v-if="contextMenu.visible" :visible="contextMenu.visible" :x="contextMenu.x" :y="contextMenu.y"
       @edit="$emit('edit')" @copy="$emit('copy-note-content')" @duplicate="$emit('duplicate')"
@@ -51,6 +62,7 @@ import { useI18n } from '../i18n'
 import BasicDialogs from './BasicDialogs.vue'
 import FolderPickerDialog from './FolderPickerDialog.vue'
 import ContextMenu from './ContextMenu.vue'
+import NotePreviewModal from './NotePreviewModal.vue'
 
 defineProps({
   fileDropOnly: Boolean,
@@ -63,6 +75,8 @@ defineProps({
   confirmDialog: Object,
   copyDialog: Object,
   contextMenu: Object,
+  previewVisible: Boolean,
+  previewNote: Object,
 })
 defineEmits([
   'update:selected',
@@ -86,6 +100,11 @@ defineEmits([
   'move',
   'delete',
   'close-context-menu',
+  'close-preview',
+  'preview-edit',
+  'preview-copy',
+  'preview-open-menu',
+  'preview-updated',
 ])
 
 const { t } = useI18n()

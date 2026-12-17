@@ -29,6 +29,14 @@
         </div>
       </div>
     </div>
+    <button
+      class="btn btn-icon header-select-btn"
+      :title="t('multiSelect.select')"
+      :aria-label="t('multiSelect.select')"
+      @click="$emit('enter-select')"
+    >
+      <span class="material-icons-outlined">checklist</span>
+    </button>
     <button class="btn btn-icon header-new-btn" :title="t('editor.newNote')" @click="$emit('new-note')">
       <span class="material-icons-outlined">add</span>
     </button>
@@ -42,7 +50,7 @@ import { useI18n } from '../i18n'
 defineProps({
   sortMode: { type: String, required: true },
 })
-const emit = defineEmits(['sort', 'new-note'])
+const emit = defineEmits(['sort', 'new-note', 'enter-select'])
 
 const { t } = useI18n()
 const sortMenuOpen = ref(false)
@@ -122,6 +130,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   opacity: 0;
 }
 .sort-menu-item.active .sort-check { opacity: 1; }
+.header-select-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary);
+  border-radius: var(--radius);
+}
+.header-select-btn:hover {
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+}
+.header-select-btn .material-icons-outlined { font-size: 20px; }
 .header-new-btn {
   width: 28px;
   height: 28px;

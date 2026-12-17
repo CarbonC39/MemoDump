@@ -21,6 +21,7 @@ describe('useNoteBrowser', () => {
       preview: '# Hello',
       hasCustomName: true,
       plainPreview: 'Hello',
+      previewHints: [],
     })
   })
 

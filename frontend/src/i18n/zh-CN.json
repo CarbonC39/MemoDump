@@ -302,5 +302,37 @@
     "failed": "无法更新回收站。",
     "autoEmpty": "自动清空回收站",
     "retentionDays": "保留天数"
+  },
+  "toast": {
+    "copied": "已复制",
+    "duplicated": "已创建副本",
+    "duplicateFailed": "创建副本失败",
+    "movedToTrash": "已移至回收站",
+    "undo": "撤销",
+    "restoreFailed": "恢复失败",
+    "moved": "已移动",
+    "tagAdded": "已添加标签",
+    "addTag": "添加标签",
+    "addTagFailed": "添加标签失败"
+  },
+  "preview": {
+    "doubleClickToEdit": "双击进入编辑",
+    "copyCode": "复制代码",
+    "loading": "加载中…"
+  },
+  "multiSelect": {
+    "select": "多选",
+    "selectedCount": "已选 {count} 项",
+    "selectAll": "全选",
+    "clearSelection": "取消全选",
+    "move": "移动",
+    "addTag": "添加标签",
+    "delete": "删除",
+    "done": "完成"
+  },
+  "hints": {
+    "imageCount": "{count} 张图片",
+    "imageSingle": "图片",
+    "codeBlock": "代码块"
   }
 }
