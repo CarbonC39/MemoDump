@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { extractCardPreview, formatRelativeTime, stripMarkdown } from './utils'
+import { extractCardPreview, extractCardPreviewSegments, formatRelativeTime, stripMarkdown } from './utils'
 
 describe('stripMarkdown', () => {
   it('keeps plain angle-bracket text instead of treating it as HTML', () => {
@@ -44,6 +44,52 @@ describe('extractCardPreview', () => {
     })
     expect(extractCardPreview('```\nplain code\n```')).toEqual({ text: '[代码块]', hints: [] })
     expect(extractCardPreview('```\nplain code\n```', 'en')).toEqual({ text: '[Code]', hints: [] })
+  })
+})
+
+describe('extractCardPreviewSegments', () => {
+  it('returns empty array for empty or hidden-only markdown', () => {
+    expect(extractCardPreviewSegments('')).toEqual([])
+    expect(extractCardPreviewSegments('   \n\n  ')).toEqual([])
+    expect(extractCardPreviewSegments('<div>hidden</div>')).toEqual([])
+  })
+
+  it('preserves spaces adjacent to inline and adjacent image chips', () => {
+    expect(extractCardPreviewSegments('See ![a](a.png) here')).toEqual([
+      { type: 'text', value: 'See ' },
+      { type: 'image' },
+      { type: 'text', value: ' here' },
+    ])
+    expect(extractCardPreviewSegments('![a](a.png) ![b][b]\n\n[b]: b.png')).toEqual([
+      { type: 'image' },
+      { type: 'text', value: ' ' },
+      { type: 'image' },
+    ])
+    expect(extractCardPreviewSegments('![a](a.png)')).toEqual([{ type: 'image' }])
+  })
+
+  it('emits code chips with trimmed language or empty lang string', () => {
+    expect(extractCardPreviewSegments('```js\nconst x = 1\n```')).toEqual([
+      { type: 'code', lang: 'js' },
+    ])
+    expect(extractCardPreviewSegments('```\nplain code\n```')).toEqual([
+      { type: 'code', lang: '' },
+    ])
+  })
+
+  it('handles interleaved paragraphs, task lists, images, and code blocks', () => {
+    expect(extractCardPreviewSegments('Before\n\n![a](a.png)\n\nAfter')).toEqual([
+      { type: 'text', value: 'Before\n' },
+      { type: 'image' },
+      { type: 'text', value: '\nAfter' },
+    ])
+    expect(extractCardPreviewSegments('- [x] **done**\n- [ ] ![pic](p.png)\n\n```go\nfmt.Println()\n```\n\nEnd')).toEqual([
+      { type: 'text', value: '☑ done\n☐ ' },
+      { type: 'image' },
+      { type: 'text', value: '\n' },
+      { type: 'code', lang: 'go' },
+      { type: 'text', value: '\nEnd' },
+    ])
   })
 })
 

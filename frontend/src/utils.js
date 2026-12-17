@@ -11,15 +11,14 @@ const ignoredPreviewNodes = new Set([
   'code', 'html', 'image', 'imageReference', 'definition', 'thematicBreak',
 ])
 
-function collectPreviewText(node, output, preview) {
-  if (preview) {
+function collectPreviewTokens(node, output, includeRich) {
+  if (includeRich) {
     if (node.type === 'image' || node.type === 'imageReference') {
-      output.push(preview.imageLabel)
+      output.push({ type: 'image' })
       return
     }
     if (node.type === 'code') {
-      const lang = (node.lang || '').trim()
-      output.push(lang ? `[${lang}]` : preview.codeLabel)
+      output.push({ type: 'code', lang: (node.lang || '').trim() })
       output.push('\n')
       return
     }
@@ -40,8 +39,58 @@ function collectPreviewText(node, output, preview) {
     return
   }
 
-  for (const child of node.children || []) collectPreviewText(child, output, preview)
+  for (const child of node.children || []) collectPreviewTokens(child, output, includeRich)
   if (previewBlockNodes.has(node.type)) output.push('\n')
+}
+
+function normalizePreviewWhitespace(text) {
+  return text
+    .replace(/[ \t\r]+/g, ' ')                // collapse horizontal whitespace
+    .replace(/ *\n */g, '\n')                 // trim around line boundaries
+    .replace(/\n+/g, '\n')                    // collapse multiple blank lines
+}
+
+/**
+ * Extract normalized inline preview segments from Markdown for waterfall cards.
+ * Returns objects of type 'text' ({ type: 'text', value }), 'image' ({ type: 'image' }),
+ * or 'code' ({ type: 'code', lang }).
+ */
+export function extractCardPreviewSegments(markdown) {
+  if (!markdown) return []
+  const tokens = []
+  collectPreviewTokens(previewParser.parse(markdown), tokens, true)
+
+  const segments = []
+  for (const token of tokens) {
+    if (typeof token === 'string') {
+      const prev = segments[segments.length - 1]
+      if (prev?.type === 'text') {
+        prev.value += token
+      } else {
+        segments.push({ type: 'text', value: token })
+      }
+    } else {
+      segments.push(token)
+    }
+  }
+
+  for (const seg of segments) {
+    if (seg.type === 'text') {
+      seg.value = normalizePreviewWhitespace(seg.value)
+    }
+  }
+
+  if (segments[0]?.type === 'text') {
+    segments[0].value = segments[0].value.trimStart()
+    if (!segments[0].value) segments.shift()
+  }
+  const last = segments[segments.length - 1]
+  if (last?.type === 'text') {
+    last.value = last.value.trimEnd()
+    if (!last.value) segments.pop()
+  }
+
+  return segments.filter(seg => seg.type !== 'text' || seg.value.length > 0)
 }
 
 /**
@@ -49,18 +98,10 @@ function collectPreviewText(node, output, preview) {
  * Parsing first means plain angle-bracket text is not confused with HTML.
  */
 export function stripMarkdown(text) {
-  return previewText(text)
-}
-
-function previewText(text, preview) {
   if (!text) return ''
   const output = []
-  collectPreviewText(previewParser.parse(text), output, preview)
-  return output.join('')
-    .replace(/[ \t\r]+/g, ' ')                // collapse horizontal whitespace
-    .replace(/ *\n */g, '\n')                 // trim around line boundaries
-    .replace(/\n+/g, '\n')                    // collapse multiple blank lines
-    .trim()
+  collectPreviewTokens(previewParser.parse(text), output, false)
+  return normalizePreviewWhitespace(output.join('')).trim()
 }
 
 /**
@@ -72,10 +113,15 @@ export function isTimestampName(name) {
 
 export function extractCardPreview(markdown, locale = 'zh-CN') {
   const chinese = /^zh(?:-|$)/i.test(locale)
-  const text = previewText(markdown, {
-    imageLabel: chinese ? '[图片]' : '[Image]',
-    codeLabel: chinese ? '[代码块]' : '[Code]',
-  })
+  const imageLabel = chinese ? '[图片]' : '[Image]'
+  const codeLabel = chinese ? '[代码块]' : '[Code]'
+  const text = extractCardPreviewSegments(markdown)
+    .map((seg) => {
+      if (seg.type === 'image') return imageLabel
+      if (seg.type === 'code') return seg.lang ? `[${seg.lang}]` : codeLabel
+      return seg.value
+    })
+    .join('')
   return { text, hints: [] }
 }
 

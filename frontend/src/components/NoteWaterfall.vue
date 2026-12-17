@@ -28,7 +28,10 @@
           <div class="card-name">{{ note.name }}</div>
           <button
             v-if="trash"
+            type="button"
             class="btn btn-icon btn-ghost btn-sm card-menu-btn"
+            :title="t('actions.menu')"
+            :aria-label="t('actions.menu')"
             @click.stop="$emit('contextmenu', $event, note)"
           >
             <AppIcon name="more_vert" :size="18" />
@@ -36,7 +39,10 @@
         </div>
         <button
           v-else-if="trash"
+          type="button"
           class="btn btn-icon btn-ghost btn-sm card-menu-btn unnamed-card-menu"
+          :title="t('actions.menu')"
+          :aria-label="t('actions.menu')"
           @click.stop="$emit('contextmenu', $event, note)"
         >
           <AppIcon name="more_vert" :size="18" />
@@ -50,21 +56,34 @@
           @mouseenter="$emit('update:hovered-note-path', note.path)"
           @mouseleave="$emit('update:hovered-note-path', null)"
           @dragstart.stop
-        >
-          <template v-if="previewFor(note)">{{ previewFor(note) }}</template>
-          <span v-else class="card-empty">{{ t('notes.emptyNote') }}</span>
-        </div>
+        ><template v-if="cardSegmentsByPath.get(note.path)?.length"><template
+            v-for="(seg, idx) in cardSegmentsByPath.get(note.path)"
+            :key="idx"
+          ><template v-if="seg.type === 'text'">{{ seg.value }}</template><span
+            v-else-if="seg.type === 'image'"
+            class="preview-chip preview-chip--image"
+            :data-label="t('hints.imageSingle')"
+            :aria-label="t('hints.imageSingle')"
+          ><AppIcon name="image" :size="11" /></span><span
+            v-else-if="seg.type === 'code'"
+            class="preview-chip preview-chip--code"
+            :data-label="seg.lang || t('hints.codeBlock')"
+            :aria-label="seg.lang || t('hints.codeBlock')"
+          ><AppIcon name="code" :size="11" /></span></template></template><span v-else class="card-empty">{{ t('notes.emptyNote') }}</span></div>
 
-        <div
+        <button
           v-if="overlongStates[note.path]"
+          type="button"
           class="card-expand-bar"
+          :title="expandedCards.has(note.path) ? t('actions.collapse') : t('actions.expand')"
+          :aria-label="expandedCards.has(note.path) ? t('actions.collapse') : t('actions.expand')"
           @click.stop="toggleExpand(note.path)"
         >
           <AppIcon :name="expandedCards.has(note.path) ? 'expand_less' : 'expand_more'" :size="20" />
-        </div>
+        </button>
 
-        <div v-if="(!trash && note.modTime) || (note.tags && note.tags.length)" class="card-footer">
-          <span v-if="!trash && note.modTime" class="card-time">
+        <div v-if="(!trash && showCardTimestamp && note.modTime) || (note.tags && note.tags.length)" class="card-footer">
+          <span v-if="!trash && showCardTimestamp && note.modTime" class="card-time">
             {{ formatRelativeTime(note.modTime, locale) }}
           </span>
           <div v-if="note.tags && note.tags.length" class="card-tags">
@@ -73,6 +92,7 @@
               :key="tag"
               class="tag"
               :class="{ 'tag-clickable': !trash }"
+              :title="trash ? undefined : t('notes.filterByTag')"
               @click.stop="!trash && $emit('tag-click', tag)"
             >{{ tag }}</span>
           </div>
@@ -85,8 +105,9 @@
 <script setup>
 import { computed, inject } from 'vue'
 import { useI18n } from '../i18n'
+import { useAppSettings } from '../composables/useAppSettings.js'
 import AppIcon from './AppIcon.vue'
-import { formatRelativeTime, extractCardPreview } from '../utils'
+import { formatRelativeTime, extractCardPreviewSegments } from '../utils'
 
 const props = defineProps({
   draggable: { type: Boolean, default: true },
@@ -106,6 +127,8 @@ const emit = defineEmits([
 ])
 
 const { t, locale } = useI18n()
+const { local: appSettings } = useAppSettings()
+const showCardTimestamp = computed(() => appSettings.showCardTimestamp)
 const layout = inject('layout')
 if (!layout) throw new Error('NoteWaterfall requires the card layout provider')
 
@@ -121,12 +144,16 @@ const {
 
 const columns = computed(() => splitIntoColumns(props.notes))
 
-function previewFor(note) {
+function segmentsFor(note) {
+  if (layout.cardSegments) return layout.cardSegments(note)
   if (!props.trash && !expandedCards.value.has(note.path) && note.preview != null) {
-    return extractCardPreview(note.preview, locale.value).text
+    return extractCardPreviewSegments(note.preview)
   }
-  return cardText(note)
+  const text = cardText(note)
+  return text ? [{ type: 'text', value: text }] : []
 }
+
+const cardSegmentsByPath = computed(() => new Map(props.notes.map(note => [note.path, segmentsFor(note)])))
 
 function onCardContextMenu(event, note) {
   if (!props.trash) return
@@ -160,18 +187,18 @@ function onCardClick(note) {
 .waterfall-card {
   position: relative;
   background: var(--bg-card);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-subtle);
   border-radius: 14px;
   padding: 16px 18px;
   margin-bottom: 16px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-card);
 }
 .waterfall-card.is-selectable {
   cursor: pointer;
 }
 .waterfall-card.selected {
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary), 0 4px 14px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 0 0 1px var(--primary), var(--shadow-card);
 }
 .card-select-badge {
   position: absolute;
@@ -250,8 +277,11 @@ function onCardClick(note) {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  border: none;
+  background: none;
   margin-top: 4px;
-  margin-bottom: -8px;
+  margin-bottom: 0;
   padding: 4px 0;
   color: var(--primary);
   cursor: pointer;
@@ -260,12 +290,19 @@ function onCardClick(note) {
 .card-expand-bar:hover {
   color: var(--primary-dark);
 }
+.card-expand-bar:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 .card-footer {
   margin-top: 10px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+}
+.card-expand-bar + .card-footer {
+  margin-top: 4px;
 }
 .card-time {
   color: var(--text-muted);
@@ -282,6 +319,38 @@ function onCardClick(note) {
 .card-empty {
   color: var(--text-muted);
   font-style: italic;
+}
+.preview-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px;
+  margin: 0 1px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--border-light);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  vertical-align: -2px;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.preview-chip :deep(.app-icon) {
+  color: var(--text-muted);
+}
+:global([data-theme="dark"]) .preview-chip {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+}
+.preview-chip::after {
+  content: attr(data-label);
+}
+.preview-chip--code {
+  font-family: var(--editor-font-monospace);
 }
 
 @media (max-width: 768px) {
