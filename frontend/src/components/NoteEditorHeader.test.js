@@ -94,23 +94,20 @@ describe('NoteEditorHeader', () => {
     wrapper.unmount()
   })
 
-  it('exposes flat icon actions for mode switch, move folder, and optional delete', async () => {
+  it('exposes flat icon actions for mode switch and optional delete', async () => {
     const wrapper = mountHeader({ canDelete: true })
     const buttons = wrapper.findAll('.header-actions > button')
-    // status + toggle-mode + pick-folder + delete
-    expect(buttons).toHaveLength(4)
+    // status + toggle-mode + delete
+    expect(buttons).toHaveLength(3)
 
     await buttons[1].trigger('click')
     expect(wrapper.emitted('toggle-mode')).toHaveLength(1)
 
     await buttons[2].trigger('click')
-    expect(wrapper.emitted('pick-folder')).toHaveLength(1)
-
-    await buttons[3].trigger('click')
     expect(wrapper.emitted('delete')).toHaveLength(1)
 
     await wrapper.setProps({ canDelete: false })
-    expect(wrapper.findAll('.header-actions > button')).toHaveLength(3)
+    expect(wrapper.findAll('.header-actions > button')).toHaveLength(2)
 
     wrapper.unmount()
   })

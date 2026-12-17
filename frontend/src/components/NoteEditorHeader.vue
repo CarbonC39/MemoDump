@@ -58,14 +58,6 @@
     </button>
 
     <button
-      class="btn btn-sm btn-icon btn-ghost"
-      :title="t('modals.moveToFolder')"
-      @click="$emit('pick-folder')"
-    >
-      <AppIcon name="drive_file_move" :size="18" class="action-icon" />
-    </button>
-
-    <button
       v-if="canDelete"
       class="btn btn-sm btn-icon btn-danger-subtle"
       :title="t('editor.deleteNote')"
@@ -92,7 +84,6 @@ const props = defineProps({
 })
 defineEmits([
   'back',
-  'pick-folder',
   'toggle-mode',
   'save',
   'delete',
