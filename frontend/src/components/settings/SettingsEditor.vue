@@ -200,7 +200,7 @@ const previewLines = computed(() => {
 .preview-raw {
   font-family: var(--editor-font-monospace);
   font-size: var(--editor-raw-font-size);
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--text);
   white-space: pre-wrap;
 }

@@ -417,14 +417,23 @@ function onStorageClick() {
 .sidebar-resizer::after {
   position: absolute;
   top: 0;
-  right: 3px;
+  right: 0;
   bottom: 0;
-  width: 1px;
+  width: 2px;
   content: '';
   background: transparent;
+  transition: background-color 0.2s ease 0.1s;
 }
-.sidebar-resizer:hover::after,
-.sidebar-resizer:focus-visible::after { background: var(--primary); }
+.sidebar-resizer:hover::after {
+  background: rgba(100, 149, 237, 0.28);
+  background: color-mix(in srgb, var(--primary) 28%, var(--border));
+}
+.sidebar.resizing .sidebar-resizer::after,
+.sidebar-resizer:focus-visible::after {
+  background: rgba(100, 149, 237, 0.6);
+  background: color-mix(in srgb, var(--primary) 60%, transparent);
+  transition: background-color 0.12s ease 0s;
+}
 
 /* Keep controls reachable at narrow widths without scaling the type. */
 @container (max-width: 219px) {

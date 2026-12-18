@@ -25,6 +25,7 @@
     "retry": "重试",
     "openRaw": "打开源码编辑器",
     "untitled": "无标题",
+    "titlePlaceholder": "标题",
     "deleteNote": "删除笔记",
     "rawMarkdown": "原始文本...",
     "switchToRaw": "切换到纯文本",
@@ -56,6 +57,7 @@
   "status": {
     "saved": "已保存",
     "saving": "保存中…",
+    "unsaved": "未保存",
     "offlineShort": "离线",
     "conflictShort": "冲突",
     "errorShort": "保存失败",

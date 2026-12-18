@@ -16,9 +16,10 @@ function mountHeader(props = {}) {
 }
 
 describe('NoteEditorHeader', () => {
-  it('renders quiet muted status text when auto-save is enabled and healthy', async () => {
+  it('renders honest quiet status text when auto-save is enabled and healthy', async () => {
     const wrapper = mountHeader({
       autoSaveEnabled: true,
+      canDelete: true,
       saveStatus: 'synced',
       saveButtonTitle: 'All changes saved',
     })
@@ -26,6 +27,7 @@ describe('NoteEditorHeader', () => {
     const quietBtn = wrapper.find('.save-status-quiet')
     expect(quietBtn.exists()).toBe(true)
     expect(quietBtn.text()).toBe('Saved')
+    expect(quietBtn.classes()).not.toContain('is-dirty')
     expect(quietBtn.attributes('title')).toBe('All changes saved')
     expect(wrapper.find('.save-btn').exists()).toBe(false)
     expect(wrapper.find('.save-status-problem').exists()).toBe(false)
@@ -34,10 +36,21 @@ describe('NoteEditorHeader', () => {
     expect(wrapper.emitted('save')).toHaveLength(1)
 
     await wrapper.setProps({ saveStatus: 'dirty' })
-    expect(wrapper.find('.save-status-quiet').text()).toBe('Saved')
+    expect(wrapper.find('.save-status-quiet').text()).toBe('Unsaved')
+    expect(wrapper.find('.save-status-quiet').classes()).toContain('is-dirty')
 
     await wrapper.setProps({ saveStatus: 'saving' })
     expect(wrapper.find('.save-status-quiet').text()).toBe('Saving…')
+    expect(wrapper.find('.save-status-quiet').classes()).not.toContain('is-dirty')
+
+    await wrapper.setProps({ canDelete: false, saveStatus: 'synced' })
+    expect(wrapper.find('.save-status-quiet').exists()).toBe(false)
+    expect(wrapper.find('.save-btn').exists()).toBe(false)
+
+    await wrapper.setProps({ saveStatus: 'dirty' })
+    expect(wrapper.find('.save-status-quiet').exists()).toBe(true)
+    expect(wrapper.find('.save-status-quiet').text()).toBe('Unsaved')
+    expect(wrapper.find('.save-status-quiet').classes()).toContain('is-dirty')
 
     wrapper.unmount()
   })
@@ -91,6 +104,9 @@ describe('NoteEditorHeader', () => {
     expect(button.classes()).not.toContain('save-btn-dirty')
     expect(button.attributes('title')).toBe('All changes saved')
 
+    await wrapper.setProps({ isSaving: true })
+    expect(button.text()).toBe('Saving…')
+
     wrapper.unmount()
   })
 
@@ -107,6 +123,9 @@ describe('NoteEditorHeader', () => {
     expect(wrapper.emitted('delete')).toHaveLength(1)
 
     await wrapper.setProps({ canDelete: false })
+    expect(wrapper.findAll('.header-actions > button')).toHaveLength(1)
+
+    await wrapper.setProps({ saveStatus: 'dirty' })
     expect(wrapper.findAll('.header-actions > button')).toHaveLength(2)
 
     wrapper.unmount()

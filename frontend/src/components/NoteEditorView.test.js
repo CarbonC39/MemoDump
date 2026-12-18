@@ -243,6 +243,8 @@ describe('NoteEditorView', () => {
     const removeBtn = findByClass(root, 'remove')
 
     expect(titleInput.props.value).toBe('My Note')
+    expect(titleInput.props.placeholder).toBe('editor.titlePlaceholder')
+    expect(titleInput.props['aria-label']).toBe('editor.untitled')
     expect(folderBtn).not.toBeNull()
     expect(tagInput.props.value).toBe('gamma')
 

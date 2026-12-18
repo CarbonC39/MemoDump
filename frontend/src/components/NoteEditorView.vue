@@ -4,7 +4,8 @@
       <input
         class="editor-title-input"
         :value="name"
-        :placeholder="t('editor.untitled')"
+        :placeholder="t('editor.titlePlaceholder')"
+        :aria-label="t('editor.untitled')"
         @input="updateName"
       />
       <div class="editor-meta-row">
@@ -203,7 +204,12 @@ onBeforeUnmount(() => {
 }
 .editor-title-input::placeholder {
   color: var(--text-muted);
-  opacity: 0.7;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.editor-title-input:hover::placeholder,
+.editor-title-input:focus::placeholder {
+  opacity: 0.45;
 }
 .editor-meta-row {
   display: flex;
@@ -278,16 +284,16 @@ onBeforeUnmount(() => {
   outline: none;
   resize: none;
   overflow-y: hidden;
-  padding: 16px;
+  padding: 8px 0 45vh;
   font-family: var(--editor-font-monospace);
   font-size: var(--editor-raw-font-size);
-  line-height: 1.7;
+  line-height: 1.75;
   color: var(--text);
   background: var(--bg-card);
 }
 @media (max-width: 768px) {
   .editor-wrap { padding: 52px 16px 20px; }
   .tag-inline-input { font-size: 16px !important; width: 96px; }
-  .raw-editor { font-size: 16px; padding: 12px 0; }
+  .raw-editor { font-size: 16px; padding: 8px 0 45vh; }
 }
 </style>
