@@ -16,7 +16,7 @@ const DEFAULTS = Object.freeze({
   showCardTimestamp: false,
   appFontSize: 14,
   editorWysiwygFontSize: 16,
-  editorRawFontSize: 14,
+  editorRawFontSize: 15,
   editorProportional: { mode: 'system', custom: '' },
   editorMonospace: { mode: 'preset', custom: '' },
   customCss: '',
@@ -83,7 +83,7 @@ function applySettings() {
     const decls = []
     decls.push(`--app-zoom: ${((s.appFontSize || 14) / 14).toFixed(2)}`)
     decls.push(`--editor-wysiwyg-font-size: ${(s.editorWysiwygFontSize || 16)}px`)
-    decls.push(`--editor-raw-font-size: ${(s.editorRawFontSize || 14)}px`)
+    decls.push(`--editor-raw-font-size: ${(s.editorRawFontSize || 15)}px`)
 
     const ep = s.editorProportional
     if (ep) {

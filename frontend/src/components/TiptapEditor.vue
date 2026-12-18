@@ -28,7 +28,7 @@
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleBold().run()"
         >
-          <AppIcon name="bold" :size="15" />
+          <AppIcon name="bold" :size="16" />
         </button>
         <button
           type="button"
@@ -39,7 +39,7 @@
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleItalic().run()"
         >
-          <AppIcon name="italic" :size="15" />
+          <AppIcon name="italic" :size="16" />
         </button>
         <button
           type="button"
@@ -50,7 +50,7 @@
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleStrike().run()"
         >
-          <AppIcon name="strikethrough" :size="15" />
+          <AppIcon name="strikethrough" :size="16" />
         </button>
         <button
           type="button"
@@ -61,7 +61,7 @@
           @mousedown.prevent
           @click="editorInstance.chain().focus().toggleCode().run()"
         >
-          <AppIcon name="code" :size="15" />
+          <AppIcon name="code" :size="16" />
         </button>
         <button
           type="button"
@@ -72,7 +72,7 @@
           @mousedown.prevent
           @click="toggleLinkEditor"
         >
-          <AppIcon name="link" :size="15" />
+          <AppIcon name="link" :size="16" />
         </button>
       </template>
     </BubbleMenu>
@@ -103,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, watch, watchPostEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, shallowRef, computed, watch, watchPostEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 import { EditorState, NodeSelection } from '@tiptap/pm/state'
@@ -116,6 +116,7 @@ import { useI18n } from '../i18n'
 import { withShortcut } from '../utils/shortcuts'
 import { stageAndUploadImage, revokeObjectUrls } from '../composables/mediaOutbox'
 import { markdownToTiptapHtml, tiptapJsonToMarkdown } from '../editor/markdownCodec'
+import { CjkBold, CjkItalic, CjkStrike } from '../editor/cjkMarks'
 import { TiptapImage } from '../editor/tiptapImage'
 import { CodeBlockPrism } from '../editor/codeBlockPrism'
 import { SlashCommand } from '../editor/slashCommand'
@@ -173,14 +174,16 @@ let editor
 let activeDocumentVersion
 let destroyed = false
 
-const bubbleMenuOptions = {
+const bubbleScrollTarget = ref(typeof window !== 'undefined' ? window : undefined)
+const bubbleMenuOptions = computed(() => ({
   placement: 'top',
   offset: 8,
+  scrollTarget: bubbleScrollTarget.value,
   onHide: () => {
     linkEditing.value = false
     linkUrl.value = ''
   },
-}
+}))
 
 function shouldShowBubbleMenu({ editor: currentEditor, state }) {
   if (destroyed || !props.active || !currentEditor?.isEditable) return false
@@ -319,11 +322,20 @@ onMounted(() => {
       element: editorContent.value.$el,
       content: markdownToTiptapHtml(props.initialContent),
       extensions: [
-        StarterKit.configure({ codeBlock: false, link: { openOnClick: false, autolink: true } }),
+        StarterKit.configure({
+          bold: false,
+          italic: false,
+          strike: false,
+          codeBlock: false,
+          link: { openOnClick: false, autolink: true },
+        }),
+        CjkBold,
+        CjkItalic,
+        CjkStrike,
         CodeBlockPrism,
         SlashCommand.configure({ translate: slashLabel, enabled: () => props.active }),
         TaskList,
-        TaskItem.configure({ nested: true }),
+        TaskItem.configure({ nested: true, HTMLAttributes: { 'data-type': 'taskItem' } }),
         TiptapImage.configure({ inline: true, imageLoadFailedTitle: () => t('media.imageLoadFailed') }),
         Table, TableRow, TableHeader, TableCell,
         Placeholder.configure({ placeholder: () => t('editorPlaceholder') }),
@@ -336,6 +348,7 @@ onMounted(() => {
       onSelectionUpdate: () => { selectionTick.value++ },
       onTransaction: () => { selectionTick.value++ },
     })
+    bubbleScrollTarget.value = editorEl.value?.closest('.content-area') || window
     slashMenu.value = editor.storage.slashCommand.menu
     editorInstance.value = editor
     supportsBubbleMenu.value = typeof Range !== 'undefined' && typeof Range.prototype.getClientRects === 'function'
@@ -373,7 +386,7 @@ onBeforeUnmount(() => {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--shadow-md);
 }
 .slash-item {
   display: flex;
@@ -402,39 +415,43 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-modal);
-  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 4px;
   z-index: 30;
 }
+:global([data-theme="dark"]) .tiptap-bubble-menu {
+  border-color: var(--border);
+}
 .bubble-btn {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--text-secondary);
-  border-radius: 4px;
+  color: var(--primary);
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
 }
 .bubble-btn:hover {
   background: var(--border-light);
-  color: var(--text);
+  color: var(--primary-dark);
 }
 .bubble-btn.is-active {
   background: var(--primary-bg);
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 .bubble-link-input {
   width: 210px;
-  height: 26px;
+  height: 32px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--text);
   font-size: 13px;

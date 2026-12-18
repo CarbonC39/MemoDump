@@ -4,6 +4,7 @@ import { unified } from 'unified'
 import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
 import { highlightCodeHtml } from '../editor/tiptapCodeLanguages'
+import { applyCjkMarkdownRules } from '../editor/cjkMarkdown'
 
 const taskParser = unified().use(remarkParse).use(remarkGfm)
 const baseRenderer = new Renderer()
@@ -62,6 +63,7 @@ export function renderMarkdownPreview(markdown, resolveImageUrl = src => src) {
       },
     },
   })
+  applyCjkMarkdownRules(marked)
   const purifier = DOMPurify(window)
   purifier.addHook('uponSanitizeAttribute', (node, attribute) => {
     if (node.tagName === 'IMG' && attribute.attrName === 'src' && attribute.attrValue.startsWith('blob:')) {

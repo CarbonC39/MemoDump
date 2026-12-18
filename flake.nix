@@ -17,7 +17,7 @@
         rec {
           frontend = pkgs.buildNpmPackage {
             pname = "memodump-frontend";
-            version = "0.3.0";
+            version = "0.3.1";
             src = ./frontend;
             inherit nodejs;
             npmDepsHash = "sha256-/8Pn15h8g5E505oRDnveX+v5EqFB0YHX2osLBtJw/U0=";
@@ -27,7 +27,7 @@
 
           memodump = buildGoModule {
             pname = "memodump";
-            version = "0.3.0";
+            version = "0.3.1";
             src = ./.;
             vendorHash = "sha256-E3n7pIu49PlkhFXKcnO/hWrCw2uSnsSFdai6ozmjHJU=";
 

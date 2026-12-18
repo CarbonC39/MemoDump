@@ -25,15 +25,18 @@
       <span>{{ problemLabel }}</span>
     </button>
 
-    <button
-      v-else-if="autoSaveEnabled"
-      class="save-status-quiet"
-      :disabled="isSaving"
-      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
-      @click="$emit('save')"
-    >
-      {{ saveStatus === 'saving' ? t('status.saving') : t('status.saved') }}
-    </button>
+    <template v-else-if="autoSaveEnabled">
+      <button
+        v-if="saveStatus !== 'synced' || canDelete"
+        class="save-status-quiet"
+        :class="{ 'is-dirty': saveStatus === 'dirty' }"
+        :disabled="isSaving"
+        :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
+        @click="$emit('save')"
+      >
+        {{ quietStatusLabel }}
+      </button>
+    </template>
 
     <button
       v-else
@@ -43,7 +46,7 @@
       :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
       @click="$emit('save')"
     >
-      {{ t('editor.save') }}
+      {{ isSaving ? t('status.saving') : t('editor.save') }}
     </button>
 
     <button
@@ -104,6 +107,12 @@ const problemLabel = computed(() => {
   if (props.saveStatus === 'conflict') return t('status.conflictShort')
   return t('status.errorShort')
 })
+
+const quietStatusLabel = computed(() => {
+  if (props.saveStatus === 'saving') return t('status.saving')
+  if (props.saveStatus === 'dirty') return t('status.unsaved')
+  return t('status.saved')
+})
 </script>
 
 <style scoped>
@@ -128,6 +137,7 @@ const problemLabel = computed(() => {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+  gap: 5px;
   padding: 4px 8px;
   font-family: inherit;
   font-size: 12.5px;
@@ -138,6 +148,17 @@ const problemLabel = computed(() => {
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: color 0.12s, background 0.12s;
+}
+.save-status-quiet.is-dirty {
+  color: var(--text-secondary);
+}
+.save-status-quiet.is-dirty::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
 }
 .save-status-quiet:hover {
   color: var(--text-secondary);

@@ -1,4 +1,5 @@
 import { Marked } from 'marked'
+import { applyCjkMarkdownRules } from './cjkMarkdown'
 
 const htmlEscape = value => value.replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -59,6 +60,7 @@ const marked = new Marked({
     },
   },
 })
+applyCjkMarkdownRules(marked)
 
 export function markdownToTiptapHtml(markdown) {
   return marked.parse(markdown || '')
@@ -68,7 +70,11 @@ const children = node => node.content || []
 const delimiters = { bold: '**', italic: '*', strike: '~~' }
 const markOrder = ['link', 'bold', 'italic', 'strike']
 const backticks = text => Math.max(0, ...Array.from(text.matchAll(/`+/g), match => match[0].length))
-const escapeText = text => text.replace(/[\\`*_~\[\]<>]/g, '\\$&').replace(/&(?=#?\w+;)/g, '&amp;')
+const escapeText = text => text
+  .replace(/[\\`*[\]<>]/g, '\\$&')
+  .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_')
+  .replace(/~{2,}/g, run => '\\~'.repeat(run.length))
+  .replace(/&(?=#?\w+;)/g, '&amp;')
 const escapeBlockStart = text => text
   .replace(/^( {0,3})(#{1,6}(?=\s|$)|[-+](?=\s)|---+$|=+$)/gm, '$1\\$2')
   .replace(/^( {0,3}\d{1,9})([.)])(?=\s)/gm, '$1\\$2')

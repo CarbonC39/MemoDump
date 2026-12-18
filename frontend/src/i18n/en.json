@@ -25,6 +25,7 @@
     "retry": "Retry",
     "openRaw": "Open raw editor",
     "untitled": "Untitled",
+    "titlePlaceholder": "Title",
     "deleteNote": "Delete note",
     "rawMarkdown": "Raw markdown...",
     "switchToRaw": "Switch to raw markdown",
@@ -56,6 +57,7 @@
   "status": {
     "saved": "Saved",
     "saving": "Saving…",
+    "unsaved": "Unsaved",
     "offlineShort": "Offline",
     "conflictShort": "Conflict",
     "errorShort": "Save failed",

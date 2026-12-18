@@ -23,9 +23,11 @@ export function useNoteEditor() {
   const isSaving = ref(false)
   const editorMode = ref('wysiwyg')
   let editorReady = false
+  let editorBaseline = null
 
   function loadDocument(data) {
     editorReady = false
+    editorBaseline = null
     editingNote.value = data
     editName.value = isTimestampName(data.name) ? '' : (data.name || '')
     editTags.value = [...(data.tags || [])]
@@ -51,6 +53,7 @@ export function useNoteEditor() {
 
   function createDocument(folder = '') {
     editorReady = false
+    editorBaseline = null
     editingNote.value = { content: '', path: '', clientId: createClientId() }
     editName.value = ''
     editTags.value = []
@@ -67,13 +70,13 @@ export function useNoteEditor() {
 
   function onEditorUpdate(markdown) {
     if (!editorReady) return
-    if (markdown === editContent.value) return
+    if (markdown === editContent.value || (!isDirty.value && markdown === editorBaseline)) return
     editContent.value = markdown
     isDirty.value = true
   }
 
   function onEditorReady(markdown) {
-    if (typeof markdown === 'string') editContent.value = markdown
+    editorBaseline = typeof markdown === 'string' ? markdown : null
     editorReady = true
   }
 

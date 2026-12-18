@@ -111,4 +111,55 @@ describe('TiptapEditor', () => {
     open('Hello world')
     expect(wrapper.get('.tiptap').classes()).toContain('md-prose')
   })
+
+  it('renders task list items with data-type="taskItem", data-checked, checkbox label and content paragraph', () => {
+    open('- [ ] todo\n- [x] done')
+    const items = wrapper.findAll('ul[data-type="taskList"] > li')
+    expect(items).toHaveLength(2)
+    expect(items[0].attributes('data-type')).toBe('taskItem')
+    expect(items[0].attributes('data-checked')).toBe('false')
+    expect(items[0].element.querySelector(':scope > label > input[type="checkbox"]')).not.toBeNull()
+    expect(items[0].element.querySelector(':scope > div > p')?.textContent).toBe('todo')
+
+    expect(items[1].attributes('data-type')).toBe('taskItem')
+    expect(items[1].attributes('data-checked')).toBe('true')
+    expect(items[1].element.querySelector(':scope > label > input[type="checkbox"]')?.checked).toBe(true)
+    expect(items[1].element.querySelector(':scope > div > p')?.textContent).toBe('done')
+  })
+
+  it.each([
+    ['strike', '中文~~删除~~', 's', '删除'],
+    ['bold', '中文**加粗**', 'strong', '加粗'],
+    ['italic', '中文*斜体*', 'em', '斜体'],
+  ])('converts CJK %s input rule without preceding space and preserves preceding text', async (_name, input, tag, markedText) => {
+    const { editor, dom } = open('')
+    let pos = 1
+    for (const ch of input) {
+      editor.view.someProp('handleTextInput', fn => fn(editor.view, pos, pos, ch)) ||
+        editor.commands.insertContentAt(pos, ch)
+      pos = editor.state.selection.to
+    }
+    await Promise.resolve()
+    const el = dom.querySelector(tag)
+    expect(el).not.toBeNull()
+    expect(el.textContent).toBe(markedText)
+    expect(dom.querySelector('p').textContent).toBe(`中文${markedText}`)
+    expect(wrapper.emitted('update').at(-1)).toEqual([input])
+  })
+
+  it('registers BubbleMenu scroll tracking on the .content-area container', async () => {
+    const origGetClientRects = Range.prototype.getClientRects
+    Range.prototype.getClientRects = () => []
+    try {
+      const { editor } = open('Selected text')
+      const addListenerSpy = vi.spyOn(container, 'addEventListener')
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(addListenerSpy).toHaveBeenCalledWith('scroll', expect.any(Function))
+      expect(editor.isDestroyed).toBe(false)
+    } finally {
+      if (origGetClientRects) Range.prototype.getClientRects = origGetClientRects
+      else delete Range.prototype.getClientRects
+    }
+  })
 })
