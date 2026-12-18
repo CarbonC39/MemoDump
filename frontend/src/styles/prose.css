@@ -349,7 +349,8 @@
 }
 
 .md-prose li[data-type="taskItem"],
-.md-prose li.task-list-item {
+.md-prose li.task-list-item,
+.md-prose ul[data-type="taskList"] > li {
   list-style: none;
   padding-left: 0;
   display: flex;
@@ -358,7 +359,8 @@
 }
 
 .md-prose li[data-type="taskItem"] > label,
-.md-prose li.task-list-item > label {
+.md-prose li.task-list-item > label,
+.md-prose ul[data-type="taskList"] > li > label {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -368,7 +370,8 @@
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"],
-.md-prose li.task-list-item > label input[type="checkbox"] {
+.md-prose li.task-list-item > label input[type="checkbox"],
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"] {
   appearance: none;
   -webkit-appearance: none;
   box-sizing: border-box;
@@ -385,30 +388,35 @@
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:hover,
-.md-prose li.task-list-item > label input[type="checkbox"]:hover {
+.md-prose li.task-list-item > label input[type="checkbox"]:hover,
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:hover {
   background: var(--primary-bg);
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:focus-visible,
-.md-prose li.task-list-item > label input[type="checkbox"]:focus-visible {
+.md-prose li.task-list-item > label input[type="checkbox"]:focus-visible,
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--primary-light);
   outline-offset: 2px;
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked,
-.md-prose li.task-list-item > label input[type="checkbox"]:checked {
+.md-prose li.task-list-item > label input[type="checkbox"]:checked,
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:checked {
   background: var(--primary);
   border-color: var(--primary);
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked:hover,
-.md-prose li.task-list-item > label input[type="checkbox"]:checked:hover {
+.md-prose li.task-list-item > label input[type="checkbox"]:checked:hover,
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:checked:hover {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
 }
 
 .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked::after,
-.md-prose li.task-list-item > label input[type="checkbox"]:checked::after {
+.md-prose li.task-list-item > label input[type="checkbox"]:checked::after,
+.md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:checked::after {
   content: '';
   position: absolute;
   left: 4px;
@@ -421,19 +429,23 @@
 }
 
 .md-prose li[data-type="taskItem"] > div,
-.md-prose li.task-list-item > div {
+.md-prose li.task-list-item > div,
+.md-prose ul[data-type="taskList"] > li > div {
   flex: 1 1 auto;
   min-width: 0;
 }
 
 .md-prose li[data-type="taskItem"] > div > p,
-.md-prose li.task-list-item > div > p {
+.md-prose li.task-list-item > div > p,
+.md-prose ul[data-type="taskList"] > li > div > p {
   margin: 0;
 }
 
 .md-prose li[data-type="taskItem"][data-checked="true"] > div > p,
 .md-prose li[data-type="taskItem"]:has(> label > input[type="checkbox"]:checked) > div > p,
-.md-prose li.task-list-item:has(> label > input[type="checkbox"]:checked) > div > p {
+.md-prose li.task-list-item:has(> label > input[type="checkbox"]:checked) > div > p,
+.md-prose ul[data-type="taskList"] > li[data-checked="true"] > div > p,
+.md-prose ul[data-type="taskList"] > li:has(> label > input[type="checkbox"]:checked) > div > p {
   color: var(--text-muted);
   text-decoration: line-through;
 }

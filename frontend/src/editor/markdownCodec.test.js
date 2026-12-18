@@ -59,4 +59,49 @@ describe('Markdown codec', () => {
     const markdown = '![img](pending-image://abc)\r\n\r\n````js\r\n```\r\n````'
     expect(tiptapJsonToMarkdown(parse(markdown))).toBe(markdown.replaceAll('\r\n', '\n'))
   })
+
+  it.each([
+    ['adjacent CJK strike', '前面~~删除~~后面', '<del>删除</del>'],
+    ['CJK corner quotes strike', '前面~~「删除」~~后面', '<del>「删除」</del>'],
+    ['CJK period strike', '前面~~删除。~~后面', '<del>删除。</del>'],
+    ['CJK parens strike', '测试~~（删除）~~测试', '<del>（删除）</del>'],
+    ['CJK corner quotes bold', '前面**「加粗」**后面', '<strong>「加粗」</strong>'],
+    ['CJK period bold', '前面**加粗。**后面', '<strong>加粗。</strong>'],
+    ['CJK corner quotes italic', '前面*「斜体」*后面', '<em>「斜体」</em>'],
+  ])('parses and roundtrips %s without spaces', (_name, markdown, expectedHtml) => {
+    const html = markdownToTiptapHtml(markdown)
+    expect(html).toContain(expectedHtml)
+    const doc = parse(markdown)
+    expect(tiptapJsonToMarkdown(doc)).toBe(markdown)
+  })
+
+  it('does not treat single tildes or intra-word underscores as marks and keeps them unescaped', () => {
+    const range = '今天 10~20 度，明天 15~25 度'
+    expect(markdownToTiptapHtml(range)).not.toContain('<del>')
+    expect(tiptapJsonToMarkdown(parse(range))).toBe(range)
+
+    const identifier = 'foo_bar_baz'
+    expect(markdownToTiptapHtml(identifier)).not.toContain('<em>')
+    expect(tiptapJsonToMarkdown(parse(identifier))).toBe(identifier)
+  })
+
+  it('keeps escaped tildes and inline code tildes literal', () => {
+    const escaped = '\\~~not strike\\~~'
+    expect(markdownToTiptapHtml(escaped)).not.toContain('<del>')
+    expect(tiptapJsonToMarkdown(parse(escaped))).toBe('\\~\\~not strike\\~\\~')
+
+    const inline = '`~~not strike~~`'
+    const html = markdownToTiptapHtml(inline)
+    expect(html).not.toContain('<del>')
+    expect(html).toContain('<code>~~not strike~~</code>')
+    expect(tiptapJsonToMarkdown(parse(inline))).toBe(inline)
+
+    const insideStrike = '~~10~20~~'
+    expect(markdownToTiptapHtml(insideStrike)).toContain('<del>10~20</del>')
+    expect(tiptapJsonToMarkdown(parse(insideStrike))).toBe(insideStrike)
+
+    const escapedUnderscore = '\\_italic\\_'
+    expect(markdownToTiptapHtml(escapedUnderscore)).not.toContain('<em>')
+    expect(tiptapJsonToMarkdown(parse(escapedUnderscore))).toBe(escapedUnderscore)
+  })
 })

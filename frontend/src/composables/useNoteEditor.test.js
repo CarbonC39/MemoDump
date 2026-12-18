@@ -61,7 +61,7 @@ describe('useNoteEditor', () => {
     expect(editor.isDirty.value).toBe(true)
   })
 
-  it('accepts post-mount markdown normalization as a clean baseline', () => {
+  it('accepts post-mount markdown normalization as a clean baseline without overwriting raw content', () => {
     const editor = useNoteEditor()
     editor.loadDocument({
       path: 'n.md',
@@ -72,11 +72,34 @@ describe('useNoteEditor', () => {
     editor.onEditorReady('- [x] \n')
     editor.onEditorReady('- [ ] \n')
 
-    expect(editor.editContent.value).toBe('- [ ] \n')
+    expect(editor.editContent.value).toBe('- [x] \n')
+    expect(editor.isDirty.value).toBe(false)
+
+    editor.onEditorUpdate('- [ ] \n')
+    expect(editor.editContent.value).toBe('- [x] \n')
     expect(editor.isDirty.value).toBe(false)
 
     editor.onEditorUpdate('- [ ] typed\n')
+    expect(editor.editContent.value).toBe('- [ ] typed\n')
     expect(editor.isDirty.value).toBe(true)
+  })
+
+  it('preserves original note content across onEditorReady and mode toggle when unedited', async () => {
+    const editor = useNoteEditor()
+    editor.loadDocument({
+      path: 'range.md',
+      name: 'range',
+      tags: [],
+      content: '今天 10~20 度\n',
+    })
+    editor.onEditorReady('今天 10~20 度')
+    expect(editor.editContent.value).toBe('今天 10~20 度\n')
+    expect(editor.isDirty.value).toBe(false)
+
+    await editor.toggleEditorMode()
+    expect(editor.editorMode.value).toBe('raw')
+    expect(editor.editContent.value).toBe('今天 10~20 度\n')
+    expect(editor.isDirty.value).toBe(false)
   })
 
   it('resets readiness when consecutive documents replace the editor content', () => {

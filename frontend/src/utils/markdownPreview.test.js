@@ -100,6 +100,24 @@ describe('renderMarkdownPreview', () => {
     const checkboxes = [...template.content.querySelectorAll('input[type="checkbox"]')]
     expect(checkboxes.map(cb => cb.dataset.taskIndex)).toEqual(['0', '1', '2', '3'])
   })
+
+  it('renders CJK strikethrough, bold and italic without spaces and ignores single tildes', () => {
+    expect(renderMarkdownPreview('前面~~删除~~后面')).toContain('<p>前面<del>删除</del>后面</p>')
+    expect(renderMarkdownPreview('前面~~「删除」~~后面')).toContain('<p>前面<del>「删除」</del>后面</p>')
+    expect(renderMarkdownPreview('前面~~删除。~~后面')).toContain('<p>前面<del>删除。</del>后面</p>')
+    expect(renderMarkdownPreview('测试~~（删除）~~测试')).toContain('<p>测试<del>（删除）</del>测试</p>')
+    expect(renderMarkdownPreview('前面**「加粗」**后面')).toContain('<p>前面<strong>「加粗」</strong>后面</p>')
+    expect(renderMarkdownPreview('前面**加粗。**后面')).toContain('<p>前面<strong>加粗。</strong>后面</p>')
+    expect(renderMarkdownPreview('前面*「斜体」*后面')).toContain('<p>前面<em>「斜体」</em>后面</p>')
+
+    const range = renderMarkdownPreview('今天 10~20 度，明天 15~25 度')
+    expect(range).not.toContain('<del>')
+    expect(range).toContain('10~20 度，明天 15~25 度')
+
+    const escaped = renderMarkdownPreview('\\~~not strike\\~~ and `~~not strike~~`')
+    expect(escaped).not.toContain('<del>')
+    expect(escaped).toContain('<code>~~not strike~~</code>')
+  })
 })
 
 describe('toggleTaskCheckboxInMarkdown', () => {
