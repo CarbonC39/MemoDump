@@ -88,7 +88,7 @@ describe('NoteEditorHeader', () => {
     wrapper.unmount()
   })
 
-  it('renders a fixed-size icon Save button when auto-save is disabled', async () => {
+  it('renders a clear clickable Save button when auto-save is disabled', async () => {
     const wrapper = mountHeader({
       autoSaveEnabled: false,
       saveStatus: 'dirty',
@@ -97,11 +97,9 @@ describe('NoteEditorHeader', () => {
 
     const button = wrapper.find('.save-btn')
     expect(button.exists()).toBe(true)
-    expect(button.text()).toBe('')
-    expect(button.findComponent(AppIcon).props('name')).toBe('save')
+    expect(button.text()).toBe('Save')
     expect(button.classes()).toContain('save-btn-dirty')
     expect(button.attributes('title')).toBe('Unsaved changes')
-    expect(button.attributes('aria-label')).toBe('Save')
 
     await button.trigger('click')
     expect(wrapper.emitted('save')).toHaveLength(1)
@@ -112,8 +110,7 @@ describe('NoteEditorHeader', () => {
     expect(button.attributes('title')).toBe('All changes saved')
 
     await wrapper.setProps({ isSaving: true })
-    expect(button.classes()).toContain('save-btn-saving')
-    expect(button.attributes('aria-label')).toBe('Saving…')
+    expect(button.text()).toBe('Saving…')
 
     wrapper.unmount()
   })

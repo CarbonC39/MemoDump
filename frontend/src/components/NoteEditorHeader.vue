@@ -43,15 +43,13 @@
 
     <button
       v-else
-      class="btn btn-sm btn-icon save-btn"
-      :class="manualSaveStateClass"
-      :data-save-status="effectiveStatus"
+      class="save-btn"
+      :class="saveStatus === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'"
       :disabled="isSaving"
-      :title="saveButtonTitle || withShortcut(manualStatusLabel, 'Mod+S')"
-      :aria-label="manualStatusLabel"
+      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
       @click="$emit('save')"
     >
-      <AppIcon name="save" :size="18" class="action-icon" />
+      {{ isSaving ? t('status.saving') : t('editor.save') }}
     </button>
 
     <button
@@ -123,10 +121,6 @@ const quietStatusLabel = computed(() => {
   return t('status.saved')
 })
 
-const manualStatusLabel = computed(() => (
-  effectiveStatus.value === 'saving' ? t('status.saving') : t('editor.save')
-))
-
 const autoSaveIconName = computed(() => (
   effectiveStatus.value === 'synced' ? 'check' : 'save'
 ))
@@ -135,12 +129,6 @@ const autoSaveStateClass = computed(() => ({
   'is-synced': effectiveStatus.value === 'synced',
   'is-dirty': effectiveStatus.value === 'dirty',
   'is-saving': effectiveStatus.value === 'saving',
-}))
-
-const manualSaveStateClass = computed(() => ({
-  'save-btn-saving': effectiveStatus.value === 'saving',
-  'save-btn-clean': effectiveStatus.value === 'synced',
-  'save-btn-dirty': effectiveStatus.value !== 'synced' && effectiveStatus.value !== 'saving',
 }))
 </script>
 
@@ -162,80 +150,84 @@ const manualSaveStateClass = computed(() => ({
   background: var(--danger-light);
 }
 
-/* Fixed-size calm icon indicator — zero layout shift across synced/dirty/saving */
-.save-status-icon,
-.save-btn {
-  position: relative;
+/* Auto-save mode: fixed-size quiet icon indicator — no dot badge, no width jump */
+.save-status-icon {
   flex-shrink: 0;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
 }
-.save-status-icon:disabled,
-.save-btn:disabled {
+.save-status-icon:disabled {
   cursor: wait;
 }
-
 .save-status-icon.is-synced {
   color: var(--text-muted);
-  opacity: 0.62;
+  opacity: 0.52;
 }
 .save-status-icon.is-synced:hover {
   opacity: 1;
   color: var(--text-secondary);
   background: var(--border-light);
 }
-
 .save-status-icon.is-dirty {
   color: var(--text-secondary);
+  opacity: 0.85;
 }
 .save-status-icon.is-dirty:hover {
-  color: var(--primary-dark);
-  background: var(--primary-bg);
+  opacity: 1;
+  color: var(--text);
+  background: var(--border-light);
+}
+.save-status-icon.is-saving {
+  color: var(--text-muted);
+  opacity: 0.45;
 }
 
-.save-status-icon.is-saving,
-.save-btn-saving {
-  color: var(--primary);
-  animation: save-breathe 1.3s ease-in-out infinite;
+/* Manual-save mode: clear clickable text button */
+.save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
-
-/* Small calm corner dot when there are unsaved changes */
-.save-status-icon.is-dirty::after,
-.save-btn-dirty::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--primary);
-  pointer-events: none;
+.save-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
-
 .save-btn-clean {
   color: var(--text-muted);
-  opacity: 0.72;
+  background: transparent;
+  border: 1px solid transparent;
 }
 .save-btn-clean:hover {
-  opacity: 1;
   color: var(--text-secondary);
   background: var(--border-light);
 }
 .save-btn-dirty {
   color: var(--primary-dark);
   background: var(--primary-bg);
-  border-color: var(--border-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.save-btn-dirty::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
 }
 .save-btn-dirty:hover {
+  background: var(--primary-bg);
   border-color: var(--border);
-}
-
-@keyframes save-breathe {
-  0%, 100% { opacity: 0.9; }
-  50% { opacity: 0.4; }
 }
 
 .save-status-problem {
@@ -275,12 +267,11 @@ const manualSaveStateClass = computed(() => ({
     width: 20px;
     height: 20px;
   }
-  .save-status-icon.is-dirty::after,
-  .save-btn-dirty::after {
-    top: 7px;
-    right: 7px;
-    width: 6px;
-    height: 6px;
+  .save-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+    margin-right: 2px;
   }
   .save-status-problem {
     min-height: 34px;
