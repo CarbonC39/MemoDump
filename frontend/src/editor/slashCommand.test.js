@@ -70,9 +70,9 @@ describe('SlashCommand', () => {
 
   it('navigates with arrow keys, confirms with Tab, and dismisses with Escape', () => {
     const menu = open('<p>/</p>')
-    expect(menu.items).toHaveLength(10)
+    expect(menu.items).toHaveLength(11)
     expect(press('ArrowUp')).toBe(true)
-    expect(menu.selectedIndex).toBe(9)
+    expect(menu.selectedIndex).toBe(10)
     expect(press('ArrowDown')).toBe(true)
     expect(menu.selectedIndex).toBe(0)
     expect(press('Escape')).toBe(true)
@@ -94,5 +94,26 @@ describe('SlashCommand', () => {
     expect(findSlashMatch(editor.view)).toBeNull()
     expect(menu.selectItem(filterSlashCommands('h1', item => item.label)[0])).toBe(false)
     expect(editor.getHTML()).toBe('<p>/h1</p>')
+  })
+
+  it('includes an image command that invokes onInsertImage and removes the slash query', () => {
+    const onInsertImage = vi.fn()
+    const element = document.createElement('div')
+    document.body.append(element)
+    editor = new Editor({
+      element,
+      content: '<p>before /img</p>',
+      extensions: [StarterKit, SlashCommand.configure({ onInsertImage })],
+    })
+    vi.spyOn(editor.view, 'scrollToSelection').mockImplementation(() => {})
+    editor.view.dom.focus()
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1)
+
+    const menu = editor.storage.slashCommand.menu
+    expect(menu.items.map(({ id }) => id)).toEqual(['image'])
+    expect(press('Enter')).toBe(true)
+    expect(onInsertImage).toHaveBeenCalledTimes(1)
+    expect(editor.state.doc.textContent).toBe('before ')
+    expect(menu.open).toBe(false)
   })
 })

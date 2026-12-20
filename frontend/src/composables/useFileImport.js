@@ -25,16 +25,28 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
   function onDragEnd() {
     isDragging.value = false
     rootDropOver.value = false
+    fileDragCounter = 0
+    isFileDragOver.value = false
+  }
+
+  // If the editor handles an image drop and calls stopPropagation(), main's
+  // @drop listener never runs. Clear the import overlay in capture phase on
+  // any document drop so the overlay can never get stuck on screen.
+  function onDocumentDropCapture() {
+    fileDragCounter = 0
+    isFileDragOver.value = false
   }
 
   onMounted(() => {
     document.addEventListener('dragstart', onDragStart, true)
     document.addEventListener('dragend', onDragEnd, true)
+    document.addEventListener('drop', onDocumentDropCapture, true)
   })
 
   onBeforeUnmount(() => {
     document.removeEventListener('dragstart', onDragStart, true)
     document.removeEventListener('dragend', onDragEnd, true)
+    document.removeEventListener('drop', onDocumentDropCapture, true)
   })
 
   function onNoteDragStart(e, note) {
@@ -97,15 +109,25 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
     if (files.length) uploadFiles(files)
   }
 
+  function isImageOnlyDrag(e) {
+    const items = Array.from(e.dataTransfer?.items || [])
+    if (!items.length) return false
+    const fileItems = items.filter(item => item.kind === 'file')
+    return fileItems.length > 0 && fileItems.every(item => item.type.startsWith('image/'))
+  }
+
   function onMainDragEnter(e) {
-    if (!e.dataTransfer.types.includes('Files')) return
+    if (!e.dataTransfer?.types?.includes('Files')) return
+    // When dragging images over the rich editor, let the editor handle them
+    // without flashing the ".md / .txt import" overlay.
+    if (editingNote.value && isImageOnlyDrag(e)) return
     fileDragCounter++
     isFileDragOver.value = true
     e.preventDefault()
   }
 
   function onMainDragLeave(e) {
-    if (!e.dataTransfer.types.includes('Files')) return
+    if (!e.dataTransfer?.types?.includes('Files')) return
     fileDragCounter--
     if (fileDragCounter <= 0) {
       fileDragCounter = 0
@@ -114,13 +136,13 @@ export function useFileImport({ editFolder, currentFolder, loadAll, openNote, ed
   }
 
   function onMainDragOver(e) {
-    if (!e.dataTransfer.types.includes('Files')) return
+    if (!e.dataTransfer?.types?.includes('Files')) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
   }
 
   function onMainDrop(e) {
-    if (!e.dataTransfer.types.includes('Files')) return
+    if (!e.dataTransfer?.types?.includes('Files')) return
     e.preventDefault()
     fileDragCounter = 0
     isFileDragOver.value = false

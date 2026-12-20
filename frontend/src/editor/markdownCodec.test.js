@@ -104,4 +104,15 @@ describe('Markdown codec', () => {
     expect(markdownToTiptapHtml(escapedUnderscore)).not.toContain('<em>')
     expect(tiptapJsonToMarkdown(parse(escapedUnderscore))).toBe(escapedUnderscore)
   })
+
+  it('handles null image src and omits empty image titles during serialization', () => {
+    const serialized = tiptapJsonToMarkdown({
+      type: 'doc',
+      content: [
+        { type: 'image', attrs: { src: null, alt: 'empty', title: '' } },
+        { type: 'image', attrs: { src: 'https://example.com/a.png', alt: '', title: '' } },
+      ],
+    })
+    expect(serialized).toBe('![empty]()\n\n![](https://example.com/a.png)')
+  })
 })

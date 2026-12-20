@@ -162,4 +162,99 @@ describe('TiptapEditor', () => {
       else delete Range.prototype.getClientRects
     }
   })
+
+  it('stages pasted images from clipboardData.items when files is empty', async () => {
+    const { dom } = open('Memo')
+    const src = 'pending-image://from-items'
+    stageAndUploadImage.mockResolvedValue(src)
+    const file = new File(['image'], 'shot.png', { type: 'image/png' })
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', {
+      value: {
+        files: [],
+        items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }],
+      },
+    })
+    dom.dispatchEvent(event)
+    await vi.waitFor(() => expect(wrapper.emitted('update')).toHaveLength(1))
+    expect(wrapper.emitted('update')[0][0]).toContain(`![](${src})`)
+  })
+
+  it('converts Markdown image syntax after CJK text and with spaced titles', async () => {
+    const { editor, dom } = open('')
+    const input = '中文![图](https://example.com/a.png "标题 描述")'
+    let pos = 1
+    for (const ch of input) {
+      editor.view.someProp('handleTextInput', fn => fn(editor.view, pos, pos, ch)) ||
+        editor.commands.insertContentAt(pos, ch)
+      pos = editor.state.selection.to
+    }
+    await Promise.resolve()
+    const img = dom.querySelector('img[src="https://example.com/a.png"]')
+    expect(img).not.toBeNull()
+    expect(img.getAttribute('alt')).toBe('图')
+    expect(img.getAttribute('title')).toBe('标题 描述')
+    expect(wrapper.emitted('update').at(-1)).toEqual([input])
+  })
+
+  it('converts Markdown links on input', async () => {
+    const { editor, dom } = open('')
+    const input = '访问[官网](https://example.com)'
+    let pos = 1
+    for (const ch of input) {
+      editor.view.someProp('handleTextInput', fn => fn(editor.view, pos, pos, ch)) ||
+        editor.commands.insertContentAt(pos, ch)
+      pos = editor.state.selection.to
+    }
+    await Promise.resolve()
+    const link = dom.querySelector('a[href="https://example.com"]')
+    expect(link).not.toBeNull()
+    expect(link.textContent).toBe('官网')
+  })
+
+  it('converts standard Markdown - [ ] and - [x] into task list items', async () => {
+    for (const [marker, checked] of [['[ ] ', 'false'], ['[x] ', 'true']]) {
+      const { editor, dom } = open('')
+      let pos = 1
+      for (const ch of `- ${marker}`) {
+        editor.view.someProp('handleTextInput', fn => fn(editor.view, pos, pos, ch)) ||
+          editor.commands.insertContentAt(pos, ch)
+        pos = editor.state.selection.to
+      }
+      await Promise.resolve()
+      const taskItem = dom.querySelector('ul[data-type="taskList"] > li[data-type="taskItem"]')
+      expect(taskItem).not.toBeNull()
+      expect(taskItem.getAttribute('data-checked')).toBe(checked)
+      wrapper.unmount()
+      container.remove()
+    }
+  })
+
+  it('opens the image insert dialog from slash command and inserts an image URL', async () => {
+    const { editor, dom } = open('')
+    editor.view.dom.focus()
+    editor.commands.insertContent('/image')
+    const menu = editor.storage.slashCommand.menu
+    expect(menu.open).toBe(true)
+    const imageCmd = menu.items.find(item => item.id === 'image')
+    expect(imageCmd).toBeTruthy()
+    menu.selectItem(imageCmd)
+    await Promise.resolve()
+    await Promise.resolve()
+
+    const urlInput = document.body.querySelector('.image-insert-input[type="url"]')
+    expect(urlInput).not.toBeNull()
+    urlInput.value = 'https://example.com/picked.png'
+    urlInput.dispatchEvent(new Event('input'))
+    const altInput = document.body.querySelector('.image-insert-input[type="text"]')
+    altInput.value = 'Picked'
+    altInput.dispatchEvent(new Event('input'))
+    await Promise.resolve()
+    document.body.querySelector('.image-insert-actions .btn-primary').click()
+    await Promise.resolve()
+
+    const img = dom.querySelector('img[src="https://example.com/picked.png"]')
+    expect(img).not.toBeNull()
+    expect(img.getAttribute('alt')).toBe('Picked')
+  })
 })

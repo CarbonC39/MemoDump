@@ -33,8 +33,9 @@ const marked = new Marked({
       return `<pre><code${language ? ` class="language-${htmlEscape(language)}"` : ''}>${htmlEscape(body)}</code></pre>\n`
     },
     image({ href, text, title, tokens }) {
-      const alt = tokens ? this.parser.parseInline(tokens, this.parser.textRenderer) : text
-      return `<img src="${htmlEscape(href)}" alt="${htmlEscapeEntities(alt)}"${title == null ? '' : ` title="${htmlEscape(title)}"`}>`
+      const safeHref = href == null ? '' : String(href)
+      const alt = tokens ? this.parser.parseInline(tokens, this.parser.textRenderer) : (text ?? '')
+      return `<img src="${htmlEscape(safeHref)}" alt="${htmlEscapeEntities(String(alt))}"${!title ? '' : ` title="${htmlEscape(String(title))}"`}>`
     },
     list({ items, ordered, start }) {
       // A task list only accepts taskItem children. Keep mixed runs in order.
@@ -79,11 +80,12 @@ const escapeBlockStart = text => text
   .replace(/^( {0,3})(#{1,6}(?=\s|$)|[-+](?=\s)|---+$|=+$)/gm, '$1\\$2')
   .replace(/^( {0,3}\d{1,9})([.)])(?=\s)/gm, '$1\\$2')
 
-function destination(url = '', title) {
-  const href = /[\s<>()\\]/.test(url)
-    ? `<${url.replace(/[<>\\]/g, '\\$&')}>`
-    : url
-  return title == null ? href : `${href} "${title.replace(/["\\]/g, '\\$&')}"`
+function destination(url, title) {
+  const safeUrl = url == null ? '' : String(url)
+  const href = /[\s<>()\\]/.test(safeUrl)
+    ? `<${safeUrl.replace(/[<>\\]/g, '\\$&')}>`
+    : safeUrl
+  return !title ? href : `${href} "${String(title).replace(/["\\]/g, '\\$&')}"`
 }
 
 function inlineCode(text) {

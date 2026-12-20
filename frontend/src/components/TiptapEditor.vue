@@ -99,20 +99,96 @@
         </button>
       </div>
     </Teleport>
+    <Teleport to="body">
+      <div
+        v-if="imageDialogOpen"
+        class="image-insert-overlay"
+        @click.self="closeImageDialog({ refocus: true })"
+      >
+        <div
+          class="image-insert-dialog"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('editor.insertImage')"
+          @keydown.esc.prevent.stop="closeImageDialog({ refocus: true })"
+        >
+          <div class="image-insert-header">
+            <h3 class="image-insert-title">{{ t('editor.insertImage') }}</h3>
+            <button
+              type="button"
+              class="image-insert-close"
+              :title="t('actions.close')"
+              :aria-label="t('actions.close')"
+              @click="closeImageDialog({ refocus: true })"
+            >
+              <AppIcon name="close" :size="18" />
+            </button>
+          </div>
+          <button
+            type="button"
+            class="btn btn-primary image-upload-btn"
+            @click="triggerImagePicker"
+          >
+            <AppIcon name="upload_file" :size="18" />
+            <span>{{ t('editor.uploadImage') }}</span>
+          </button>
+          <input
+            ref="imageFileInputEl"
+            type="file"
+            class="hidden-image-input"
+            accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+            multiple
+            @change="onImageFilePicked"
+          />
+          <div class="image-insert-divider"></div>
+          <input
+            ref="imageUrlInputEl"
+            v-model="imageUrlDraft"
+            type="url"
+            class="input image-insert-input"
+            :placeholder="t('editor.imageUrlPlaceholder')"
+            @keydown.enter.prevent="submitImageUrl"
+          />
+          <input
+            v-model="imageAltDraft"
+            type="text"
+            class="input image-insert-input"
+            :placeholder="t('editor.imageAltPlaceholder')"
+            @keydown.enter.prevent="submitImageUrl"
+          />
+          <div class="image-insert-actions">
+            <button type="button" class="btn btn-ghost" @click="closeImageDialog({ refocus: true })">
+              {{ t('modals.cancel') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="!imageUrlDraft.trim()"
+              @click="submitImageUrl"
+            >
+              {{ t('editor.imageInsert') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
 import { ref, shallowRef, computed, watch, watchPostEffect, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { InputRule } from '@tiptap/core'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
-import { EditorState, NodeSelection } from '@tiptap/pm/state'
+import { EditorState, NodeSelection, TextSelection } from '@tiptap/pm/state'
+import { Fragment } from '@tiptap/pm/model'
 import { StarterKit } from '@tiptap/starter-kit'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import { Placeholder } from '@tiptap/extension-placeholder'
 import { TaskList } from '@tiptap/extension-task-list'
 import { TaskItem } from '@tiptap/extension-task-item'
 import { useI18n } from '../i18n'
+import { useToast } from '../composables/useToast'
 import { withShortcut } from '../utils/shortcuts'
 import { stageAndUploadImage, revokeObjectUrls } from '../composables/mediaOutbox'
 import { markdownToTiptapHtml, tiptapJsonToMarkdown } from '../editor/markdownCodec'
@@ -132,6 +208,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update', 'document-ready', 'error', 'ready'])
 const { t } = useI18n()
+const { showToast } = useToast()
 const editorEl = ref(null)
 const editorContent = ref(null)
 const editorInstance = shallowRef(null)
@@ -143,6 +220,13 @@ const linkInputEl = ref(null)
 const slashMenu = shallowRef(null)
 const slashMenuEl = ref(null)
 const slashMenuStyle = shallowRef({})
+const imageDialogOpen = ref(false)
+const imageUrlDraft = ref('')
+const imageAltDraft = ref('')
+const imageFileInputEl = ref(null)
+const imageUrlInputEl = ref(null)
+let pendingImageInsertPos = null
+let pendingImageDocumentVersion = null
 
 function slashLabel(item) {
   const label = t(item.labelKey)
@@ -233,6 +317,158 @@ const bridge = createEditorChangeBridge({
   publishReady: markdown => emit('document-ready', markdown),
 })
 
+const TASK_IN_LIST_RE = /^\s*\[([ xX]?)\]\s$/
+
+// Support standard Markdown `- [ ] ` / `- [x] `: after `- ` converts the line
+// to a bullet list item, typing `[ ] ` converts that item into a task item.
+const MarkdownTaskItem = TaskItem.extend({
+  addInputRules() {
+    return [
+      new InputRule({
+        find: TASK_IN_LIST_RE,
+        handler: ({ state, range, match }) => {
+          const { $from } = state.selection
+          if ($from.depth < 3) return null
+          const itemDepth = $from.depth - 1
+          const listDepth = $from.depth - 2
+          const parentItem = $from.node(itemDepth)
+          const parentList = $from.node(listDepth)
+          if (parentItem?.type.name !== 'listItem' || parentList?.type.name !== 'bulletList') return null
+          const taskListType = state.schema.nodes.taskList
+          if (!taskListType) return null
+
+          const checked = match[1].toLowerCase() === 'x'
+          const listPos = $from.before(listDepth)
+          const tr = state.tr
+
+          const itemIndex = $from.index(listDepth)
+          const beforeItems = []
+          const afterItems = []
+          parentList.forEach((child, _offset, idx) => {
+            if (idx < itemIndex) beforeItems.push(child)
+            else if (idx > itemIndex) afterItems.push(child)
+          })
+          // Build the task item with `[ ] ` / `[x] ` stripped from its first paragraph.
+          const paragraph = parentItem.firstChild
+          const localFrom = range.from - $from.start($from.depth)
+          const localTo = range.to - $from.start($from.depth)
+          const cleanText = paragraph.textContent.slice(0, localFrom) + paragraph.textContent.slice(localTo)
+          const cleanPara = paragraph.type.create(paragraph.attrs, cleanText ? state.schema.text(cleanText) : null)
+          const itemChildren = [cleanPara]
+          for (let i = 1; i < parentItem.childCount; i++) itemChildren.push(parentItem.child(i))
+          const newTaskItem = this.type.create({ checked }, itemChildren)
+          const newTaskList = taskListType.create(null, [newTaskItem])
+
+          const parts = []
+          if (beforeItems.length) parts.push(parentList.type.create(parentList.attrs, beforeItems))
+          parts.push(newTaskList)
+          if (afterItems.length) parts.push(parentList.type.create(parentList.attrs, afterItems))
+
+          tr.replaceWith(listPos, listPos + parentList.nodeSize, Fragment.from(parts))
+          const beforeSize = beforeItems.length ? parts[0].nodeSize : 0
+          const cursorPos = listPos + beforeSize + 1 + 1 + 1 + localFrom
+          tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(cursorPos, tr.doc.content.size))))
+        },
+      }),
+      ...this.parent(),
+    ]
+  },
+})
+
+function openImageDialog(_editor, pos) {
+  pendingImageInsertPos = typeof pos === 'number' ? pos : editor?.state.selection.from ?? null
+  pendingImageDocumentVersion = props.documentVersion
+  imageUrlDraft.value = ''
+  imageAltDraft.value = ''
+  imageDialogOpen.value = true
+  nextTick(() => imageUrlInputEl.value?.focus())
+}
+
+function closeImageDialog({ refocus = false } = {}) {
+  const restorePos = pendingImageInsertPos
+  imageDialogOpen.value = false
+  imageUrlDraft.value = ''
+  imageAltDraft.value = ''
+  pendingImageInsertPos = null
+  pendingImageDocumentVersion = null
+  if (refocus && editor && !destroyed && props.active) {
+    nextTick(() => {
+      if (restorePos != null) {
+        editor.chain().focus().setTextSelection(Math.min(restorePos, editor.state.doc.content.size)).run()
+      } else {
+        editor.commands.focus()
+      }
+    })
+  }
+}
+
+function triggerImagePicker() {
+  imageFileInputEl.value?.click()
+}
+
+function onImageFilePicked(event) {
+  const files = Array.from(event.target.files || [])
+  event.target.value = ''
+  if (!files.length) return
+  const images = files.filter(isImageFile)
+  const insertPos = pendingImageInsertPos
+  const docVersion = pendingImageDocumentVersion ?? props.documentVersion
+  closeImageDialog()
+  if (!images.length) {
+    showToast(t('media.imageFormat'), { variant: 'error' })
+    return
+  }
+  insertImageFiles(images, insertPos, docVersion).catch(() => {
+    showToast(t('editor.imageInsertFailed'), { variant: 'error' })
+  })
+}
+
+function submitImageUrl() {
+  const url = imageUrlDraft.value.trim()
+  if (!url) return
+  if (/^(?:javascript|vbscript):/i.test(url)) {
+    showToast(t('editor.imageInvalidUrl'), { variant: 'error' })
+    return
+  }
+  const alt = imageAltDraft.value.trim() || undefined
+  const insertPos = pendingImageInsertPos
+  closeImageDialog()
+  if (!editor || destroyed || !props.active) return
+  const image = { type: 'image', attrs: alt ? { src: url, alt } : { src: url } }
+  if (insertPos == null) {
+    editor.chain().focus().insertContent(image).run()
+  } else {
+    const target = Math.min(insertPos, editor.state.doc.content.size)
+    editor.chain().focus().insertContentAt(target, image).run()
+  }
+}
+
+function isImageFile(file) {
+  return Boolean(file) && (
+    file.type?.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name || '')
+  )
+}
+
+function extractImageFiles(dataTransfer) {
+  const seen = new Set()
+  const files = []
+  const push = (file) => {
+    if (!isImageFile(file)) return
+    const key = `${file.name}:${file.size}:${file.type}:${file.lastModified}`
+    if (seen.has(key)) return
+    seen.add(key)
+    files.push(file)
+  }
+  for (const file of Array.from(dataTransfer?.files || [])) push(file)
+  for (const item of Array.from(dataTransfer?.items || [])) {
+    if (item.kind === 'file' && item.type?.startsWith('image/')) {
+      const file = item.getAsFile?.()
+      if (file) push(file)
+    }
+  }
+  return files
+}
+
 async function insertImageFiles(files, position, documentVersion) {
   for (const file of files) {
     const src = await stageAndUploadImage(file)
@@ -255,23 +491,25 @@ async function insertImageFiles(files, position, documentVersion) {
   }
 }
 
-function handleImageFiles(event, files, getPosition = () => null) {
-  const images = Array.from(files || []).filter(file =>
-    file.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif)$/i.test(file.name),
-  )
+function handleImageFiles(event, dataTransfer, getPosition = () => null) {
+  const images = extractImageFiles(dataTransfer)
   if (!images.length) return false
   event.preventDefault()
   event.stopPropagation()
-  if (props.active) insertImageFiles(images, getPosition(), props.documentVersion).catch(() => {})
+  if (props.active) {
+    insertImageFiles(images, getPosition(), props.documentVersion).catch(() => {
+      showToast(t('editor.imageInsertFailed'), { variant: 'error' })
+    })
+  }
   return true
 }
 
 function handleImagePaste(_view, event) {
-  return handleImageFiles(event, event.clipboardData?.files)
+  return handleImageFiles(event, event.clipboardData)
 }
 
 function handleImageDrop(view, event) {
-  return handleImageFiles(event, event.dataTransfer?.files, () =>
+  return handleImageFiles(event, event.dataTransfer, () =>
     view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos,
   )
 }
@@ -327,15 +565,19 @@ onMounted(() => {
           italic: false,
           strike: false,
           codeBlock: false,
-          link: { openOnClick: false, autolink: true },
+          link: { openOnClick: false, autolink: true, markdownLinks: true },
         }),
         CjkBold,
         CjkItalic,
         CjkStrike,
         CodeBlockPrism,
-        SlashCommand.configure({ translate: slashLabel, enabled: () => props.active }),
+        SlashCommand.configure({
+          translate: slashLabel,
+          enabled: () => props.active,
+          onInsertImage: openImageDialog,
+        }),
         TaskList,
-        TaskItem.configure({ nested: true, HTMLAttributes: { 'data-type': 'taskItem' } }),
+        MarkdownTaskItem.configure({ nested: true, HTMLAttributes: { 'data-type': 'taskItem' } }),
         TiptapImage.configure({ inline: true, imageLoadFailedTitle: () => t('media.imageLoadFailed') }),
         Table, TableRow, TableHeader, TableCell,
         Placeholder.configure({ placeholder: () => t('editorPlaceholder') }),
@@ -471,5 +713,88 @@ onBeforeUnmount(() => {
     padding: 9px 12px;
     font-size: 15px;
   }
+}
+
+.image-insert-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(2px);
+}
+.image-insert-dialog {
+  width: 100%;
+  max-width: 380px;
+  padding: 18px 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.image-insert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+.image-insert-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--waterfall-title);
+}
+.image-insert-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.image-insert-close:hover {
+  color: var(--text);
+  background: var(--border-light);
+}
+.image-upload-btn {
+  width: 100%;
+  min-height: 42px;
+}
+.hidden-image-input {
+  display: none;
+}
+.image-insert-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 2px 0;
+}
+.image-insert-input {
+  font-size: 14px;
+}
+.image-insert-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.image-insert-actions .btn-primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 768px) {
+  .image-insert-title { font-size: 17px; }
+  .image-insert-input { font-size: 16px !important; }
+  .image-upload-btn { min-height: 44px; font-size: 15px; }
 }
 </style>

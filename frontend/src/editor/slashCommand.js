@@ -1,12 +1,20 @@
 import { Extension } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
 import { shallowReactive } from 'vue'
-import { Heading1, Heading2, Heading3, List, ListOrdered, ListTodo, Quote, Code2, Table2, Minus } from '@lucide/vue'
+import { Heading1, Heading2, Heading3, List, ListOrdered, ListTodo, Quote, Code2, Table2, Minus, Image } from '@lucide/vue'
 
 function command(id, icon, label, keywords, apply) {
   return {
     id, icon, label, labelKey: `editor.slash.${id}`, keywords,
-    run(editor, range) {
+    run(editor, range, ctx = {}) {
+      if (id === 'image') {
+        const pos = range ? range.from : editor.state.selection.from
+        const chain = editor.chain().focus()
+        if (range) chain.deleteRange(range)
+        chain.run()
+        ctx.onInsertImage?.(editor, pos)
+        return true
+      }
       if (!apply(editor.can().chain()).run()) return false
       const chain = editor.chain().focus()
       if (range) chain.deleteRange(range)
@@ -24,6 +32,10 @@ export const SLASH_COMMANDS = [
   command('taskList', ListTodo, 'Task list', ['todo', 'checkbox'], chain => chain.toggleTaskList()),
   command('blockquote', Quote, 'Blockquote', ['quote'], chain => chain.toggleBlockquote()),
   command('codeBlock', Code2, 'Code block', ['code', 'fence'], chain => chain.setCodeBlock()),
+  command('image', Image, 'Image', ['photo', 'picture', 'upload', 'img'], (chain, editor, ctx) => {
+    ctx.onInsertImage?.(editor)
+    return true
+  }),
   command('table', Table2, 'Table', ['grid'], chain => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true })),
   command('horizontalRule', Minus, 'Horizontal rule', ['divider', 'separator'], chain => chain.setHorizontalRule()),
 ]
@@ -50,7 +62,7 @@ export const SlashCommand = Extension.create({
   priority: 110,
 
   addOptions() {
-    return { translate: item => item.label, enabled: () => true }
+    return { translate: item => item.label, enabled: () => true, onInsertImage: null }
   },
 
   addStorage() {
@@ -62,7 +74,7 @@ export const SlashCommand = Extension.create({
   addProseMirrorPlugins() {
     const { editor } = this
     const { menu } = this.storage
-    const { translate, enabled } = this.options
+    const { translate, enabled, onInsertImage } = this.options
     let current = null
     let dismissedAt = null
     let compositionTimer
@@ -85,7 +97,7 @@ export const SlashCommand = Extension.create({
     menu.selectItem = item => {
       refresh(editor.view)
       if (!menu.open || !menu.items.includes(item)) return false
-      return item.run(editor, current.range)
+      return item.run(editor, current.range, { onInsertImage })
     }
 
     return [new Plugin({

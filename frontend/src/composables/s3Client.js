@@ -2,6 +2,7 @@
 // Uses aws4fetch (a mature, tree-shakeable SigV4 signer) rather than a
 // hand-rolled signing implementation.
 import { AwsClient } from 'aws4fetch'
+import { sha256Hex as sha256HexJs } from '../storage/sha256'
 
 export function normalizePublicBaseUrl(value) {
   return String(value || '').trim().replace(/\/+$/, '')
@@ -25,14 +26,18 @@ export function objectKey(target, key) {
 }
 
 export function sha256Hex(data) {
-  // Wails WebViews run in a secure context (https://wails.localhost in
-  // production, http://localhost in dev), so crypto.subtle is available there
-  // too — no Go-side HashSha256 fallback binding is needed (plan-v2.md's
-  // contingency was dropped as unnecessary after this check).
+  // Wails WebViews and HTTPS run in a secure context with native crypto.subtle.
+  // Self-hosted / LAN plain-HTTP deployments lack crypto.subtle, so fall back
+  // to our dependency-free pure-JS SHA-256 implementation so image staging
+  // works identically everywhere.
   if (globalThis.crypto?.subtle?.digest) {
     return crypto.subtle.digest('SHA-256', data).then(toHex)
   }
-  return Promise.reject(new Error('sha256 unavailable (crypto.subtle missing in a non-secure context)'))
+  try {
+    return Promise.resolve(sha256HexJs(data))
+  } catch (err) {
+    return Promise.reject(err)
+  }
 }
 
 function toHex(buffer) {

@@ -41,6 +41,13 @@
     "link": "链接",
     "linkPlaceholder": "输入链接地址并回车…",
     "rawImageUnsupported": "仅富文本模式支持插入图片。",
+    "insertImage": "插入图片",
+    "uploadImage": "上传图片",
+    "imageUrlPlaceholder": "粘贴图片链接 (https://…)",
+    "imageAltPlaceholder": "描述文字（可选）",
+    "imageInsert": "插入",
+    "imageInsertFailed": "图片插入失败，请重试。",
+    "imageInvalidUrl": "请输入有效的图片链接。",
     "codeLanguage": "代码语言",
     "slash": {
       "h1": "一级标题",
@@ -51,6 +58,7 @@
       "taskList": "待办清单",
       "blockquote": "引用",
       "codeBlock": "代码块",
+      "image": "图片",
       "table": "表格",
       "horizontalRule": "分割线"
     }

@@ -41,6 +41,13 @@
     "link": "Link",
     "linkPlaceholder": "Paste or type a URL and press Enter…",
     "rawImageUnsupported": "Images can only be inserted in rich text mode.",
+    "insertImage": "Insert image",
+    "uploadImage": "Upload image",
+    "imageUrlPlaceholder": "Paste image URL (https://…)",
+    "imageAltPlaceholder": "Alt text (optional)",
+    "imageInsert": "Insert",
+    "imageInsertFailed": "Failed to insert image. Please try again.",
+    "imageInvalidUrl": "Please enter a valid image URL.",
     "codeLanguage": "Code language",
     "slash": {
       "h1": "Heading 1",
@@ -51,6 +58,7 @@
       "taskList": "Task list",
       "blockquote": "Blockquote",
       "codeBlock": "Code block",
+      "image": "Image",
       "table": "Table",
       "horizontalRule": "Horizontal rule"
     }
