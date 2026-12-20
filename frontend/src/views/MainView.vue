@@ -293,6 +293,7 @@ async function retryPendingImages() {
 
 async function openImageSettings() {
   if (editingNote.value?.path && !(await confirmLeave())) return
+  mobileSidebar.value = false
   showSettings.value = true
   await refreshImageSettings()
   // Refresh cloud-sync recovery details whenever the panel opens, so a stale or
@@ -872,6 +873,11 @@ provide('dnd', dnd)
 }
 .main-content :deep(.main-header.editing-floating + .sync-changed-notice) {
   margin-top: var(--header-height);
+}
+@media (max-width: 768px) {
+  .main-content :deep(.main-header.editing-floating + .sync-changed-notice) {
+    margin-top: 0;
+  }
 }
 /* ======= CONTENT AREA ======= */
 .content-area {

@@ -509,3 +509,22 @@
 .md-prose .selectedCell {
   background: var(--primary-bg);
 }
+
+@media (max-width: 768px) {
+  .md-prose li[data-type="taskItem"] > label input[type="checkbox"],
+  .md-prose li.task-list-item > label input[type="checkbox"],
+  .md-prose ul[data-type="taskList"] > li > label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+
+  .md-prose li[data-type="taskItem"] > label input[type="checkbox"]:checked::after,
+  .md-prose li.task-list-item > label input[type="checkbox"]:checked::after,
+  .md-prose ul[data-type="taskList"] > li > label input[type="checkbox"]:checked::after {
+    left: 5.5px;
+    top: 2px;
+    width: 6px;
+    height: 11px;
+  }
+}

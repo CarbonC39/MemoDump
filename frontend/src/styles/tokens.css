@@ -113,5 +113,6 @@
 @media (max-width: 768px) {
   :root {
     --sidebar-width: 48px;
+    --header-height: 54px;
   }
 }

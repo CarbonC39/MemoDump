@@ -50,12 +50,19 @@ const NoteEditorView = defineComponent({
   setup(props, { emit }) {
     const richEditorMounted = ref(props.mode === 'wysiwyg')
     const rawEditor = ref(null)
+    const titleInputRef = ref(null)
+    const titleFocused = ref(false)
+    const titleCollapsedMobile = Vue.computed(() => !props.name.trim() && !titleFocused.value)
     watch(() => props.mode, mode => {
       if (mode === 'wysiwyg') richEditorMounted.value = true
     })
     return {
       richEditorMounted,
       rawEditor,
+      titleInputRef,
+      titleFocused,
+      titleCollapsedMobile,
+      openTitleEditor: () => { titleFocused.value = true },
       handleRawInput: () => {},
       updateName: event => {
         emit('update:name', event.target.value)
@@ -264,5 +271,26 @@ describe('NoteEditorView', () => {
     tagInput.props.onInput({ target: { value: 'delta,' } })
     tagInput.props.onInput({ target: { value: 'epsilon，' } })
     expect(events.addTag).toBe(4)
+  })
+
+  it('collapses empty title input until add-title trigger is clicked', async () => {
+    const { root } = mountEditor('wysiwyg', {
+      name: '',
+      folder: '',
+      tags: [],
+      tagInput: '',
+    })
+
+    const titleInput = findByClass(root, 'editor-title-input')
+    const addTitleBtn = findByClass(root, 'add-title-btn')
+
+    expect(titleInput.props.class).toContain('is-empty-collapsed')
+    expect(addTitleBtn).not.toBeNull()
+
+    addTitleBtn.props.onClick()
+    await nextTick()
+
+    expect(findByClass(root, 'editor-title-input').props.class).not.toContain('is-empty-collapsed')
+    expect(findByClass(root, 'add-title-btn')).toBeNull()
   })
 })

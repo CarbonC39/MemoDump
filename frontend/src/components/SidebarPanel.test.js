@@ -242,4 +242,19 @@ describe('SidebarPanel width resizing', () => {
     expect(localStorage.getItem('memodump_sidebar_width')).toBeNull()
     mobile.unmount()
   })
+
+  it('exposes a mobile overflow menu for storage actions', async () => {
+    const wrapper = mountSidebar(false, { storageExpanded: true })
+    const moreBtn = wrapper.find('.storage-more-btn')
+    expect(moreBtn.exists()).toBe(true)
+
+    await moreBtn.trigger('click')
+    const menuItems = document.body.querySelectorAll('.sidebar-action-item')
+    expect(menuItems.length).toBe(3)
+
+    menuItems[0].click()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('new-folder')).toEqual([['']])
+    wrapper.unmount()
+  })
 })

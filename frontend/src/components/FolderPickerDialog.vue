@@ -289,6 +289,18 @@ watch(() => props.newFolderActive, (active) => {
     max-height: 85dvh;
     padding: 18px;
   }
+  .picker-title { font-size: 17px; }
+  .picker-close { width: 36px; height: 36px; }
+  .folder-picker-item {
+    min-height: 44px;
+    font-size: 15px;
+    gap: 10px;
+  }
+  .btn-new-folder {
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
   .folder-picker-new-input { font-size: 16px; }
 }
 

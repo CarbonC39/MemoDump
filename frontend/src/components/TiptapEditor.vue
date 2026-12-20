@@ -460,4 +460,16 @@ onBeforeUnmount(() => {
 .bubble-link-input:focus {
   border-color: var(--primary);
 }
+
+@media (max-width: 768px) {
+  .bubble-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .slash-item {
+    min-height: 42px;
+    padding: 9px 12px;
+    font-size: 15px;
+  }
+}
 </style>

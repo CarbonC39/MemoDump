@@ -145,7 +145,10 @@ const { local, clamp, onSettingChange, setDefaultHome } = useAppSettings()
   }
 
   .theme-option-btn {
-    padding: 5px 10px;
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    gap: 5px;
   }
 }
 </style>

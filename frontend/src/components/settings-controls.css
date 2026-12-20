@@ -49,13 +49,31 @@
 @media (max-width: 768px) {
   .setting-row {
     flex-wrap: wrap;
+    min-height: 38px;
   }
   .setting-row-label {
     flex-shrink: 1;
+    font-size: 14.5px;
   }
   .setting-row .input-select,
   .setting-row .secret-input {
     max-width: 100%;
+  }
+  .input-checkbox {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+  }
+  .input-checkbox:checked::after {
+    width: 11px;
+    height: 6px;
+  }
+  .input-number {
+    width: 72px;
+    padding: 7px 8px;
+  }
+  .unit {
+    font-size: 14.5px;
   }
 }
 

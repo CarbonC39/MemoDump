@@ -16,6 +16,7 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     loadFolderPage: vi.fn().mockResolvedValue(undefined),
   }
   const searchOpen = ref(false)
+  const mobileSidebar = ref(false)
   const refreshSearch = vi.fn()
   const router = { replace: vi.fn() }
   const navigation = useWorkspaceNavigation({
@@ -25,7 +26,7 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     browser,
     searchOpen, refreshSearch, getDefaultHome,
     showSettings: ref(false),
-    mobileSidebar: ref(false),
+    mobileSidebar,
     openSections: reactive({ storage: false }),
     openDocument: vi.fn().mockImplementation(async note => {
       editor.loadDocument({ path: note.path, name: 'note', tags: [], content: '' })
@@ -41,7 +42,7 @@ function setup({ query = {}, confirmDiscard = vi.fn(() => true), flushBeforeLeav
     flushBeforeLeave,
     notify: vi.fn(),
   })
-  return { searchOpen, refreshSearch, navigation, editor, browser, router, deleteCurrent, loadAll, showConfirm }
+  return { searchOpen, mobileSidebar, refreshSearch, navigation, editor, browser, router, deleteCurrent, loadAll, showConfirm }
 }
 
 describe('useWorkspaceNavigation', () => {
@@ -182,5 +183,16 @@ describe('useWorkspaceNavigation', () => {
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledOnce())
     finishList()
     await initialization
+  })
+
+  it('closes mobile sidebar when navigating to search or all notes', async () => {
+    const { navigation, mobileSidebar } = setup()
+    mobileSidebar.value = true
+    await navigation.openSearchPanel()
+    expect(mobileSidebar.value).toBe(false)
+
+    mobileSidebar.value = true
+    await navigation.handleAllClick()
+    expect(mobileSidebar.value).toBe(false)
   })
 })

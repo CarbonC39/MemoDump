@@ -15,11 +15,12 @@
       :class="saveStatus === 'offline' ? 'is-offline' : 'is-danger'"
       :disabled="isSaving"
       :title="saveButtonTitle || withShortcut(problemLabel, 'Mod+S')"
+      :aria-label="problemLabel"
       @click="$emit('save')"
     >
       <AppIcon
         :name="saveStatus === 'offline' ? 'cloud_off' : 'error_outline'"
-        :size="14"
+        :size="15"
         class="save-btn-icon"
       />
       <span>{{ problemLabel }}</span>
@@ -28,25 +29,29 @@
     <template v-else-if="autoSaveEnabled">
       <button
         v-if="saveStatus !== 'synced' || canDelete"
-        class="save-status-quiet"
-        :class="{ 'is-dirty': saveStatus === 'dirty' }"
+        class="btn btn-sm btn-icon save-status-icon"
+        :class="autoSaveStateClass"
+        :data-save-status="effectiveStatus"
         :disabled="isSaving"
-        :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
+        :title="saveButtonTitle || withShortcut(quietStatusLabel, 'Mod+S')"
+        :aria-label="quietStatusLabel"
         @click="$emit('save')"
       >
-        {{ quietStatusLabel }}
+        <AppIcon :name="autoSaveIconName" :size="18" class="action-icon" />
       </button>
     </template>
 
     <button
       v-else
-      class="save-btn"
-      :class="saveStatus === 'synced' ? 'save-btn-clean' : 'save-btn-dirty'"
+      class="btn btn-sm btn-icon save-btn"
+      :class="manualSaveStateClass"
+      :data-save-status="effectiveStatus"
       :disabled="isSaving"
-      :title="saveButtonTitle || withShortcut(t('editor.save'), 'Mod+S')"
+      :title="saveButtonTitle || withShortcut(manualStatusLabel, 'Mod+S')"
+      :aria-label="manualStatusLabel"
       @click="$emit('save')"
     >
-      {{ isSaving ? t('status.saving') : t('editor.save') }}
+      <AppIcon name="save" :size="18" class="action-icon" />
     </button>
 
     <button
@@ -102,6 +107,10 @@ const isProblem = computed(() =>
   props.saveStatus === 'offline' || props.saveStatus === 'error' || props.saveStatus === 'conflict',
 )
 
+const effectiveStatus = computed(() => (
+  props.isSaving || props.saveStatus === 'saving' ? 'saving' : props.saveStatus
+))
+
 const problemLabel = computed(() => {
   if (props.saveStatus === 'offline') return t('status.offlineShort')
   if (props.saveStatus === 'conflict') return t('status.conflictShort')
@@ -109,10 +118,30 @@ const problemLabel = computed(() => {
 })
 
 const quietStatusLabel = computed(() => {
-  if (props.saveStatus === 'saving') return t('status.saving')
-  if (props.saveStatus === 'dirty') return t('status.unsaved')
+  if (effectiveStatus.value === 'saving') return t('status.saving')
+  if (effectiveStatus.value === 'dirty') return t('status.unsaved')
   return t('status.saved')
 })
+
+const manualStatusLabel = computed(() => (
+  effectiveStatus.value === 'saving' ? t('status.saving') : t('editor.save')
+))
+
+const autoSaveIconName = computed(() => (
+  effectiveStatus.value === 'synced' ? 'check' : 'save'
+))
+
+const autoSaveStateClass = computed(() => ({
+  'is-synced': effectiveStatus.value === 'synced',
+  'is-dirty': effectiveStatus.value === 'dirty',
+  'is-saving': effectiveStatus.value === 'saving',
+}))
+
+const manualSaveStateClass = computed(() => ({
+  'save-btn-saving': effectiveStatus.value === 'saving',
+  'save-btn-clean': effectiveStatus.value === 'synced',
+  'save-btn-dirty': effectiveStatus.value !== 'synced' && effectiveStatus.value !== 'saving',
+}))
 </script>
 
 <style scoped>
@@ -127,46 +156,88 @@ const quietStatusLabel = computed(() => {
   gap: 6px;
   margin-left: auto;
 }
-.action-icon { font-size: 16px; }
 .btn-danger-subtle { color: var(--text-muted); }
 .btn-danger-subtle:hover {
   color: var(--danger);
   background: var(--danger-light);
 }
-.save-status-quiet {
-  display: inline-flex;
-  align-items: center;
+
+/* Fixed-size calm icon indicator — zero layout shift across synced/dirty/saving */
+.save-status-icon,
+.save-btn {
+  position: relative;
   flex-shrink: 0;
-  gap: 5px;
-  padding: 4px 8px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
   color: var(--text-muted);
   background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: color 0.12s, background 0.12s;
+  border: 1px solid transparent;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
 }
-.save-status-quiet.is-dirty {
-  color: var(--text-secondary);
+.save-status-icon:disabled,
+.save-btn:disabled {
+  cursor: wait;
 }
-.save-status-quiet.is-dirty::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  flex-shrink: 0;
+
+.save-status-icon.is-synced {
+  color: var(--text-muted);
+  opacity: 0.62;
 }
-.save-status-quiet:hover {
+.save-status-icon.is-synced:hover {
+  opacity: 1;
   color: var(--text-secondary);
   background: var(--border-light);
 }
-.save-status-quiet:disabled {
-  cursor: wait;
+
+.save-status-icon.is-dirty {
+  color: var(--text-secondary);
 }
+.save-status-icon.is-dirty:hover {
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+}
+
+.save-status-icon.is-saving,
+.save-btn-saving {
+  color: var(--primary);
+  animation: save-breathe 1.3s ease-in-out infinite;
+}
+
+/* Small calm corner dot when there are unsaved changes */
+.save-status-icon.is-dirty::after,
+.save-btn-dirty::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.save-btn-clean {
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+.save-btn-clean:hover {
+  opacity: 1;
+  color: var(--text-secondary);
+  background: var(--border-light);
+}
+.save-btn-dirty {
+  color: var(--primary-dark);
+  background: var(--primary-bg);
+  border-color: var(--border-subtle);
+}
+.save-btn-dirty:hover {
+  border-color: var(--border);
+}
+
+@keyframes save-breathe {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.4; }
+}
+
 .save-status-problem {
   display: inline-flex;
   align-items: center;
@@ -195,48 +266,26 @@ const quietStatusLabel = computed(() => {
   cursor: wait;
   opacity: 0.65;
 }
-.save-btn {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 6px;
-  padding: 4px 10px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+@media (max-width: 768px) {
+  .header-actions {
+    gap: 2px;
+  }
+  .action-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .save-status-icon.is-dirty::after,
+  .save-btn-dirty::after {
+    top: 7px;
+    right: 7px;
+    width: 6px;
+    height: 6px;
+  }
+  .save-status-problem {
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
 }
-.save-btn:disabled {
-  cursor: wait;
-  opacity: 0.65;
-}
-.save-btn-clean {
-  color: var(--text-muted);
-  background: transparent;
-  border: 1px solid transparent;
-}
-.save-btn-clean:hover {
-  color: var(--text-secondary);
-  background: var(--border-light);
-}
-.save-btn-dirty {
-  color: var(--primary-dark);
-  background: var(--primary-bg);
-  border: 1px solid var(--border-subtle);
-}
-.save-btn-dirty::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--primary);
-  flex-shrink: 0;
-}
-.save-btn-dirty:hover {
-  background: var(--primary-bg);
-  border-color: var(--border);
-}
-.save-btn-icon { font-size: 14px; }
 </style>

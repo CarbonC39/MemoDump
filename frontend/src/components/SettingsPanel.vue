@@ -80,12 +80,16 @@ defineEmits(['close', 'open-shortcuts'])
 
 @media (max-width: 768px) {
   .settings-body {
-    padding: 16px 12px;
-    gap: 12px;
+    padding: 16px 14px;
+    gap: 14px;
   }
 
   .settings-body :deep(.settings-section) {
-    padding: 14px;
+    padding: 16px;
+  }
+
+  .settings-body :deep(h3) {
+    font-size: 15.5px;
   }
 }
 </style>

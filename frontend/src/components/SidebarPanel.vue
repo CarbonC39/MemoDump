@@ -64,17 +64,36 @@
             >
               <AppIcon name="upload_file" :size="15" />
             </button>
-            <input
-              ref="fileInputRef"
-              class="hidden-file-input"
-              type="file"
-              accept=".md,.txt"
-              multiple
-              @change="$emit('file-change', $event)"
-            />
           </div>
+          <input
+            ref="fileInputRef"
+            class="hidden-file-input"
+            type="file"
+            accept=".md,.txt"
+            multiple
+            @change="$emit('file-change', $event)"
+          />
+          <button
+            type="button"
+            class="row-more-btn storage-more-btn"
+            :title="t('actions.moreActions')"
+            :aria-label="t('actions.moreActions')"
+            aria-haspopup="menu"
+            :aria-expanded="storageMenuOpen"
+            @click.stop="openStorageMenu"
+          >
+            <AppIcon name="more_horiz" :size="18" />
+          </button>
           <AppIcon name="chevron_right" :size="16" class="chevron" :class="{ expanded: storageExpanded }" />
         </div>
+
+        <SidebarActionMenu
+          :visible="storageMenuOpen"
+          :anchor-rect="storageMenuAnchor"
+          :items="storageMenuItems"
+          @close="storageMenuOpen = false"
+          @select="onStorageMenuSelect"
+        />
 
         <div v-show="storageExpanded" class="nav-children">
           <div
@@ -161,13 +180,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from '../i18n'
 import { useSidebarResize } from '../composables/useSidebarResize'
 import { withShortcut } from '../utils/shortcuts'
 import AppIcon from './AppIcon.vue'
 import FolderNode from './FolderNode.vue'
 import InfoTooltip from './InfoTooltip.vue'
+import SidebarActionMenu from './SidebarActionMenu.vue'
 
 const props = defineProps({
   mobileOpen: { type: Boolean, default: false },
@@ -215,6 +235,18 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 const fileInputRef = ref(null)
+const storageMenuOpen = ref(false)
+const storageMenuAnchor = ref(null)
+const storageMenuItems = computed(() => [
+  { id: 'new-folder', label: t('modals.newFolder'), icon: 'create_new_folder' },
+  { id: 'new-note', label: t('editor.newNote'), icon: 'note_add' },
+  {
+    id: 'import',
+    label: props.uploadingFiles ? t('notes.importing') : t('sidebar.importFiles'),
+    icon: 'upload_file',
+    disabled: props.uploadingFiles,
+  },
+])
 const {
   sidebarWidth, minSidebarWidth, maxSidebarWidth, sidebarStyle, resizing,
   startResize, moveResize, stopResize, resizeWithKeyboard, resetSidebarWidth,
@@ -222,6 +254,17 @@ const {
 
 function triggerFileInput() {
   fileInputRef.value?.click()
+}
+
+function openStorageMenu(event) {
+  storageMenuAnchor.value = event.currentTarget.getBoundingClientRect()
+  storageMenuOpen.value = true
+}
+
+function onStorageMenuSelect(id) {
+  if (id === 'new-folder') emit('new-folder', '')
+  else if (id === 'new-note') emit('new-note-in', '')
+  else if (id === 'import') triggerFileInput()
 }
 
 // In the icon-only rail the folder tree is hidden, so clicking the Storage
@@ -265,7 +308,6 @@ function onStorageClick() {
   border-bottom: 1px solid var(--border-light);
 }
 .brand-icon {
-  margin-right: 8px;
   border-radius: 4px;
 }
 .brand { color: var(--waterfall-title); }
@@ -364,6 +406,25 @@ function onStorageClick() {
   border-radius: 4px;
 }
 .fa-btn-sm:hover { background: var(--border); }
+.row-more-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.12s, background-color 0.12s;
+}
+.row-more-btn:hover,
+.row-more-btn:active {
+  color: var(--text);
+  background: var(--border-light);
+}
 .hidden-file-input { display: none; }
 .root-drop-zone {
   display: flex;
@@ -450,10 +511,12 @@ function onStorageClick() {
   .storage-nav-item:focus-within .storage-header-actions { opacity: 1; pointer-events: auto; }
 }
 
-@media (hover: none) {
+@media (hover: none), (max-width: 768px) {
   .storage-header-actions {
-    opacity: 1;
-    pointer-events: auto;
+    display: none;
+  }
+  .storage-more-btn {
+    display: inline-flex;
   }
 }
 
@@ -484,6 +547,7 @@ function onStorageClick() {
   }
   .sidebar.collapsed .nav-text,
   .sidebar.collapsed .storage-header-actions,
+  .sidebar.collapsed .storage-more-btn,
   .sidebar.collapsed .chevron,
   .sidebar.collapsed .nav-children,
   .sidebar.collapsed .empty-hint { display: none; }
@@ -502,17 +566,78 @@ function onStorageClick() {
     z-index: 100;
     top: 0;
     bottom: 0;
-    left: -260px;
-    width: 240px;
-    transition: left 0.2s ease;
+    left: 0;
+    width: min(300px, 82vw);
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: none;
   }
-  .sidebar.mobile-open { left: 0; }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-modal);
+  }
   .sidebar-overlay {
     position: fixed;
     z-index: 99;
     inset: 0;
     display: block;
-    background: rgba(0, 0, 0, 0.25);
+    background: rgba(15, 23, 42, 0.28);
+  }
+  .sidebar-header {
+    padding: 12px 14px 12px 16px;
+    font-size: 16px;
+    gap: 10px;
+  }
+  .sidebar-scroll {
+    padding: 10px 0;
+  }
+  .sidebar-action {
+    width: calc(100% - 20px);
+    margin: 0 10px 8px;
+    min-height: 44px;
+    padding: 10px 14px;
+    gap: 10px;
+    font-size: 15px;
+    border-radius: 10px;
+  }
+  .sidebar-action .app-icon,
+  .nav-item .app-icon {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-item {
+    width: calc(100% - 20px);
+    margin: 2px 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    gap: 10px;
+    font-size: 15px;
+    border-radius: 8px;
+  }
+  .storage-nav-item {
+    padding-right: 6px;
+  }
+  .storage-more-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .chevron {
+    margin-left: 0;
+  }
+  .nav-children {
+    margin-top: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .empty-hint {
+    padding: 10px 8px;
+    font-size: 13.5px;
+  }
+  .sidebar-footer {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .footer-icons {
+    padding: 4px 8px;
   }
   .sidebar-resizer { display: none; }
 }

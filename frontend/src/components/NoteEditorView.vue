@@ -1,12 +1,16 @@
 <template>
   <div class="editor-wrap" @compositionstart="$emit('composition', true)" @compositionend="$emit('composition', false)">
-    <div class="editor-paper-meta">
+    <div class="editor-paper-meta" :class="{ 'has-collapsed-title': titleCollapsedMobile }">
       <input
+        ref="titleInputRef"
         class="editor-title-input"
+        :class="{ 'is-empty-collapsed': titleCollapsedMobile }"
         :value="name"
         :placeholder="t('editor.titlePlaceholder')"
         :aria-label="t('editor.untitled')"
         @input="updateName"
+        @focus="titleFocused = true"
+        @blur="titleFocused = false"
       />
       <div class="editor-meta-row">
         <button
@@ -18,6 +22,14 @@
         >
           <AppIcon :name="folder ? 'folder' : 'home'" :size="14" />
           <span class="note-folder-label">{{ folder || t('notes.root') }}</span>
+        </button>
+        <button
+          v-if="titleCollapsedMobile"
+          type="button"
+          class="add-title-btn"
+          @click="openTitleEditor"
+        >
+          {{ t('editor.addTitle') }}
         </button>
         <div class="note-tags-inline">
           <span v-for="(item, index) in tags" :key="`${item}-${index}`" class="tag">
@@ -57,7 +69,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
 import LazyRichEditor from './LazyRichEditor.vue'
 import { fitTextareaToContent } from './rawEditorLayout'
@@ -92,8 +104,17 @@ const { t } = useI18n()
 const { showToast } = useToast()
 const richEditorMounted = ref(props.mode === 'wysiwyg')
 const rawEditor = ref(null)
+const titleInputRef = ref(null)
+const titleFocused = ref(false)
+const titleCollapsedMobile = computed(() => !props.name.trim() && !titleFocused.value)
 let resizeObserver
 let lastWidth = 0
+
+function openTitleEditor() {
+  titleFocused.value = true
+  titleInputRef.value?.focus()
+  nextTick(() => titleInputRef.value?.focus())
+}
 
 function resizeRawEditor() {
   const element = rawEditor.value
@@ -248,6 +269,9 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.add-title-btn {
+  display: none;
+}
 .note-tags-inline {
   display: flex;
   align-items: center;
@@ -292,8 +316,71 @@ onBeforeUnmount(() => {
   background: var(--bg-card);
 }
 @media (max-width: 768px) {
-  .editor-wrap { padding: 52px 16px 20px; }
-  .tag-inline-input { font-size: 16px !important; width: 96px; }
+  .editor-wrap { padding: 10px 18px 24px; }
+  .editor-paper-meta { padding: 0 0 6px; }
+  .editor-title-input {
+    font-size: 22px;
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+  .editor-title-input::placeholder {
+    opacity: 0.45;
+  }
+  .editor-title-input.is-empty-collapsed {
+    display: block;
+    height: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .editor-meta-row {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .note-folder-btn {
+    min-height: 32px;
+    padding: 4px 12px 4px 9px;
+    font-size: 13.5px;
+    gap: 5px;
+  }
+  .add-title-btn {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 4px 10px;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    background: transparent;
+    border: 1px dashed var(--border);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: color 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .add-title-btn:hover,
+  .add-title-btn:active {
+    color: var(--primary-dark);
+    border-color: var(--primary);
+    background: var(--primary-bg);
+  }
+  .note-tags-inline {
+    display: contents;
+  }
+  .tag-inline-input {
+    font-size: 16px !important;
+    height: 32px;
+    line-height: 1.4;
+    padding: 0 4px;
+    width: 72px;
+  }
+  .tag-inline-input:focus {
+    width: 96px;
+  }
   .raw-editor { font-size: 16px; padding: 8px 0 45vh; }
 }
 </style>

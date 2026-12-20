@@ -262,9 +262,22 @@ function clearAll() {
 }
 
 @media (max-width: 768px) {
-  .search-results-view { padding: 14px 12px; }
+  .search-results-view { padding: 14px 14px; }
+  .search-bar {
+    padding: 8px 14px;
+    min-height: 46px;
+    gap: 8px;
+  }
   .search-bar-input {
     font-size: 16px !important;
+  }
+  .search-clear-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .search-tag-suggestions {
+    gap: 8px;
+    margin-top: 12px;
   }
 }
 </style>

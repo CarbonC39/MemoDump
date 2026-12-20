@@ -11,12 +11,20 @@
       @dragleave.stop="onDragLeave"
       @drop.prevent.stop="onDrop"
     >
-      <AppIcon
-        :name="expanded ? 'expand_more' : 'chevron_right'"
-        :size="18"
-        class="folder-chevron"
+      <button
+        type="button"
+        class="folder-chevron-btn"
+        :title="expanded ? t('actions.collapse') : t('actions.expand')"
+        :aria-label="expanded ? t('actions.collapse') : t('actions.expand')"
+        :aria-expanded="expanded"
         @click.stop="toggleExpand"
-      />
+      >
+        <AppIcon
+          :name="expanded ? 'expand_more' : 'chevron_right'"
+          :size="18"
+          class="folder-chevron"
+        />
+      </button>
       <AppIcon name="folder" :size="18" class="folder-ico" />
       <span class="folder-name">{{ folder.name }}</span>
       <div class="folder-actions">
@@ -33,7 +41,25 @@
           <AppIcon name="delete_outline" :size="16" />
         </button>
       </div>
+      <button
+        type="button"
+        class="folder-more-btn"
+        :title="t('actions.moreActions')"
+        :aria-label="t('actions.moreActions')"
+        aria-haspopup="menu"
+        :aria-expanded="menuOpen"
+        @click.stop="openFolderMenu"
+      >
+        <AppIcon name="more_horiz" :size="18" />
+      </button>
     </div>
+    <SidebarActionMenu
+      :visible="menuOpen"
+      :anchor-rect="menuAnchor"
+      :items="folderMenuItems"
+      @close="menuOpen = false"
+      @select="onFolderMenuSelect"
+    />
     <div v-if="expanded" class="folder-children">
       <div v-if="folder.loading" class="folder-loading">{{ t('notes.loading') }}</div>
       <div v-if="folder.notes && folder.notes.length">
@@ -71,9 +97,10 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from '../i18n'
 import AppIcon from './AppIcon.vue'
+import SidebarActionMenu from './SidebarActionMenu.vue'
 import { isTimestampName } from '../utils'
 
 const { t } = useI18n()
@@ -87,7 +114,25 @@ const emit = defineEmits(['select', 'new-folder', 'rename', 'delete-folder', 'op
 
 const expanded = ref(false)
 const isDragOver = ref(false)
+const menuOpen = ref(false)
+const menuAnchor = ref(null)
 let dragLeaveTimer = null
+
+const folderMenuItems = computed(() => [
+  { id: 'new-note', label: t('folder.newNoteHere'), icon: 'note_add' },
+  { id: 'new-folder', label: t('folder.newSubfolder'), icon: 'create_new_folder' },
+  { id: 'rename', label: t('folder.rename'), icon: 'edit' },
+  { id: 'delete-folder', label: t('modals.delete'), icon: 'delete_outline', danger: true },
+])
+
+function openFolderMenu(event) {
+  menuAnchor.value = event.currentTarget.getBoundingClientRect()
+  menuOpen.value = true
+}
+
+function onFolderMenuSelect(id) {
+  emit(id, props.folder.path)
+}
 
 function displayTitle(note) {
   if (note.name && !isTimestampName(note.name)) return note.name
@@ -167,6 +212,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 .folder-row {
+  position: relative;
   display: flex;
   align-items: center;
   padding: 5px 8px;
@@ -187,11 +233,28 @@ onBeforeUnmount(() => {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-.folder-chevron {
-  font-size: 18px;
+.folder-chevron-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
   color: var(--text-muted);
   flex-shrink: 0;
   cursor: pointer;
+}
+.folder-chevron-btn:hover {
+  background: var(--border-light);
+  color: var(--text-secondary);
+}
+.folder-chevron {
+  font-size: 18px;
+  color: inherit;
+  flex-shrink: 0;
 }
 .folder-ico {
   font-size: 18px;
@@ -206,17 +269,52 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .folder-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   gap: 2px;
+  padding-left: 14px;
+  background: linear-gradient(90deg, transparent, var(--border-light) 14px);
+  border-radius: 0 6px 6px 0;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.1s;
 }
-.folder-row:hover .folder-actions {
-  opacity: 1;
+.folder-row.active .folder-actions {
+  background: linear-gradient(90deg, transparent, var(--primary-bg) 14px);
 }
-@media (hover: none) {
+.folder-row:hover .folder-actions,
+.folder-row:focus-within .folder-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.folder-more-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.12s, background-color 0.12s;
+}
+.folder-more-btn:hover,
+.folder-more-btn:active {
+  color: var(--text);
+  background: var(--border-light);
+}
+@media (hover: none), (max-width: 768px) {
   .folder-actions {
-    opacity: 1;
+    display: none;
+  }
+  .folder-more-btn {
+    display: inline-flex;
   }
 }
 .fa-btn {
@@ -253,5 +351,47 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 1;
+}
+
+@media (max-width: 768px) {
+  .folder-node {
+    font-size: 15px;
+  }
+  .folder-loading {
+    padding: 8px 34px;
+    font-size: 13.5px;
+  }
+  .folder-row {
+    min-height: 44px;
+    padding: 5px 6px 5px 4px;
+    gap: 6px;
+    border-radius: 8px;
+  }
+  .folder-chevron-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .folder-ico {
+    width: 20px;
+    height: 20px;
+  }
+  .folder-more-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .folder-children {
+    padding-left: 16px;
+  }
+  .tree-note {
+    min-height: 42px;
+    padding: 8px 10px;
+    gap: 8px;
+    font-size: 14.5px;
+    border-radius: 8px;
+  }
+  .tree-note .app-icon {
+    width: 18px;
+    height: 18px;
+  }
 }
 </style>

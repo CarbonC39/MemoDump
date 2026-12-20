@@ -165,11 +165,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 .header-new-btn:hover { background: var(--primary-bg); }
 
 @media (max-width: 768px) {
+  .header-actions {
+    gap: 2px;
+  }
   .header-sort-btn,
   .header-select-btn,
   .header-new-btn {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
+  }
+  .sort-menu {
+    min-width: 196px;
+  }
+  .sort-menu-item {
+    min-height: 44px;
+    padding: 10px 16px 10px 10px;
+    font-size: 14.5px;
+    gap: 8px;
   }
 }
 </style>

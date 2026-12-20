@@ -16,7 +16,7 @@ function mountHeader(props = {}) {
 }
 
 describe('NoteEditorHeader', () => {
-  it('renders honest quiet status text when auto-save is enabled and healthy', async () => {
+  it('renders a fixed-size calm icon indicator when auto-save is enabled and healthy', async () => {
     const wrapper = mountHeader({
       autoSaveEnabled: true,
       canDelete: true,
@@ -24,33 +24,38 @@ describe('NoteEditorHeader', () => {
       saveButtonTitle: 'All changes saved',
     })
 
-    const quietBtn = wrapper.find('.save-status-quiet')
-    expect(quietBtn.exists()).toBe(true)
-    expect(quietBtn.text()).toBe('Saved')
-    expect(quietBtn.classes()).not.toContain('is-dirty')
-    expect(quietBtn.attributes('title')).toBe('All changes saved')
+    const statusBtn = wrapper.find('.save-status-icon')
+    expect(statusBtn.exists()).toBe(true)
+    expect(statusBtn.text()).toBe('')
+    expect(statusBtn.classes()).toContain('is-synced')
+    expect(statusBtn.findComponent(AppIcon).props('name')).toBe('check')
+    expect(statusBtn.attributes('title')).toBe('All changes saved')
+    expect(statusBtn.attributes('aria-label')).toBe('Saved')
     expect(wrapper.find('.save-btn').exists()).toBe(false)
     expect(wrapper.find('.save-status-problem').exists()).toBe(false)
 
-    await quietBtn.trigger('click')
+    await statusBtn.trigger('click')
     expect(wrapper.emitted('save')).toHaveLength(1)
 
     await wrapper.setProps({ saveStatus: 'dirty' })
-    expect(wrapper.find('.save-status-quiet').text()).toBe('Unsaved')
-    expect(wrapper.find('.save-status-quiet').classes()).toContain('is-dirty')
+    expect(wrapper.find('.save-status-icon').classes()).toContain('is-dirty')
+    expect(wrapper.find('.save-status-icon').findComponent(AppIcon).props('name')).toBe('save')
+    expect(wrapper.find('.save-status-icon').attributes('aria-label')).toBe('Unsaved')
+    expect(wrapper.find('.save-status-icon').text()).toBe('')
 
     await wrapper.setProps({ saveStatus: 'saving' })
-    expect(wrapper.find('.save-status-quiet').text()).toBe('Saving…')
-    expect(wrapper.find('.save-status-quiet').classes()).not.toContain('is-dirty')
+    expect(wrapper.find('.save-status-icon').classes()).toContain('is-saving')
+    expect(wrapper.find('.save-status-icon').classes()).not.toContain('is-dirty')
+    expect(wrapper.find('.save-status-icon').findComponent(AppIcon).props('name')).toBe('save')
+    expect(wrapper.find('.save-status-icon').attributes('aria-label')).toBe('Saving…')
 
     await wrapper.setProps({ canDelete: false, saveStatus: 'synced' })
-    expect(wrapper.find('.save-status-quiet').exists()).toBe(false)
+    expect(wrapper.find('.save-status-icon').exists()).toBe(false)
     expect(wrapper.find('.save-btn').exists()).toBe(false)
 
     await wrapper.setProps({ saveStatus: 'dirty' })
-    expect(wrapper.find('.save-status-quiet').exists()).toBe(true)
-    expect(wrapper.find('.save-status-quiet').text()).toBe('Unsaved')
-    expect(wrapper.find('.save-status-quiet').classes()).toContain('is-dirty')
+    expect(wrapper.find('.save-status-icon').exists()).toBe(true)
+    expect(wrapper.find('.save-status-icon').classes()).toContain('is-dirty')
 
     wrapper.unmount()
   })
@@ -83,7 +88,7 @@ describe('NoteEditorHeader', () => {
     wrapper.unmount()
   })
 
-  it('renders a clear clickable Save button when auto-save is disabled', async () => {
+  it('renders a fixed-size icon Save button when auto-save is disabled', async () => {
     const wrapper = mountHeader({
       autoSaveEnabled: false,
       saveStatus: 'dirty',
@@ -92,9 +97,11 @@ describe('NoteEditorHeader', () => {
 
     const button = wrapper.find('.save-btn')
     expect(button.exists()).toBe(true)
-    expect(button.text()).toBe('Save')
+    expect(button.text()).toBe('')
+    expect(button.findComponent(AppIcon).props('name')).toBe('save')
     expect(button.classes()).toContain('save-btn-dirty')
     expect(button.attributes('title')).toBe('Unsaved changes')
+    expect(button.attributes('aria-label')).toBe('Save')
 
     await button.trigger('click')
     expect(wrapper.emitted('save')).toHaveLength(1)
@@ -105,7 +112,8 @@ describe('NoteEditorHeader', () => {
     expect(button.attributes('title')).toBe('All changes saved')
 
     await wrapper.setProps({ isSaving: true })
-    expect(button.text()).toBe('Saving…')
+    expect(button.classes()).toContain('save-btn-saving')
+    expect(button.attributes('aria-label')).toBe('Saving…')
 
     wrapper.unmount()
   })

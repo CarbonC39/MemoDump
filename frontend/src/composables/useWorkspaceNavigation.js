@@ -111,6 +111,7 @@ export function useWorkspaceNavigation({
   async function handleAllClick() {
     if (!(await confirmLeave())) return
     showAllNotes()
+    mobileSidebar.value = false
     updateUrl()
     await loadAll()
   }
@@ -122,6 +123,7 @@ export function useWorkspaceNavigation({
     searchOpen.value = true
     editingNote.value = null
     isDirty.value = false
+    mobileSidebar.value = false
     updateUrl()
   }
 

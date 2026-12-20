@@ -308,10 +308,34 @@ const { t } = useI18n()
 @media (max-width: 768px) {
   .menu-toggle { display: flex; }
   .main-header { padding: 0 8px; gap: 4px; }
-  .main-header.editing-floating { padding: 4px 8px 0; }
+  /* On mobile the editor fills full width, so keep the header cleanly in-flow
+     instead of floating over content with arbitrary top offsets. */
+  .main-header.editing-floating {
+    position: relative;
+    padding: 0 8px;
+    background: var(--bg-card);
+    pointer-events: auto;
+    border-bottom: 1px solid transparent;
+  }
+  .main-header.editing-floating.scrolled {
+    border-bottom-color: var(--border-subtle);
+  }
+  .main-header.editing-floating.scrolled .menu-toggle,
+  .main-header.editing-floating.scrolled :deep(.editor-back-btn),
+  .main-header.editing-floating.scrolled :deep(.header-actions) {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .header-folder-display { font-size: 14.5px; }
+  .settings-title,
+  .mode-title { font-size: 17px; }
   .multiselect-left { gap: 4px; }
-  .multiselect-count { font-size: 12px; }
-  .multiselect-toggle-all { padding: 4px 6px; }
+  .multiselect-count { font-size: 14px; }
+  .multiselect-toggle-all { padding: 4px 8px; font-size: 13.5px; }
   .header-actions { gap: 2px; }
 }
 </style>

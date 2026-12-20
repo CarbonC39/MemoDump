@@ -362,11 +362,49 @@ function onCardClick(note) {
 }
 
 @media (max-width: 768px) {
-  .waterfall-grid { flex-direction: column; }
+  .waterfall-grid { flex-direction: column; gap: 0; }
   .waterfall-col { flex: none; width: 100%; }
   .waterfall-card {
-    padding: 14px 16px;
-    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+  }
+  .card-name {
+    font-size: 15.5px;
+    line-height: 1.4;
+  }
+  .card-preview {
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+  .card-footer {
+    margin-top: 12px;
+    gap: 8px 10px;
+  }
+  .card-time {
+    font-size: 12px;
+  }
+  .card-tags {
+    gap: 6px;
+  }
+  .card-select-badge {
+    top: 14px;
+    right: 14px;
+    width: 24px;
+    height: 24px;
+  }
+  .waterfall-card.selection-mode .card-header,
+  .waterfall-card.selection-mode .card-preview:first-of-type {
+    padding-right: 36px;
+  }
+  .card-expand-bar {
+    min-height: 36px;
+    padding: 6px 0;
+  }
+  .preview-chip {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 12px;
   }
 }
 </style>

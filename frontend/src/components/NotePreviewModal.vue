@@ -69,10 +69,10 @@
           >
             <AppIcon name="delete_outline" :size="18" />
           </button>
-          <span class="preview-action-divider" aria-hidden="true"></span>
+          <span class="preview-action-divider preview-action-divider--close" aria-hidden="true"></span>
           <button
             type="button"
-            class="btn btn-icon btn-ghost preview-action-btn"
+            class="btn btn-icon btn-ghost preview-action-btn preview-action-btn--close"
             :title="`${t('actions.close')} (Esc)`"
             :aria-label="t('actions.close')"
             @click="$emit('close')"
@@ -460,35 +460,67 @@ onBeforeUnmount(() => {
     max-height: 88dvh;
   }
   .preview-topbar {
-    flex-wrap: wrap;
-    row-gap: 6px;
-    padding: 12px 12px 6px 16px;
+    position: relative;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 14px 14px 10px 16px;
+    border-bottom: 1px solid var(--border-subtle);
   }
   .preview-topbar--compact {
-    padding: 10px 12px 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+    justify-content: flex-end;
   }
   .preview-title {
     min-width: 0;
-    flex: 1 1 120px;
+    padding-right: 44px;
+    font-size: 19px;
+    line-height: 1.35;
   }
   .preview-actions {
-    flex-wrap: wrap;
-    flex-shrink: 1;
-    max-width: 100%;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .preview-topbar--compact .preview-actions {
+    width: auto;
+    margin-left: auto;
     justify-content: flex-end;
   }
   .preview-action-btn {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+  .preview-action-btn :deep(.app-icon) {
+    width: 20px;
+    height: 20px;
+  }
+  .preview-topbar:not(.preview-topbar--compact) .preview-action-divider--close {
+    display: none;
+  }
+  .preview-topbar:not(.preview-topbar--compact) .preview-action-btn--close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
   }
   .preview-action-divider {
-    margin: 0 2px;
+    height: 18px;
+    margin: 0 3px;
   }
   .preview-body {
-    padding: 8px 16px 20px;
+    padding: 12px 16px 22px;
   }
   .preview-body--untitled {
-    padding: 4px 16px 20px;
+    padding: 10px 16px 22px;
+  }
+  .preview-prose :deep(.code-copy-btn) {
+    width: 34px;
+    height: 34px;
   }
 }
 

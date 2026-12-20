@@ -56,4 +56,10 @@ const { t } = useI18n()
   color: var(--text);
   outline: none;
 }
+
+@media (max-width: 768px) {
+  .code-block-wrapper pre {
+    padding-top: 38px;
+  }
+}
 </style>
